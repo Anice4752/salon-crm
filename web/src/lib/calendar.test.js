@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthGrid, monthRange, shiftMonth } from './calendar.js';
+import { monthGrid, monthRange, shiftMonth, groupByDay, visibleChips } from './calendar.js';
 
 test('monthGrid Dec 2026 starts on the Sunday before the 1st and rows have 7 days', () => {
   const g = monthGrid(2026, 11);
@@ -27,4 +27,23 @@ test('monthRange covers grid with exclusive end', () => {
 test('shiftMonth crosses year boundaries', () => {
   assert.deepEqual(shiftMonth(2026, 11, 1), { year: 2027, month: 0 });
   assert.deepEqual(shiftMonth(2026, 0, -1), { year: 2025, month: 11 });
+});
+
+test('groupByDay keeps a 23:30 appointment on its own local day, sorted by time', () => {
+  const g = groupByDay([
+    { appointment_time: '2026-12-06T23:30:00', status: 'CONFIRMED' },
+    { appointment_time: '2026-12-06T09:00:00', status: 'PENDING' },
+    { appointment_time: '2026-12-07T00:15:00', status: 'CONFIRMED' },
+  ]);
+  assert.deepEqual(g['2026-12-06'].map((a) => a.appointment_time), ['2026-12-06T09:00:00', '2026-12-06T23:30:00']);
+  assert.equal(g['2026-12-07'].length, 1);
+});
+
+test('visibleChips shows 3, active before cancelled, and reports the remainder', () => {
+  const mk = (h, status = 'CONFIRMED') => ({ appointment_time: `2026-12-06T${h}:00:00`, status });
+  const day = [mk('09'), mk('10', 'CANCELLED'), mk('11'), mk('12'), mk('13')];
+  const { shown, more } = visibleChips(day, 3);
+  assert.equal(shown.length, 3);
+  assert.ok(shown.every((a) => a.status !== 'CANCELLED'));
+  assert.equal(more, 2);
 });

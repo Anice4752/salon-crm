@@ -215,3 +215,17 @@ test('Manager ยกเลิกรายการที่เลือกผิ
   const { rows } = await pool.query(`SELECT COUNT(*) FROM inventory_logs WHERE transaction_type='RETURN'`);
   assert.equal(rows[0].count, 4);
 });
+
+test('GET /appointments supports from/to range and keeps ?date= behaviour', async () => {
+  for (const t of ['2026-12-05T10:00:00', '2026-12-20T14:00:00', '2027-01-03T09:00:00']) {
+    const r = await request(app).post('/api/appointments').set(as('staff')).send({ customer_id: 2, appointment_time: t });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+  }
+  const range = await request(app).get('/api/appointments?from=2026-12-01&to=2027-01-01').set(as('staff'));
+  assert.equal(range.status, 200);
+  assert.equal(range.body.length, 2);
+  const one = await request(app).get('/api/appointments?date=2026-12-20').set(as('staff'));
+  assert.equal(one.body.length, 1);
+  const bad = await request(app).get('/api/appointments?from=2026-12-01').set(as('staff'));
+  assert.equal(bad.status, 400);
+});

@@ -31,3 +31,20 @@ export function shiftMonth(year, month, delta) {
   const d = new Date(Date.UTC(year, month + delta, 1));
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
 }
+
+const localDay = (t) => new Date(t).toLocaleDateString('sv-SE');
+
+export function groupByDay(appointments) {
+  const out = {};
+  const sorted = [...appointments].sort((a, b) => new Date(a.appointment_time) - new Date(b.appointment_time));
+  for (const a of sorted) (out[localDay(a.appointment_time)] ||= []).push(a);
+  return out;
+}
+
+export function visibleChips(dayAppointments, max = 3) {
+  const ordered = [
+    ...dayAppointments.filter((a) => a.status !== 'CANCELLED'),
+    ...dayAppointments.filter((a) => a.status === 'CANCELLED'),
+  ];
+  return { shown: ordered.slice(0, max), more: Math.max(0, ordered.length - max) };
+}

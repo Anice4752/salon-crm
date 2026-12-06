@@ -161,16 +161,19 @@ router.post('/sessions/:id/cancel', requireStaff(), ah(async (req, res) => {
 
 // ---------------- Appointments (staff side) ----------------
 router.get('/appointments', requireStaff(), ah(async (req, res) => {
-  const date = req.query.date || new Date().toLocaleDateString('sv-SE');
-  const { rows } = await query(
-    `SELECT a.*, c.customer_name, c.phone, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
+  const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+  const { from, to } = parse(z.object({ from: day.optional(), to: day.optional() })
+    .refine((q) => Boolean(q.from) === Boolean(q.to), 'ต้องระบุ from และ to พร้อมกัน'), req.query);
+  const cols = `SELECT a.*, c.customer_name, c.phone, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
             s.service_name, s.duration_minutes, st.staff_name
        FROM appointments a
        JOIN customers c USING (customer_id)
        LEFT JOIN services s USING (service_id)
-       LEFT JOIN staff st USING (staff_id)
-      WHERE a.appointment_time::date = $1::date
-      ORDER BY a.appointment_time`, [date]);
+       LEFT JOIN staff st USING (staff_id)`;
+  const { rows } = from
+    ? await query(`${cols} WHERE a.appointment_time >= $1::date AND a.appointment_time < $2::date ORDER BY a.appointment_time`, [from, to])
+    : await query(`${cols} WHERE a.appointment_time::date = $1::date ORDER BY a.appointment_time`,
+      [req.query.date || new Date().toLocaleDateString('sv-SE')]);
   res.json(rows);
 }));
 
