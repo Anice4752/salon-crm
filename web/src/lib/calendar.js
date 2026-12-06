@@ -48,3 +48,14 @@ export function visibleChips(dayAppointments, max = 3) {
   ];
   return { shown: ordered.slice(0, max), more: Math.max(0, ordered.length - max) };
 }
+
+const pad = (n) => String(n).padStart(2, '0');
+
+/** วันที่ที่ควรเลือกเมื่อเปลี่ยนไปเดือนนี้: วันนี้ถ้าอยู่ในเดือนนั้น ไม่งั้นวันที่ 1 */
+export function dayForMonth(year, month, todayStr) {
+  const prefix = `${year}-${pad(month + 1)}`;
+  return todayStr.startsWith(prefix) ? todayStr : `${prefix}-01`;
+}
+
+/** กันค่าจากช่องวันที่ที่พิมพ์ปีไม่ครบ/เกิน */
+export const isSaneDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && Number(s.slice(0, 4)) >= 1000;

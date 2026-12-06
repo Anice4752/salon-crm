@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { time, today } from '../../lib/format.js';
 import MonthCalendar from '../../components/MonthCalendar.jsx';
-import { groupByDay, monthRange } from '../../lib/calendar.js';
+import { dayForMonth, groupByDay, isSaneDay, monthRange } from '../../lib/calendar.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
 import { Empty, ErrorText, Field, Modal, PageHeader, useToast } from '../../components/ui.jsx';
 
@@ -40,8 +40,8 @@ export default function Appointments() {
 
   return (
     <>
-      <PageHeader title="คิวนัดหมาย" actions={<><input type="date" className="input w-auto" value={d} onChange={(e) => e.target.value && pickDay(e.target.value)} /><button className="btn-primary" onClick={() => setAdd(true)}>+ เพิ่มนัด</button></>} />
-      <MonthCalendar year={ym.year} month={ym.month} appointments={monthData.data} selected={d} onSelect={pickDay} onMonthChange={(year, month) => setYm({ year, month })} />
+      <PageHeader title="คิวนัดหมาย" actions={<><input type="date" className="input w-auto" value={d} onChange={(e) => isSaneDay(e.target.value) && pickDay(e.target.value)} /><button className="btn-primary" onClick={() => setAdd(true)}>+ เพิ่มนัด</button></>} />
+      <MonthCalendar year={ym.year} month={ym.month} appointments={monthData.data} selected={d} onSelect={pickDay} onMonthChange={(year, month) => { setYm({ year, month }); setD(dayForMonth(year, month, today())); }} />
       <div className="card overflow-x-auto p-0">
         {data?.length === 0 && <Empty>ไม่มีนัดในวันนี้</Empty>}
         {data?.length > 0 && (

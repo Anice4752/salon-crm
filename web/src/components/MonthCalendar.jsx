@@ -22,7 +22,7 @@ export default function MonthCalendar({ year, month, appointments, selected, onS
       </div>
       <div className="overflow-x-auto">
         <div className="min-w-[640px]">
-          <div className="grid grid-cols-7 border-b text-center text-xs text-stone-500">
+          <div className="grid grid-cols-7 border-b border-line text-center text-xs text-stone-500">
             {DOW.map((d) => <div key={d} className="py-1">{d}</div>)}
           </div>
           {grid.map((row, i) => (
@@ -31,7 +31,7 @@ export default function MonthCalendar({ year, month, appointments, selected, onS
                 const { shown, more } = visibleChips(byDay[d] || [], 3);
                 return (
                   <button key={d} type="button" onClick={() => onSelect(d)}
-                    className={`min-h-24 border-b border-r p-1 text-left align-top hover:bg-stone-50 ${inMonth ? '' : 'bg-stone-50/60 text-stone-300'} ${d === selected ? 'ring-2 ring-inset ring-brand-500' : ''}`}>
+                    className={`min-h-24 border-b border-r border-line p-1 text-left align-top hover:bg-stone-50 ${inMonth ? '' : 'bg-stone-50/60 text-stone-300'} ${d === selected ? 'ring-2 ring-inset ring-brand-500' : ''}`}>
                     <span className={`inline-block h-6 w-6 rounded-full text-center text-sm leading-6 ${d === now ? 'bg-brand-600 text-white' : ''}`}>{Number(d.slice(8))}</span>
                     <div className="mt-1 space-y-0.5">
                       {shown.map((a) => (

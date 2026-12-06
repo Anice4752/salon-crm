@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthGrid, monthRange, shiftMonth, groupByDay, visibleChips } from './calendar.js';
+import { monthGrid, monthRange, shiftMonth, groupByDay, visibleChips, dayForMonth, isSaneDay } from './calendar.js';
 
 test('monthGrid Dec 2026 starts on the Sunday before the 1st and rows have 7 days', () => {
   const g = monthGrid(2026, 11);
@@ -46,4 +46,16 @@ test('visibleChips shows 3, active before cancelled, and reports the remainder',
   assert.equal(shown.length, 3);
   assert.ok(shown.every((a) => a.status !== 'CANCELLED'));
   assert.equal(more, 2);
+});
+
+test('dayForMonth keeps selection inside the shown month: today if in it, else the 1st', () => {
+  assert.equal(dayForMonth(2026, 11, '2026-12-06'), '2026-12-06');
+  assert.equal(dayForMonth(2027, 0, '2026-12-06'), '2027-01-01');
+});
+
+test('isSaneDay rejects half-typed or absurd years', () => {
+  assert.equal(isSaneDay('2026-12-06'), true);
+  assert.equal(isSaneDay('0002-12-06'), false);
+  assert.equal(isSaneDay('+20261-01-01'), false);
+  assert.equal(isSaneDay(''), false);
 });
