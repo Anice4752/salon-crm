@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { useParams } from 'react-router';
+import { api, assetUrl } from '../../lib/api.js';
+import { useApi } from '../../lib/hooks.js';
+import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
+import { AllergyBanner, Empty, ErrorText, Field, Modal, PageHeader, Spinner, useToast } from '../../components/ui.jsx';
+
+export default function CustomerProfile() {
+  const { id } = useParams();
+  const { data: c, loading, reload } = useApi(`/customers/${id}`);
+  const [edit, setEdit] = useState(false);
+  const [sell, setSell] = useState(false);
+  if (loading && !c) return <Spinner />;
+  if (!c) return <div className="card">ไม่พบลูกค้า</div>;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={c.customer_name} subtitle={`${c.phone} · วันเกิด ${date(c.dob)} ${c.has_account ? '· ลงทะเบียนผ่าน QR แล้ว' : ''}`}
+        actions={<><button className="btn-secondary" onClick={() => setSell(true)}>ขาย Voucher/Package</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
+      <AllergyBanner allergies={c.allergies} />
+      {c.notes && <div className="card text-sm"><b>บันทึกส่วนตัว:</b> {c.notes}</div>}
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="card lg:col-span-2">
+          <h2 className="mb-3 font-semibold">ประวัติทำผม</h2>
+          {c.history.length === 0 && <Empty>ยังไม่มีประวัติ</Empty>}
+          <div className="space-y-3">
+            {c.history.map((h) => (
+              <div key={h.history_id} className="rounded-lg border border-stone-200 p-3 text-sm">
+                <div className="flex justify-between"><b>{h.preset_name || 'บริการ'}</b><span className="text-stone-400">{dateTime(h.created_at)} · {h.staff_name}</span></div>
+                <div className="mt-1 text-stone-600">{h.formula_notes}</div>
+                {h.hair_condition && <div className="mt-1"><b>สภาพผม:</b> {h.hair_condition}</div>}
+                {h.chemicals.length > 0 && <div className="mt-1 text-xs text-stone-400">เคมีที่ใช้: {h.chemicals.map((x) => `${x.product_name} ${qty(x.quantity_used, x.unit)}`).join(', ')}</div>}
+                {(h.before_photo_url || h.after_photo_url) && (
+                  <div className="mt-2 flex gap-2">
+                    {h.before_photo_url && <figure><img className="h-28 rounded object-cover" alt="before" src={assetUrl(h.before_photo_url)} /><figcaption className="text-xs">Before</figcaption></figure>}
+                    {h.after_photo_url && <figure><img className="h-28 rounded object-cover" alt="after" src={assetUrl(h.after_photo_url)} /><figcaption className="text-xs">After</figcaption></figure>}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="card h-fit">
+          <h2 className="mb-3 font-semibold">Voucher / Package</h2>
+          {c.vouchers.length === 0 && <Empty>ไม่มี</Empty>}
+          {c.vouchers.map((v) => (
+            <div key={v.customer_voucher_id} className={`mb-2 rounded-lg border p-3 text-sm ${v.usable ? 'border-emerald-200 bg-emerald-50' : 'border-stone-200 opacity-60'}`}>
+              <div className="font-medium">{v.voucher_name} · ตัวเลือก {v.option_selected}</div>
+              <div>{v.option_selected === 'C' ? `เหลือ ${v.remaining_treatments} ครั้ง` : `เครดิตคงเหลือ ${baht(v.remaining_credit)}`}</div>
+              <div className="text-xs text-stone-500">หมดอายุ {date(v.expired_at)}</div>
+            </div>
+          ))}
+        </section>
+      </div>
+      <EditCustomer open={edit} c={c} onClose={() => setEdit(false)} onSaved={reload} />
+      <SellVoucher open={sell} customerId={c.customer_id} onClose={() => setSell(false)} onSaved={reload} />
+    </div>
+  );
+}
+
+function EditCustomer({ open, c, onClose, onSaved }) {
+  const [f, setF] = useState(null);
+  const [err, setErr] = useState(null);
+  const v = f || { customer_name: c.customer_name, phone: c.phone, dob: c.dob || '', address: c.address || '', allergies: c.allergies || '', notes: c.notes || '' };
+  const set = (k) => (e) => setF({ ...v, [k]: e.target.value });
+  const save = async () => {
+    try { await api(`/customers/${c.customer_id}`, { method: 'PUT', body: v }); onSaved(); onClose(); setF(null); } catch (e) { setErr(e); }
+  };
+  return (
+    <Modal open={open} title="แก้ไขข้อมูลลูกค้า" onClose={onClose}>
+      <div className="space-y-3">
+        <Field label="ชื่อ-นามสกุล"><input className="input" value={v.customer_name} onChange={set('customer_name')} /></Field>
+        <Field label="เบอร์โทร"><input className="input" value={v.phone} onChange={set('phone')} /></Field>
+        <Field label="วันเกิด"><input className="input" type="date" value={v.dob} onChange={set('dob')} /></Field>
+        <Field label="ที่อยู่"><textarea className="input" rows={2} value={v.address} onChange={set('address')} /></Field>
+        <Field label="ประวัติแพ้สารเคมี"><textarea className="input border-red-300" rows={2} value={v.allergies} onChange={set('allergies')} /></Field>
+        <Field label="บันทึกส่วนตัว"><textarea className="input" rows={2} value={v.notes} onChange={set('notes')} /></Field>
+        <ErrorText error={err} />
+        <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+      </div>
+    </Modal>
+  );
+}
+
+function SellVoucher({ open, customerId, onClose, onSaved }) {
+  const vouchers = useApi(open ? '/vouchers' : null);
+  const [f, setF] = useState({ voucher_id: '', option_selected: 'A', payment_method: 'CASH' });
+  const [err, setErr] = useState(null);
+  const toast = useToast();
+  const v = vouchers.data?.find((x) => String(x.voucher_id) === f.voucher_id);
+  const save = async () => {
+    try { await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { ...f, voucher_id: Number(f.voucher_id) } }); toast('ขาย Voucher แล้ว'); onSaved(); onClose(); } catch (e) { setErr(e); }
+  };
+  return (
+    <Modal open={open} title="ขาย Voucher / Package" onClose={onClose}>
+      <div className="space-y-3">
+        <Field label="Voucher">
+          <select className="input" value={f.voucher_id} onChange={(e) => setF({ ...f, voucher_id: e.target.value })}>
+            <option value="">— เลือก —</option>
+            {vouchers.data?.map((x) => <option key={x.voucher_id} value={x.voucher_id}>{x.voucher_name}</option>)}
+          </select>
+        </Field>
+        {v && (
+          <div className="space-y-2">
+            {[['A', `เครดิตบริการ ${baht(v.opt_a_credit)}`], ['B', `เครดิตรวม ${baht(v.opt_b_total_value)} (รวมเครดิตสินค้า ${baht(v.opt_b_product_credit)})`], ['C', `Package ทรีทเม้นท์ ${v.opt_c_treatments} ครั้ง`]].map(([k, label]) => (
+              <label key={k} className="flex items-center gap-2 text-sm"><input type="radio" checked={f.option_selected === k} onChange={() => setF({ ...f, option_selected: k })} /> ตัวเลือก {k}: {label}</label>
+            ))}
+            <div className="text-xs text-stone-500">อายุ {v.validity_years} ปี · ราคา {baht(v.price)}</div>
+          </div>
+        )}
+        <Field label="ชำระโดย">
+          <select className="input" value={f.payment_method} onChange={(e) => setF({ ...f, payment_method: e.target.value })}>
+            {['CASH', 'TRANSFER', 'PROMPTPAY'].map((m) => <option key={m} value={m}>{PAYMENT_LABEL[m]}</option>)}
+          </select>
+        </Field>
+        <ErrorText error={err} />
+        <button className="btn-primary w-full" disabled={!v} onClick={save}>ยืนยันการขาย</button>
+      </div>
+    </Modal>
+  );
+}

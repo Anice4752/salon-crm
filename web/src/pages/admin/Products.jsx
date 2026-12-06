@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { api } from '../../lib/api.js';
+import { useApi } from '../../lib/hooks.js';
+import { baht, qty } from '../../lib/format.js';
+import { ErrorText, Field, Modal, PageHeader, StockBadge } from '../../components/ui.jsx';
+
+const UNITS = ['ml', 'g', 'หลอด', 'ขวด', 'ชิ้น', 'ซอง'];
+const blank = { product_name: '', barcode: '', category_id: '', unit: 'ml', pack_unit: '', pack_size: 1, price: 0, cost_price: '', min_stock_level: 0, initial_stock: 0 };
+
+/** FR-01: เพิ่มสินค้าพร้อมหน่วยวัดและ Threshold */
+export default function Products() {
+  const { data, reload } = useApi('/products');
+  const cats = useApi('/product-categories');
+  const [f, setF] = useState(null);
+  const [err, setErr] = useState(null);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const save = async () => {
+    setErr(null);
+    const body = { ...f, category_id: f.category_id ? Number(f.category_id) : null, cost_price: f.cost_price === '' ? null : f.cost_price, pack_unit: f.pack_unit || null };
+    try { await api(f.product_id ? `/products/${f.product_id}` : '/products', { method: f.product_id ? 'PUT' : 'POST', body }); setF(null); reload(); } catch (e) { setErr(e); }
+  };
+  const addCat = async () => {
+    const name = window.prompt('ชื่อหมวดสินค้าใหม่');
+    if (name) { const c = await api('/product-categories', { method: 'POST', body: { category_name: name } }); await cats.reload(); setF({ ...f, category_id: String(c.category_id) }); }
+  };
+
+  return (
+    <>
+      <PageHeader title="สินค้า & Threshold" subtitle="กำหนดหน่วยย่อยและเกณฑ์แจ้งเตือนของแต่ละสินค้า" actions={<button className="btn-primary" onClick={() => { setErr(null); setF({ ...blank }); }}>+ เพิ่มสินค้า</button>} />
+      <div className="card overflow-x-auto p-0">
+        <table className="table">
+          <thead><tr><th>สินค้า</th><th>หมวด</th><th>หน่วย</th><th className="text-right">คงเหลือ</th><th className="text-right">Threshold</th><th className="text-right">ราคาขาย</th><th>สถานะ</th><th /></tr></thead>
+          <tbody>{data?.map((p) => (
+            <tr key={p.product_id}>
+              <td className="font-medium">{p.product_name}{p.barcode && <div className="text-xs text-stone-400">{p.barcode}</div>}</td>
+              <td>{p.category_name || '-'}</td><td>{p.unit}{p.pack_unit && ` (${p.pack_unit}=${p.pack_size})`}</td>
+              <td className="text-right">{qty(p.current_stock, p.unit)}</td><td className="text-right">{qty(p.min_stock_level, p.unit)}</td>
+              <td className="text-right">{p.price > 0 ? baht(p.price) : <span className="text-stone-400">ใช้ในร้าน</span>}</td>
+              <td><StockBadge status={p.stock_status} /></td>
+              <td><button className="text-sm text-brand-600" onClick={() => { setErr(null); setF({ ...p, category_id: p.category_id ? String(p.category_id) : '', barcode: p.barcode || '', pack_unit: p.pack_unit || '', cost_price: p.cost_price ?? '' }); }}>แก้ไข</button></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <Modal open={Boolean(f)} title={f?.product_id ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'} onClose={() => setF(null)}>
+        {f && (
+          <div className="space-y-3">
+            <Field label="ชื่อสินค้า"><input className="input" value={f.product_name} onChange={set('product_name')} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="หมวด"><div className="flex gap-1"><select className="input" value={f.category_id} onChange={set('category_id')}><option value="">-</option>{cats.data?.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}</select><button type="button" className="btn-secondary px-2" onClick={addCat}>+</button></div></Field>
+              <Field label="บาร์โค้ด"><input className="input" value={f.barcode} onChange={set('barcode')} /></Field>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label="หน่วยย่อย (ตัดสต๊อก)"><select className="input" value={f.unit} onChange={set('unit')}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></Field>
+              <Field label="หน่วยแพ็ก"><input className="input" placeholder="ขวด/กล่อง" value={f.pack_unit} onChange={set('pack_unit')} /></Field>
+              <Field label={`1 แพ็ก = ? ${f.unit}`}><input className="input" type="number" value={f.pack_size} onChange={set('pack_size')} /></Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={`Threshold แจ้งเตือน (${f.unit})`}><input className="input" type="number" step="0.01" value={f.min_stock_level} onChange={set('min_stock_level')} /></Field>
+              {!f.product_id && <Field label={`สต๊อกเริ่มต้น (${f.unit})`}><input className="input" type="number" step="0.01" value={f.initial_stock} onChange={set('initial_stock')} /></Field>}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="ราคาขาย (0 = ใช้ในร้านเท่านั้น)"><input className="input" type="number" value={f.price} onChange={set('price')} /></Field>
+              <Field label="ราคาทุน/แพ็ก"><input className="input" type="number" value={f.cost_price} onChange={set('cost_price')} /></Field>
+            </div>
+            {f.product_id && <p className="text-xs text-stone-400">การเปลี่ยนจำนวนสต๊อกให้ทำที่หน้า "สต๊อกสินค้า" เพื่อบันทึกเหตุผลลง Log</p>}
+            <ErrorText error={err} />
+            <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+          </div>
+        )}
+      </Modal>
+    </>
+  );
+}

@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { api } from '../../lib/api.js';
+import { useApi } from '../../lib/hooks.js';
+import { useAuth } from '../../lib/auth.jsx';
+import { qty } from '../../lib/format.js';
+import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useToast } from '../../components/ui.jsx';
+
+export default function Stock() {
+  const { data, loading, reload } = useApi('/products', { intervalMs: 30000 });
+  const [q, setQ] = useState('');
+  const [adj, setAdj] = useState(null);
+  if (loading && !data) return <Spinner />;
+  const list = (data || []).filter((p) => p.product_name.includes(q) || (p.barcode || '').includes(q));
+  const order = { CRITICAL: 0, WARNING: 1, OK: 2 };
+  list.sort((a, b) => order[a.stock_status] - order[b.stock_status]);
+
+  return (
+    <>
+      <PageHeader title="สต๊อกสินค้า" subtitle="หน่วยย่อย ml / g / หลอด — สีแดง/เหลือง = ต่ำกว่า Threshold" actions={<input className="input w-56" placeholder="ค้นหา…" value={q} onChange={(e) => setQ(e.target.value)} />} />
+      <div className="card overflow-x-auto p-0">
+        <table className="table">
+          <thead><tr><th>สินค้า</th><th>หมวด</th><th className="text-right">คงเหลือ</th><th className="text-right">Threshold</th><th>สถานะ</th><th /></tr></thead>
+          <tbody>
+            {list.map((p) => (
+              <tr key={p.product_id}>
+                <td className="font-medium">{p.product_name}{p.pack_unit && <div className="text-xs text-stone-400">1 {p.pack_unit} = {p.pack_size} {p.unit}</div>}</td>
+                <td>{p.category_name || '-'}</td>
+                <td className="text-right font-semibold">{qty(p.current_stock, p.unit)}</td>
+                <td className="text-right text-stone-500">{qty(p.min_stock_level, p.unit)}</td>
+                <td><StockBadge status={p.stock_status} /></td>
+                <td className="text-right"><button className="text-sm text-brand-600" onClick={() => setAdj(p)}>รับเข้า/ปรับ</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <AdjustModal product={adj} onClose={() => setAdj(null)} onSaved={reload} />
+    </>
+  );
+}
+
+/** FR-08: ปรับสต๊อกด้วยมือพร้อมเหตุผล */
+function AdjustModal({ product, onClose, onSaved }) {
+  const { can } = useAuth();
+  const [f, setF] = useState({ type: 'PURCHASE', quantity: '', reason: '', packs: true });
+  const [err, setErr] = useState(null);
+  const toast = useToast();
+  if (!product) return null;
+  const usePack = f.type === 'PURCHASE' && product.pack_size > 1 && f.packs;
+  const base = Number(f.quantity || 0) * (usePack ? product.pack_size : 1);
+  const save = async () => {
+    setErr(null);
+    try {
+      await api(`/products/${product.product_id}/adjust`, { method: 'POST', body: { type: f.type, quantity: base, reason: f.reason } });
+      toast('บันทึกแล้ว'); onSaved(); onClose(); setF({ type: 'PURCHASE', quantity: '', reason: '', packs: true });
+    } catch (e) { setErr(e); }
+  };
+  return (
+    <Modal open title={`ปรับสต๊อก: ${product.product_name}`} onClose={onClose}>
+      <div className="space-y-3">
+        <div className="text-sm text-stone-500">คงเหลือปัจจุบัน {qty(product.current_stock, product.unit)}</div>
+        <Field label="ประเภท">
+          <select className="input" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
+            <option value="PURCHASE">รับของเข้า (+)</option>
+            {can('manager') && <option value="DAMAGE">ทิ้งของเสีย/หมดอายุ (−)</option>}
+            {can('manager') && <option value="ADJUST">ปรับยอดให้ตรงของจริง (+/−)</option>}
+          </select>
+        </Field>
+        <Field label={`จำนวน (${usePack ? product.pack_unit : product.unit})`} hint={f.type === 'ADJUST' ? 'ใส่ค่าติดลบเพื่อลดสต๊อก' : usePack ? `= ${qty(base, product.unit)}` : undefined}>
+          <input className="input" type="number" step="0.01" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} />
+        </Field>
+        {f.type === 'PURCHASE' && product.pack_size > 1 && (
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.packs} onChange={(e) => setF({ ...f, packs: e.target.checked })} /> นับเป็น {product.pack_unit} ({product.pack_size} {product.unit})</label>
+        )}
+        <Field label="เหตุผล (บังคับ)"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="เช่น รับของจากซัพพลายเออร์ / ขวดแตก" /></Field>
+        <ErrorText error={err} />
+        <button className="btn-primary w-full" disabled={!f.quantity || !f.reason} onClick={save}>บันทึก</button>
+      </div>
+    </Modal>
+  );
+}

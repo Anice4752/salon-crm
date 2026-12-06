@@ -1,0 +1,57 @@
+import { useState } from 'react';
+import { useApi } from '../../lib/hooks.js';
+import { baht, date, PAYMENT_LABEL, qty, today } from '../../lib/format.js';
+import { Empty, PageHeader } from '../../components/ui.jsx';
+
+const firstOfMonth = () => `${today().slice(0, 8)}01`;
+
+export default function Reports() {
+  const [from, setFrom] = useState(firstOfMonth());
+  const [to, setTo] = useState(today());
+  const [tab, setTab] = useState('usage');
+  const [groupBy, setGroupBy] = useState('staff');
+  const sales = useApi(tab === 'sales' ? `/reports/sales?from=${from}&to=${to}` : null);
+  const usage = useApi(tab === 'usage' ? `/reports/usage?from=${from}&to=${to}&group_by=${groupBy}` : null);
+
+  return (
+    <>
+      <PageHeader title="รายงาน" actions={<><input type="date" className="input w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" className="input w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></>} />
+      <div className="mb-4 flex gap-2">
+        {[['usage', 'การเบิกสินค้า (FR-07)'], ['sales', 'ยอดขาย']].map(([k, l]) => <button key={k} className={tab === k ? 'btn-primary' : 'btn-secondary'} onClick={() => setTab(k)}>{l}</button>)}
+      </div>
+
+      {tab === 'usage' && (
+        <>
+          <div className="mb-3 flex gap-2 text-sm">
+            แยกตาม {[['staff', 'พนักงาน'], ['preset', 'Preset'], ['product', 'สินค้า'], ['day', 'วัน']].map(([k, l]) => (
+              <button key={k} className={`badge ${groupBy === k ? 'bg-brand-600 text-white' : 'bg-stone-200'}`} onClick={() => setGroupBy(k)}>{l}</button>
+            ))}
+          </div>
+          <div className="card overflow-x-auto p-0">
+            {usage.data?.length === 0 ? <Empty>ไม่มีข้อมูล</Empty> : (
+              <table className="table">
+                <thead><tr>{groupBy !== 'product' && <th>{{ staff: 'พนักงาน', preset: 'Preset', day: 'วันที่' }[groupBy]}</th>}<th>สินค้า</th><th className="text-right">ปริมาณที่ใช้</th><th className="text-right">จำนวนครั้ง</th></tr></thead>
+                <tbody>{usage.data?.map((r, i) => (
+                  <tr key={i}>{groupBy !== 'product' && <td className="font-medium">{groupBy === 'day' ? date(r.label) : r.label}</td>}<td>{r.product_name}</td><td className="text-right">{qty(r.total_used, r.unit)}</td><td className="text-right">{r.times}</td></tr>
+                ))}</tbody>
+              </table>
+            )}
+          </div>
+        </>
+      )}
+
+      {tab === 'sales' && sales.data && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <section className="card overflow-x-auto p-0 lg:col-span-2">
+            <table className="table"><thead><tr><th>วันที่</th><th className="text-right">บิล</th><th className="text-right">ยอดสุทธิ</th></tr></thead>
+              <tbody>{sales.data.by_day.map((d) => <tr key={d.day}><td>{date(d.day)}</td><td className="text-right">{d.bills}</td><td className="text-right">{baht(d.net)}</td></tr>)}</tbody></table>
+          </section>
+          <section className="card"><h3 className="mb-2 font-semibold">แยกตามช่องทางชำระ</h3>
+            {sales.data.by_method.map((m) => <div key={m.payment_method} className="flex justify-between text-sm"><span>{PAYMENT_LABEL[m.payment_method] || m.payment_method} ({m.bills})</span><span>{baht(m.net)}</span></div>)}</section>
+          <section className="card"><h3 className="mb-2 font-semibold">ยอดตามพนักงาน</h3>
+            {sales.data.by_staff.map((m) => <div key={m.staff_name} className="flex justify-between text-sm"><span>{m.staff_name} ({m.items} รายการ)</span><span>{baht(m.revenue)}</span></div>)}</section>
+        </div>
+      )}
+    </>
+  );
+}

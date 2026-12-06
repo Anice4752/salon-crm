@@ -1,0 +1,352 @@
+-- ============================================================
+-- Salon CRM & ERP System — Database Schema v2 (implementation)
+-- ยึดตาม "schema v2.pdf" ทุกตาราง ส่วนที่เพิ่มเพื่อให้ครบ requirements
+-- ทำเครื่องหมาย [EXT] ไว้พร้อมเหตุผล
+-- ============================================================
+
+DROP SCHEMA IF EXISTS public CASCADE;
+CREATE SCHEMA public;
+
+-- เวลาไทยทั้งระบบ (CURRENT_DATE / รายงานรายวัน) — มีผลกับ connection ใหม่ทั้งหมด
+DO $$ BEGIN
+  EXECUTE format('ALTER DATABASE %I SET timezone TO %L', current_database(), 'Asia/Bangkok');
+END $$;
+SET TIME ZONE 'Asia/Bangkok';
+
+-- ---------------- PART 1: MASTER DATA ----------------
+CREATE TABLE roles (
+  role_id   INT PRIMARY KEY,
+  role_name VARCHAR(50) NOT NULL
+);
+INSERT INTO roles (role_id, role_name) VALUES (1,'admin'),(2,'manager'),(3,'staff');
+
+CREATE TABLE customers (
+  customer_id   SERIAL PRIMARY KEY,
+  customer_name VARCHAR(100) NOT NULL,
+  phone         VARCHAR(20)  NOT NULL UNIQUE,
+  dob           DATE,
+  password_hash VARCHAR(255),
+  allergies     TEXT,
+  address       TEXT,                                   -- [EXT] URD ข้อ 4 D1 ระบุที่อยู่
+  notes         TEXT,                                   -- [EXT] บันทึกส่วนตัวของลูกค้า (URD 2.1)
+  pdpa_consent_at TIMESTAMP,                            -- [EXT] ความยินยอม PDPA (TechStack ข้อ 2)
+  created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP     -- [EXT]
+);
+
+CREATE TABLE suppliers (
+  supplier_id   SERIAL PRIMARY KEY,
+  supplier_name VARCHAR(100) NOT NULL,
+  contact_name  VARCHAR(100),
+  phone         VARCHAR(20),
+  address       TEXT
+);
+
+CREATE TABLE staff (
+  staff_id   SERIAL PRIMARY KEY,
+  staff_name VARCHAR(100) NOT NULL,
+  phone      VARCHAR(20) UNIQUE,
+  role_id    INT REFERENCES roles(role_id),
+  is_active  BOOLEAN DEFAULT TRUE,
+  line_user_id VARCHAR(64)                              -- [EXT] รับแจ้งเตือน LINE (TechStack ข้อ 9)
+);
+
+CREATE TABLE promotions (
+  promo_id       SERIAL PRIMARY KEY,
+  promo_name     VARCHAR(100) NOT NULL,
+  discount_type  VARCHAR(20)  NOT NULL CHECK (discount_type IN ('PERCENT','FIXED')),
+  discount_value NUMERIC(10,2) NOT NULL,
+  min_spend      NUMERIC(10,2) DEFAULT 0.00,
+  start_date     TIMESTAMP NOT NULL,
+  end_date       TIMESTAMP NOT NULL
+);
+
+CREATE TABLE vouchers (
+  voucher_id           SERIAL PRIMARY KEY,
+  voucher_name         VARCHAR(100) NOT NULL,
+  price                NUMERIC(10,2) NOT NULL,
+  opt_a_credit         NUMERIC(10,2) NOT NULL,
+  opt_b_product_credit NUMERIC(10,2) NOT NULL,
+  opt_b_total_value    NUMERIC(10,2) NOT NULL,
+  opt_c_treatments     NUMERIC(5,1)  NOT NULL,
+  validity_years       INT NOT NULL
+);
+INSERT INTO vouchers (voucher_name, price, opt_a_credit, opt_b_product_credit, opt_b_total_value, opt_c_treatments, validity_years) VALUES
+  ('Voucher 3,500',   3500.00,  3675.00,  245.00,  3745.00,  1.0, 1),
+  ('Voucher 5,000',   5000.00,  5350.00,  450.00,  5450.00,  1.5, 1),
+  ('Voucher 8,000',   8000.00,  8720.00,  800.00,  8800.00,  2.5, 1),
+  ('Voucher 10,000', 10000.00, 11000.00, 1200.00, 11200.00,  3.5, 1),
+  ('Voucher 15,000', 15000.00, 16800.00, 2250.00, 17250.00,  6.0, 2),
+  ('Voucher 20,000', 20000.00, 23000.00, 3400.00, 23400.00,  8.0, 2),
+  ('Voucher 25,000', 25000.00, 29250.00, 5000.00, 30000.00, 10.0, 3),
+  ('Voucher 30,000', 30000.00, 36000.00, 7500.00, 37500.00, 12.0, 3);
+
+CREATE TABLE service_categories (
+  category_id   SERIAL PRIMARY KEY,
+  category_name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE services (
+  service_id       SERIAL PRIMARY KEY,
+  service_name     VARCHAR(100) NOT NULL,
+  category_id      INT REFERENCES service_categories(category_id),
+  price            NUMERIC(10,2) NOT NULL,
+  duration_minutes INT DEFAULT 60
+);
+
+CREATE TABLE product_categories (
+  category_id   SERIAL PRIMARY KEY,
+  category_name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE products (
+  product_id      SERIAL PRIMARY KEY,
+  barcode         VARCHAR(50) UNIQUE,
+  product_name    VARCHAR(100) NOT NULL,
+  category_id     INT REFERENCES product_categories(category_id),
+  unit            VARCHAR(20) NOT NULL,
+  pack_unit       VARCHAR(20),
+  pack_size       INT DEFAULT 1,
+  price           NUMERIC(10,2) NOT NULL,
+  cost_price      NUMERIC(10,2),
+  current_stock   NUMERIC(10,2) DEFAULT 0 CHECK (current_stock >= 0),   -- [EXT] CHECK กันติดลบ
+  min_stock_level NUMERIC(10,2) DEFAULT 0
+);
+
+-- ---------------- PART 1B: PRESET / SERVICE FORMULA ----------------
+CREATE TABLE presets (
+  preset_id   SERIAL PRIMARY KEY,
+  preset_name VARCHAR(100) NOT NULL,
+  service_id  INT REFERENCES services(service_id),
+  description TEXT,
+  is_active   BOOLEAN DEFAULT TRUE,
+  created_by  INT REFERENCES staff(staff_id),
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE preset_items (
+  preset_item_id SERIAL PRIMARY KEY,
+  preset_id      INT REFERENCES presets(preset_id) ON DELETE CASCADE,
+  product_id     INT REFERENCES products(product_id),
+  quantity_used  NUMERIC(10,2) NOT NULL CHECK (quantity_used > 0),
+  unit           VARCHAR(20) NOT NULL
+);
+
+-- ---------------- PART 2: TRANSACTIONS & SALES ----------------
+CREATE TABLE customer_vouchers (
+  customer_voucher_id  SERIAL PRIMARY KEY,
+  customer_id          INT REFERENCES customers(customer_id),
+  voucher_id           INT REFERENCES vouchers(voucher_id),
+  option_selected      VARCHAR(5) NOT NULL CHECK (option_selected IN ('A','B','C')),
+  remaining_credit     NUMERIC(10,2) DEFAULT 0.00 CHECK (remaining_credit >= 0),
+  remaining_treatments NUMERIC(5,1) DEFAULT 0.0 CHECK (remaining_treatments >= 0),
+  purchased_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  expired_at           TIMESTAMP NOT NULL,
+  is_active            BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE appointments (
+  appointment_id   SERIAL PRIMARY KEY,
+  customer_id      INT REFERENCES customers(customer_id),
+  service_id       INT REFERENCES services(service_id),
+  staff_id         INT REFERENCES staff(staff_id),
+  appointment_time TIMESTAMP NOT NULL,
+  status           VARCHAR(20) DEFAULT 'PENDING'   -- PENDING | CONFIRMED | IN_SERVICE | DONE | CANCELLED
+);
+
+-- [EXT] ตารางโต๊ะ ให้ Admin กำหนดจำนวนโต๊ะ และรองรับสถานะ "จอง" (FR-13)
+CREATE TABLE salon_tables (
+  table_number VARCHAR(20) PRIMARY KEY,
+  is_reserved  BOOLEAN DEFAULT FALSE,
+  reserved_note TEXT,
+  is_active    BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE service_sessions (
+  session_id   SERIAL PRIMARY KEY,
+  table_number VARCHAR(20) NOT NULL REFERENCES salon_tables(table_number),
+  customer_id  INT REFERENCES customers(customer_id),
+  staff_id     INT REFERENCES staff(staff_id),
+  order_id     INT,
+  appointment_id INT REFERENCES appointments(appointment_id),   -- [EXT] ผูกกับคิวที่จองไว้
+  status       VARCHAR(20) DEFAULT 'OPEN',   -- OPEN | COMPLETED | CANCELLED
+  opened_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  closed_at    TIMESTAMP
+);
+-- [EXT] โต๊ะหนึ่งเปิด Session ได้ครั้งละ 1 รายการ
+CREATE UNIQUE INDEX uq_open_session_per_table ON service_sessions(table_number) WHERE status = 'OPEN';
+
+CREATE TABLE orders (
+  order_id        SERIAL PRIMARY KEY,
+  customer_id     INT REFERENCES customers(customer_id),
+  session_id      INT REFERENCES service_sessions(session_id),
+  total_amount    NUMERIC(10,2) NOT NULL,
+  discount_amount NUMERIC(10,2) DEFAULT 0.00,
+  net_amount      NUMERIC(10,2) NOT NULL,
+  payment_method  VARCHAR(30),   -- CASH | TRANSFER | PROMPTPAY | VOUCHER
+  status          VARCHAR(20) DEFAULT 'PENDING',  -- PENDING | IN_SERVICE | COMPLETED | CANCELLED | VOIDED
+  voided_at       TIMESTAMP,
+  voided_by       INT REFERENCES staff(staff_id),
+  void_reason     TEXT,
+  customer_voucher_id INT REFERENCES customer_vouchers(customer_voucher_id),  -- [EXT] FR-17 trace การหัก Voucher
+  voucher_amount  NUMERIC(10,2) DEFAULT 0.00,                                 -- [EXT]
+  voucher_treatments NUMERIC(5,1) DEFAULT 0.0,                                -- [EXT]
+  paid_confirmed_by INT REFERENCES staff(staff_id),                           -- [EXT] ใครยืนยันรับเงิน
+  order_date      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE service_sessions
+  ADD CONSTRAINT fk_session_order FOREIGN KEY (order_id) REFERENCES orders(order_id);
+
+CREATE TABLE order_details (
+  order_detail_id SERIAL PRIMARY KEY,
+  order_id   INT REFERENCES orders(order_id) ON DELETE CASCADE,
+  item_type  VARCHAR(20) NOT NULL,  -- SERVICE | PRODUCT
+  service_id INT REFERENCES services(service_id),
+  product_id INT REFERENCES products(product_id),
+  preset_id  INT REFERENCES presets(preset_id),
+  quantity   INT DEFAULT 1,
+  unit_price NUMERIC(10,2) NOT NULL,
+  subtotal   NUMERIC(10,2) NOT NULL,
+  staff_id   INT REFERENCES staff(staff_id)
+);
+
+CREATE TABLE order_promotions (
+  order_promo_id  SERIAL PRIMARY KEY,
+  order_id        INT REFERENCES orders(order_id) ON DELETE CASCADE,
+  promo_id        INT REFERENCES promotions(promo_id),
+  discount_amount NUMERIC(10,2) NOT NULL
+);
+
+-- ---------------- PART 3: PROCUREMENT & LOGS ----------------
+CREATE TABLE purchase_orders (
+  po_id         SERIAL PRIMARY KEY,
+  po_number     VARCHAR(50) UNIQUE NOT NULL,
+  supplier_id   INT REFERENCES suppliers(supplier_id),
+  total_cost    NUMERIC(10,2) DEFAULT 0.00,
+  status        VARCHAR(20) DEFAULT 'ORDERED',  -- ORDERED | RECEIVED | CANCELLED
+  created_by    INT REFERENCES staff(staff_id),
+  ordered_date  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  received_date TIMESTAMP
+);
+
+CREATE TABLE purchase_order_details (
+  po_detail_id     SERIAL PRIMARY KEY,
+  po_id            INT REFERENCES purchase_orders(po_id) ON DELETE CASCADE,
+  product_id       INT REFERENCES products(product_id),
+  unit_type        VARCHAR(10) DEFAULT 'BASE',  -- PACK | BASE
+  quantity_ordered INT NOT NULL,
+  unit_cost        NUMERIC(10,2) NOT NULL,
+  subtotal         NUMERIC(10,2) NOT NULL
+);
+
+-- ---------------- PART 4: SERVICE HISTORY ----------------
+CREATE TABLE service_history (
+  history_id       SERIAL PRIMARY KEY,
+  customer_id      INT REFERENCES customers(customer_id),
+  order_detail_id  INT REFERENCES order_details(order_detail_id),
+  staff_id         INT REFERENCES staff(staff_id),
+  preset_id        INT REFERENCES presets(preset_id),
+  session_id       INT REFERENCES service_sessions(session_id),   -- [EXT] P5 เขียน D2
+  formula_notes    TEXT NOT NULL,
+  hair_condition   TEXT,
+  before_photo_url VARCHAR(255),
+  after_photo_url  VARCHAR(255),
+  created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE inventory_logs (
+  log_id           SERIAL PRIMARY KEY,
+  product_id       INT REFERENCES products(product_id),
+  transaction_type VARCHAR(20) NOT NULL,   -- USAGE | DAMAGE | ADJUST | PURCHASE | RETURN
+  quantity         NUMERIC(10,2) NOT NULL, -- บวก = เพิ่ม, ลบ = ลด
+  stock_after      NUMERIC(10,2),                                  -- [EXT] ยอดหลังทำรายการ
+  order_id         INT REFERENCES orders(order_id),
+  history_id       INT REFERENCES service_history(history_id),
+  po_id            INT REFERENCES purchase_orders(po_id),
+  preset_id        INT REFERENCES presets(preset_id),             -- [EXT] FR-04 ต้องบันทึก Preset
+  session_id       INT REFERENCES service_sessions(session_id),   -- [EXT] FR-04 ต้องบันทึก Session ID
+  note             TEXT,
+  created_by       INT REFERENCES staff(staff_id),
+  created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE service_chemical_usages (
+  usage_id       SERIAL PRIMARY KEY,
+  history_id     INT REFERENCES service_history(history_id) ON DELETE CASCADE,
+  product_id     INT REFERENCES products(product_id),
+  preset_item_id INT REFERENCES preset_items(preset_item_id),
+  quantity_used  NUMERIC(10,2) NOT NULL,
+  unit           VARCHAR(20) NOT NULL
+);
+
+-- [EXT] การแจ้งเตือนสต๊อกในระบบ (FR-05, TechStack ข้อ 9: in-app เป็นช่องทางหลักคู่ LINE)
+CREATE TABLE stock_alerts (
+  alert_id    SERIAL PRIMARY KEY,
+  product_id  INT REFERENCES products(product_id),
+  level       VARCHAR(10) NOT NULL,     -- WARNING | CRITICAL
+  stock_at    NUMERIC(10,2) NOT NULL,
+  threshold   NUMERIC(10,2) NOT NULL,
+  is_read     BOOLEAN DEFAULT FALSE,
+  line_sent   BOOLEAN DEFAULT FALSE,
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ---------------- PART 5: STAFF LOGIN & AUDIT ----------------
+CREATE TABLE staff_credentials (
+  credential_id SERIAL PRIMARY KEY,
+  staff_id      INT REFERENCES staff(staff_id) ON DELETE CASCADE UNIQUE,
+  username      VARCHAR(50) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  last_login    TIMESTAMP,
+  is_locked     BOOLEAN DEFAULT FALSE,
+  failed_attempts INT DEFAULT 0                          -- [EXT] ล็อกบัญชีเมื่อใส่ผิดเกินกำหนด
+);
+
+-- [EXT] Refresh token เพื่อยกเลิกสิทธิ์ได้ (TechStack ข้อ 4)
+CREATE TABLE refresh_tokens (
+  token_id    SERIAL PRIMARY KEY,
+  token_hash  VARCHAR(128) NOT NULL UNIQUE,
+  staff_id    INT REFERENCES staff(staff_id) ON DELETE CASCADE,
+  customer_id INT REFERENCES customers(customer_id) ON DELETE CASCADE,
+  expires_at  TIMESTAMP NOT NULL,
+  revoked_at  TIMESTAMP
+);
+
+CREATE TABLE audit_logs (
+  audit_id    SERIAL PRIMARY KEY,
+  staff_id    INT REFERENCES staff(staff_id),
+  action      VARCHAR(100) NOT NULL,
+  target_type VARCHAR(50),
+  target_id   INT,
+  old_value   JSONB,
+  new_value   JSONB,
+  ip_address  VARCHAR(45),
+  acted_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- [EXT] NFR: Log การตัดสต๊อกและ Audit ต้องแก้ไขไม่ได้ (Immutable)
+CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION '% is immutable (append-only)', TG_TABLE_NAME;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_inventory_logs_immutable BEFORE UPDATE OR DELETE ON inventory_logs
+  FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
+CREATE TRIGGER trg_audit_logs_immutable BEFORE UPDATE OR DELETE ON audit_logs
+  FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
+
+-- ---------------- INDEXES ----------------
+CREATE INDEX idx_customers_phone       ON customers(phone);
+CREATE INDEX idx_products_stock        ON products(current_stock);
+CREATE INDEX idx_products_minstock     ON products(min_stock_level);
+CREATE INDEX idx_preset_items_preset   ON preset_items(preset_id);
+CREATE INDEX idx_inv_logs_product      ON inventory_logs(product_id);
+CREATE INDEX idx_inv_logs_type         ON inventory_logs(transaction_type);
+CREATE INDEX idx_inv_logs_created      ON inventory_logs(created_at);
+CREATE INDEX idx_svc_history_customer  ON service_history(customer_id);
+CREATE INDEX idx_chem_usage_history    ON service_chemical_usages(history_id);
+CREATE INDEX idx_sessions_status       ON service_sessions(status);
+CREATE INDEX idx_sessions_table        ON service_sessions(table_number);
+CREATE INDEX idx_audit_staff           ON audit_logs(staff_id);
+CREATE INDEX idx_audit_action          ON audit_logs(action);

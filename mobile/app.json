@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Salon CRM",
+    "slug": "salon-crm",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.saloncrm.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#7c3aed",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "com.saloncrm.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "ใช้กล้องเพื่อถ่ายรูป Before/After ของลูกค้า",
+          "photosPermission": "เลือกรูป Before/After จากคลังภาพ"
+        }
+      ]
+    ],
+    "scheme": "saloncrm",
+    "extra": {
+      "apiUrl": ""
+    }
+  }
+}

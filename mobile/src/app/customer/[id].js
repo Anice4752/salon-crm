@@ -1,0 +1,37 @@
+import { Image, ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { assetUrl } from '../../lib/api';
+import { useApi } from '../../lib/hooks';
+import { baht, date, dateTime, qty } from '../../lib/format';
+import { AllergyBanner, Card, H, Loading, Muted, s } from '../../components/ui';
+
+export default function CustomerDetail() {
+  const { id } = useLocalSearchParams();
+  const { data: c } = useApi(`/customers/${id}`);
+  if (!c) return <Loading />;
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.pad}>
+      <Card><Text style={{ fontSize: 20, fontWeight: '700' }}>{c.customer_name}</Text><Muted>{c.phone} · วันเกิด {date(c.dob)}</Muted>{c.notes ? <Text style={{ marginTop: 4 }}>📝 {c.notes}</Text> : null}</Card>
+      <AllergyBanner allergies={c.allergies} />
+      <Card>
+        <H>Voucher / Package</H>
+        {c.vouchers.length === 0 && <Muted>ไม่มี</Muted>}
+        {c.vouchers.map((v) => <Text key={v.customer_voucher_id} style={!v.usable && { opacity: 0.4 }}>• {v.voucher_name}: {v.option_selected === 'C' ? `${v.remaining_treatments} ครั้ง` : baht(v.remaining_credit)} (ถึง {date(v.expired_at)})</Text>)}
+      </Card>
+      <H>ประวัติทำผม</H>
+      {c.history.map((h) => (
+        <Card key={h.history_id}>
+          <View style={s.row}><Text style={{ fontWeight: '700' }}>{h.preset_name || 'บริการ'}</Text><Muted>{dateTime(h.created_at)}</Muted></View>
+          <Muted>ช่าง {h.staff_name}</Muted>
+          {h.chemicals.length > 0 && <Text style={{ marginTop: 4 }}>{h.chemicals.map((x) => `${x.product_name} ${qty(x.quantity_used, x.unit)}`).join(', ')}</Text>}
+          {h.hair_condition ? <Text style={{ marginTop: 4 }}>สภาพผม: {h.hair_condition}</Text> : null}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+            {h.before_photo_url && <Image source={{ uri: assetUrl(h.before_photo_url) }} style={{ width: 110, height: 110, borderRadius: 8 }} />}
+            {h.after_photo_url && <Image source={{ uri: assetUrl(h.after_photo_url) }} style={{ width: 110, height: 110, borderRadius: 8 }} />}
+          </View>
+        </Card>
+      ))}
+      {c.history.length === 0 && <Muted>ยังไม่มีประวัติ</Muted>}
+    </ScrollView>
+  );
+}

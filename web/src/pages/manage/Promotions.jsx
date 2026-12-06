@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import { api } from '../../lib/api.js';
+import { useApi } from '../../lib/hooks.js';
+import { baht, date, today } from '../../lib/format.js';
+import { ErrorText, Field, Modal, PageHeader } from '../../components/ui.jsx';
+
+const blank = () => ({ promo_name: '', discount_type: 'PERCENT', discount_value: '', min_spend: 0, start_date: today(), end_date: today() });
+
+export default function Promotions() {
+  const { data, reload } = useApi('/promotions');
+  const [f, setF] = useState(null);
+  const [err, setErr] = useState(null);
+  const save = async () => {
+    setErr(null);
+    const body = { ...f, start_date: `${f.start_date}T00:00:00`, end_date: `${f.end_date}T23:59:59` };
+    try {
+      await api(f.promo_id ? `/promotions/${f.promo_id}` : '/promotions', { method: f.promo_id ? 'PUT' : 'POST', body });
+      setF(null); reload();
+    } catch (e) { setErr(e); }
+  };
+  return (
+    <>
+      <PageHeader title="โปรโมชัน" actions={<button className="btn-primary" onClick={() => setF(blank())}>+ สร้างโปรโมชัน</button>} />
+      <div className="card overflow-x-auto p-0">
+        <table className="table">
+          <thead><tr><th>ชื่อ</th><th>ส่วนลด</th><th>ขั้นต่ำ</th><th>ช่วงเวลา</th><th>สถานะ</th><th /></tr></thead>
+          <tbody>{data?.map((p) => (
+            <tr key={p.promo_id}>
+              <td className="font-medium">{p.promo_name}</td>
+              <td>{p.discount_type === 'PERCENT' ? `${p.discount_value}%` : baht(p.discount_value)}</td>
+              <td>{baht(p.min_spend)}</td><td>{date(p.start_date)} – {date(p.end_date)}</td>
+              <td>{p.is_current ? <span className="badge bg-emerald-100 text-emerald-700">ใช้งานอยู่</span> : <span className="badge bg-stone-100">ไม่อยู่ในช่วง</span>}</td>
+              <td><button className="text-sm text-brand-600" onClick={() => setF({ ...p, start_date: p.start_date.slice(0, 10), end_date: new Date(p.end_date).toLocaleDateString('sv-SE') })}>แก้ไข</button></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <Modal open={Boolean(f)} title={f?.promo_id ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชัน'} onClose={() => setF(null)}>
+        {f && (
+          <div className="space-y-3">
+            <Field label="ชื่อโปรโมชัน"><input className="input" value={f.promo_name} onChange={(e) => setF({ ...f, promo_name: e.target.value })} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="ประเภท"><select className="input" value={f.discount_type} onChange={(e) => setF({ ...f, discount_type: e.target.value })}><option value="PERCENT">เปอร์เซ็นต์</option><option value="FIXED">จำนวนเงิน</option></select></Field>
+              <Field label="ส่วนลด"><input className="input" type="number" value={f.discount_value} onChange={(e) => setF({ ...f, discount_value: e.target.value })} /></Field>
+            </div>
+            <Field label="ยอดขั้นต่ำ (บาท)"><input className="input" type="number" value={f.min_spend} onChange={(e) => setF({ ...f, min_spend: e.target.value })} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="เริ่ม"><input className="input" type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></Field>
+              <Field label="สิ้นสุด"><input className="input" type="date" value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></Field>
+            </div>
+            <ErrorText error={err} />
+            <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+          </div>
+        )}
+      </Modal>
+    </>
+  );
+}

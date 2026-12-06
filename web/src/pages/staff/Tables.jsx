@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { api } from '../../lib/api.js';
+import { useApi } from '../../lib/hooks.js';
+import { useAuth } from '../../lib/auth.jsx';
+import { minutes } from '../../lib/format.js';
+import CustomerPicker from '../../components/CustomerPicker.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner, useToast } from '../../components/ui.jsx';
+
+const STYLE = {
+  FREE: 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100',
+  BUSY: 'border-brand-300 bg-brand-50 hover:bg-brand-100',
+  RESERVED: 'border-amber-300 bg-amber-50 hover:bg-amber-100',
+};
+const LABEL = { FREE: 'ว่าง', BUSY: 'กำลังบริการ', RESERVED: 'จอง' };
+
+export default function Tables() {
+  // FR-13: Polling ทุก 5 วินาที
+  const { data, loading, reload } = useApi('/tables', { intervalMs: 5000 });
+  const [picked, setPicked] = useState(null);
+  const nav = useNavigate();
+
+  if (loading && !data) return <Spinner />;
+  const counts = (data || []).reduce((a, t) => ({ ...a, [t.status]: (a[t.status] || 0) + 1 }), {});
+
+  return (
+    <>
+      <PageHeader title="สถานะโต๊ะ" subtitle={`ว่าง ${counts.FREE || 0} · กำลังบริการ ${counts.BUSY || 0} · จอง ${counts.RESERVED || 0} (อัปเดตอัตโนมัติทุก 5 วินาที)`} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        {data?.map((t) => (
+          <button key={t.table_number} onClick={() => (t.status === 'BUSY' ? nav(`/sessions/${t.session_id}`) : setPicked(t))}
+            className={`min-h-36 rounded-2xl border-2 p-4 text-left transition ${STYLE[t.status]}`}>
+            <div className="flex items-center justify-between">
+              <span className="text-2xl font-bold">{t.table_number}</span>
+              <span className="badge bg-white/70">{LABEL[t.status]}</span>
+            </div>
+            {t.status === 'BUSY' && (
+              <div className="mt-3 space-y-1 text-sm">
+                <div className="font-semibold">{t.customer_name} {t.has_allergy && <span title="มีประวัติแพ้">⚠️</span>}</div>
+                <div className="text-stone-600">ช่าง: {t.staff_name}</div>
+                <div className="text-stone-600">⏱ {minutes(t.elapsed_minutes)}</div>
+              </div>
+            )}
+            {t.status === 'RESERVED' && <div className="mt-3 text-sm text-amber-800">{t.reserved_note || 'จองไว้'}</div>}
+            {t.status === 'FREE' && <div className="mt-6 text-sm text-emerald-700">แตะเพื่อเปิด Session</div>}
+          </button>
+        ))}
+      </div>
+      <OpenSessionModal table={picked} onClose={() => setPicked(null)} onChanged={reload} />
+    </>
+  );
+}
+
+function OpenSessionModal({ table, onClose, onChanged }) {
+  const { user } = useAuth();
+  const staff = useApi(table ? '/staff' : null);
+  const [customer, setCustomer] = useState(null);
+  const [staffId, setStaffId] = useState('');
+  const [note, setNote] = useState('');
+  const [err, setErr] = useState(null);
+  const nav = useNavigate();
+  const toast = useToast();
+
+  const close = () => { setCustomer(null); setErr(null); setNote(''); onClose(); };
+  const open = async () => {
+    setErr(null);
+    try {
+      const s = await api('/sessions', { method: 'POST', body: { table_number: table.table_number, customer_id: customer.customer_id, staff_id: Number(staffId || user.sub) } });
+      toast(`เปิด Session โต๊ะ ${table.table_number} แล้ว`);
+      close(); nav(`/sessions/${s.session_id}`);
+    } catch (e) { setErr(e); }
+  };
+  const reserve = async (is_reserved) => {
+    try { await api(`/tables/${table.table_number}/reserve`, { method: 'PUT', body: { is_reserved, reserved_note: note } }); onChanged(); close(); } catch (e) { setErr(e); }
+  };
+
+  return (
+    <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close}>
+      <div className="space-y-4">
+        <Field label="ลูกค้า"><CustomerPicker value={customer} onChange={setCustomer} /></Field>
+        <Field label="ช่างผู้รับผิดชอบ">
+          <select className="input" value={staffId || user.sub} onChange={(e) => setStaffId(e.target.value)}>
+            {staff.data?.map((s) => <option key={s.staff_id} value={s.staff_id}>{s.staff_name}</option>)}
+          </select>
+        </Field>
+        <ErrorText error={err} />
+        <button className="btn-primary btn-lg w-full" disabled={!customer} onClick={open}>เปิด Session บริการ</button>
+        <div className="border-t border-stone-100 pt-3">
+          {table?.status === 'RESERVED' ? (
+            <button className="btn-secondary w-full" onClick={() => reserve(false)}>ยกเลิกการจองโต๊ะ</button>
+          ) : (
+            <div className="flex gap-2">
+              <input className="input" placeholder="หมายเหตุการจอง เช่น คุณเอ 14:00" value={note} onChange={(e) => setNote(e.target.value)} />
+              <button className="btn-secondary shrink-0" onClick={() => reserve(true)}>จองโต๊ะ</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </Modal>
+  );
+}

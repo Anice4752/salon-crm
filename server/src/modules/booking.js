@@ -1,0 +1,198 @@
+// Booking module — โต๊ะ, Session บริการ, คิวนัดหมาย (FR-13, FR-14, FR-15, P3, P4)
+import { Router } from 'express';
+import { z } from 'zod';
+import { query, withTransaction } from '../db/pool.js';
+import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
+import { parse } from '../lib/validate.js';
+import { audit } from '../lib/audit.js';
+import { requireStaff } from '../middleware/auth.js';
+import { applyPreset, dispatchAlerts, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
+
+export const router = Router();
+
+// ---------------- Tables (FR-13) — หน้าเว็บ Poll ทุก 5 วินาที ----------------
+router.get('/tables', requireStaff(), ah(async (_req, res) => {
+  const { rows } = await query(
+    `SELECT t.table_number, t.is_reserved, t.reserved_note,
+            s.session_id, s.opened_at, s.customer_id, s.staff_id, s.order_id,
+            c.customer_name, c.phone, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
+            st.staff_name,
+            FLOOR(EXTRACT(EPOCH FROM (NOW() - s.opened_at)) / 60)::int AS elapsed_minutes
+       FROM salon_tables t
+       LEFT JOIN service_sessions s ON s.table_number = t.table_number AND s.status = 'OPEN'
+       LEFT JOIN customers c ON c.customer_id = s.customer_id
+       LEFT JOIN staff st ON st.staff_id = s.staff_id
+      WHERE t.is_active
+      ORDER BY t.table_number`);
+  res.json(rows.map((r) => ({ ...r, status: r.session_id ? 'BUSY' : r.is_reserved ? 'RESERVED' : 'FREE' })));
+}));
+
+router.put('/tables/:no/reserve', requireStaff(), ah(async (req, res) => {
+  const d = parse(z.object({ is_reserved: z.boolean(), reserved_note: z.string().max(200).optional().nullable() }), req.body);
+  const { rows: [t] } = await query(
+    'UPDATE salon_tables SET is_reserved=$1, reserved_note=$2 WHERE table_number=$3 RETURNING *',
+    [d.is_reserved, d.is_reserved ? d.reserved_note ?? null : null, req.params.no]);
+  if (!t) throw notFound('ไม่พบโต๊ะ');
+  res.json(t);
+}));
+
+// ---------------- Sessions (FR-14) ----------------
+router.post('/sessions', requireStaff(), ah(async (req, res) => {
+  const d = parse(z.object({
+    table_number: z.string().min(1),
+    customer_id: z.coerce.number().int(),
+    staff_id: z.coerce.number().int().optional(),
+    appointment_id: z.coerce.number().int().optional().nullable(),
+  }), req.body);
+  const staffId = d.staff_id ?? req.user.sub;
+  const session = await withTransaction(async (db) => {
+    const { rows: [t] } = await db.query('SELECT * FROM salon_tables WHERE table_number=$1 AND is_active FOR UPDATE', [d.table_number]);
+    if (!t) throw notFound('ไม่พบโต๊ะ');
+    const busy = await db.query(`SELECT 1 FROM service_sessions WHERE table_number=$1 AND status='OPEN'`, [d.table_number]);
+    if (busy.rowCount) throw conflict('โต๊ะนี้กำลังให้บริการอยู่');
+    const dup = await db.query(`SELECT table_number FROM service_sessions WHERE customer_id=$1 AND status='OPEN'`, [d.customer_id]);
+    if (dup.rowCount) throw conflict(`ลูกค้ามี Session เปิดอยู่ที่โต๊ะ ${dup.rows[0].table_number}`);
+
+    const { rows: [s] } = await db.query(
+      `INSERT INTO service_sessions (table_number, customer_id, staff_id, appointment_id) VALUES ($1,$2,$3,$4) RETURNING *`,
+      [d.table_number, d.customer_id, staffId, d.appointment_id ?? null]);
+    const { rows: [o] } = await db.query(
+      `INSERT INTO orders (customer_id, session_id, total_amount, net_amount, status) VALUES ($1,$2,0,0,'IN_SERVICE') RETURNING order_id`,
+      [d.customer_id, s.session_id]);
+    await db.query('UPDATE service_sessions SET order_id=$1 WHERE session_id=$2', [o.order_id, s.session_id]);
+    await db.query('UPDATE salon_tables SET is_reserved=FALSE, reserved_note=NULL WHERE table_number=$1', [d.table_number]);
+    if (d.appointment_id) await db.query(`UPDATE appointments SET status='IN_SERVICE' WHERE appointment_id=$1`, [d.appointment_id]);
+    await audit(db, { staffId: req.user.sub, action: 'OPEN_SESSION', targetType: 'service_sessions', targetId: s.session_id, newValue: d, ip: req.ip });
+    return { ...s, order_id: o.order_id };
+  });
+  res.status(201).json(session);
+}));
+
+export async function sessionDetail(sessionId) {
+  const { rows: [s] } = await query(
+    `SELECT s.*, c.customer_name, c.phone, c.allergies, st.staff_name,
+            FLOOR(EXTRACT(EPOCH FROM (COALESCE(s.closed_at, NOW()) - s.opened_at)) / 60)::int AS elapsed_minutes,
+            o.total_amount, o.discount_amount, o.net_amount, o.status AS order_status
+       FROM service_sessions s
+       JOIN customers c USING (customer_id)
+       LEFT JOIN staff st ON st.staff_id = s.staff_id
+       LEFT JOIN orders o ON o.order_id = s.order_id
+      WHERE s.session_id=$1`, [sessionId]);
+  if (!s) throw notFound('ไม่พบ Session');
+  const [lines, history] = await Promise.all([
+    query(
+      `SELECT od.*, sv.service_name, pr.product_name, p.preset_name, st.staff_name
+         FROM order_details od
+         LEFT JOIN services sv USING (service_id)
+         LEFT JOIN products pr USING (product_id)
+         LEFT JOIN presets p USING (preset_id)
+         LEFT JOIN staff st ON st.staff_id = od.staff_id
+        WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [s.order_id]),
+    query('SELECT * FROM service_history WHERE session_id=$1 ORDER BY history_id', [sessionId]),
+  ]);
+  return { ...s, has_allergy: Boolean(s.allergies && s.allergies.trim()), lines: lines.rows, history: history.rows };
+}
+
+router.get('/sessions/:id', requireStaff(), ah(async (req, res) => res.json(await sessionDetail(Number(req.params.id)))));
+
+router.get('/sessions', requireStaff(), ah(async (req, res) => {
+  const status = req.query.status || 'OPEN';
+  const { rows } = await query(
+    `SELECT s.*, c.customer_name, st.staff_name FROM service_sessions s
+       JOIN customers c USING (customer_id) LEFT JOIN staff st ON st.staff_id = s.staff_id
+      WHERE s.status=$1 ORDER BY s.opened_at DESC LIMIT 100`, [status]);
+  res.json(rows);
+}));
+
+// ⭐ เลือก Preset → ตัดสต๊อกอัตโนมัติ (FR-03)
+router.post('/sessions/:id/presets', requireStaff(), ah(async (req, res) => {
+  const { preset_id } = parse(z.object({ preset_id: z.coerce.number().int() }), req.body);
+  const started = Date.now();
+  const result = await withTransaction((db) => applyPreset(db, { sessionId: Number(req.params.id), presetId: preset_id, staffId: req.user.sub }));
+  dispatchAlerts(result.alerts); // ส่ง LINE หลัง COMMIT เท่านั้น
+  res.status(201).json({ ...result, elapsed_ms: Date.now() - started });
+}));
+
+// ขายสินค้าหน้าร้านใน Session (ตัดสต๊อกเป็นหน่วยของสินค้า)
+router.post('/sessions/:id/products', requireStaff(), ah(async (req, res) => {
+  const d = parse(z.object({ product_id: z.coerce.number().int(), quantity: z.coerce.number().int().positive() }), req.body);
+  const result = await withTransaction(async (db) => {
+    const { rows: [s] } = await db.query(`SELECT * FROM service_sessions WHERE session_id=$1 FOR UPDATE`, [req.params.id]);
+    if (!s) throw notFound();
+    if (s.status !== 'OPEN') throw badRequest('Session นี้ปิดไปแล้ว');
+    const { rows: [p] } = await db.query('SELECT * FROM products WHERE product_id=$1', [d.product_id]);
+    if (!p) throw notFound('ไม่พบสินค้า');
+    const r = await moveStock(db, { productId: p.product_id, delta: -d.quantity, type: 'USAGE', staffId: req.user.sub,
+      orderId: s.order_id, sessionId: s.session_id, note: 'ขายหน้าร้าน' });
+    await db.query(
+      `INSERT INTO order_details (order_id, item_type, product_id, quantity, unit_price, subtotal, staff_id)
+       VALUES ($1,'PRODUCT',$2,$3,$4,$5,$6)`, [s.order_id, p.product_id, d.quantity, p.price, p.price * d.quantity, req.user.sub]);
+    await refreshOrderTotals(db, s.order_id);
+    return r;
+  });
+  dispatchAlerts(result.alert ? [result.alert] : []);
+  res.status(201).json(result);
+}));
+
+// ยกเลิกรายการที่เลือกผิด → คืนสต๊อก (Manager ขึ้นไป)
+router.delete('/sessions/:id/lines/:detailId', requireStaff('manager'), ah(async (req, res) => {
+  const { reason } = parse(z.object({ reason: z.string().trim().min(1, 'ต้องระบุเหตุผล') }), req.body || {});
+  const r = await withTransaction(async (db) => {
+    const out = await reverseServiceLine(db, { orderDetailId: Number(req.params.detailId), staffId: req.user.sub, reason });
+    await audit(db, { staffId: req.user.sub, action: 'REVERSE_LINE', targetType: 'order_details', targetId: Number(req.params.detailId), newValue: { reason }, ip: req.ip });
+    return out;
+  });
+  res.json(r);
+}));
+
+router.post('/sessions/:id/cancel', requireStaff(), ah(async (req, res) => {
+  const { reason } = parse(z.object({ reason: z.string().trim().min(1) }), req.body);
+  await withTransaction(async (db) => {
+    const { rows: [s] } = await db.query(`SELECT * FROM service_sessions WHERE session_id=$1 FOR UPDATE`, [req.params.id]);
+    if (!s || s.status !== 'OPEN') throw badRequest('ยกเลิกไม่ได้');
+    const lines = await db.query('SELECT 1 FROM order_details WHERE order_id=$1', [s.order_id]);
+    if (lines.rowCount) throw badRequest('มีรายการบริการแล้ว ให้ Manager ยกเลิกรายการก่อน');
+    await db.query(`UPDATE service_sessions SET status='CANCELLED', closed_at=NOW() WHERE session_id=$1`, [s.session_id]);
+    await db.query(`UPDATE orders SET status='CANCELLED' WHERE order_id=$1`, [s.order_id]);
+    await audit(db, { staffId: req.user.sub, action: 'CANCEL_SESSION', targetType: 'service_sessions', targetId: s.session_id, newValue: { reason }, ip: req.ip });
+  });
+  res.json({ ok: true });
+}));
+
+// ---------------- Appointments (staff side) ----------------
+router.get('/appointments', requireStaff(), ah(async (req, res) => {
+  const date = req.query.date || new Date().toLocaleDateString('sv-SE');
+  const { rows } = await query(
+    `SELECT a.*, c.customer_name, c.phone, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
+            s.service_name, s.duration_minutes, st.staff_name
+       FROM appointments a
+       JOIN customers c USING (customer_id)
+       LEFT JOIN services s USING (service_id)
+       LEFT JOIN staff st USING (staff_id)
+      WHERE a.appointment_time::date = $1::date
+      ORDER BY a.appointment_time`, [date]);
+  res.json(rows);
+}));
+
+router.post('/appointments', requireStaff(), ah(async (req, res) => {
+  const d = parse(z.object({
+    customer_id: z.coerce.number().int(), service_id: z.coerce.number().int().optional().nullable(),
+    staff_id: z.coerce.number().int().optional().nullable(), appointment_time: z.string().min(10),
+  }), req.body);
+  const { rows: [a] } = await query(
+    `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,'CONFIRMED') RETURNING *`,
+    [d.customer_id, d.service_id ?? null, d.staff_id ?? null, d.appointment_time]);
+  res.status(201).json(a);
+}));
+
+router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
+  const d = parse(z.object({
+    status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'DONE']).optional(),
+    staff_id: z.coerce.number().int().optional().nullable(),
+  }), req.body);
+  const { rows: [a] } = await query(
+    `UPDATE appointments SET status=COALESCE($1,status), staff_id=COALESCE($2,staff_id) WHERE appointment_id=$3 RETURNING *`,
+    [d.status ?? null, d.staff_id ?? null, req.params.id]);
+  if (!a) throw notFound();
+  res.json(a);
+}));

@@ -1,0 +1,228 @@
+// POS module — ใบเสร็จ, Voucher/Package, โปรโมชัน, ชำระเงิน, ถอยบิล (FR-16, FR-17, FR-18, P6, P7)
+import { Router } from 'express';
+import { z } from 'zod';
+import { query, withTransaction } from '../db/pool.js';
+import { ah, badRequest, notFound } from '../lib/errors.js';
+import { parse } from '../lib/validate.js';
+import { audit } from '../lib/audit.js';
+import { round2 } from '../lib/money.js';
+import { promptpayQr } from '../lib/promptpay.js';
+import { config } from '../config.js';
+import { requireStaff } from '../middleware/auth.js';
+
+export const router = Router();
+
+/**
+ * คำนวณบิล: ราคารวม → หักโปรโมชัน → หัก Voucher/Package
+ *  - Option A/B: หักเครดิตคงเหลือได้ไม่เกินยอดที่ต้องจ่าย
+ *  - Option C (Package จำนวนครั้ง): ใช้ 1 ครั้ง = ฟรีบริการที่ราคาสูงสุดในบิล
+ */
+export async function computeBill(db, order, { customerVoucherId, promoId }, lock = false) {
+  const { rows: lines } = await db.query(
+    `SELECT od.*, sv.service_name, pr.product_name, p.preset_name
+       FROM order_details od LEFT JOIN services sv USING (service_id) LEFT JOIN products pr USING (product_id) LEFT JOIN presets p USING (preset_id)
+      WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [order.order_id]);
+  const total = round2(lines.reduce((s, l) => s + Number(l.subtotal), 0));
+
+  let promo = null; let promoDiscount = 0;
+  if (promoId) {
+    const { rows: [p] } = await db.query(
+      'SELECT * FROM promotions WHERE promo_id=$1 AND NOW() BETWEEN start_date AND end_date', [promoId]);
+    if (!p) throw badRequest('โปรโมชันนี้หมดอายุหรือไม่พบ');
+    if (total < Number(p.min_spend)) throw badRequest(`โปรโมชันนี้ต้องมียอดขั้นต่ำ ${p.min_spend} บาท`);
+    promoDiscount = p.discount_type === 'PERCENT' ? round2(total * Number(p.discount_value) / 100) : Number(p.discount_value);
+    promoDiscount = Math.min(promoDiscount, total);
+    promo = p;
+  }
+
+  let voucher = null; let voucherAmount = 0; let voucherTreatments = 0;
+  const afterPromo = round2(total - promoDiscount);
+  if (customerVoucherId) {
+    const { rows: [cv] } = await db.query(
+      `SELECT cv.*, v.voucher_name FROM customer_vouchers cv JOIN vouchers v USING (voucher_id)
+        WHERE cv.customer_voucher_id=$1 ${lock ? 'FOR UPDATE OF cv' : ''}`, [customerVoucherId]);
+    if (!cv || cv.customer_id !== order.customer_id) throw badRequest('Voucher นี้ไม่ใช่ของลูกค้ารายนี้');
+    if (!cv.is_active || new Date(cv.expired_at) < new Date()) throw badRequest('Voucher หมดอายุแล้ว');
+    if (cv.option_selected === 'C') {
+      if (Number(cv.remaining_treatments) < 1) throw badRequest('Package คงเหลือไม่พอ');
+      const maxService = Math.max(0, ...lines.filter((l) => l.item_type === 'SERVICE').map((l) => Number(l.subtotal)));
+      if (maxService <= 0) throw badRequest('ไม่มีรายการบริการให้ใช้ Package');
+      voucherTreatments = 1;
+      voucherAmount = Math.min(maxService, afterPromo);
+    } else {
+      voucherAmount = Math.min(Number(cv.remaining_credit), afterPromo);
+      if (voucherAmount <= 0) throw badRequest('เครดิต Voucher คงเหลือไม่พอ');
+    }
+    voucher = cv;
+  }
+
+  const discount = round2(promoDiscount + voucherAmount);
+  const net = round2(Math.max(total - discount, 0));
+  return { lines, total, promo, promo_discount: promoDiscount, voucher, voucher_amount: voucherAmount, voucher_treatments: voucherTreatments, discount, net };
+}
+
+async function loadSessionOrder(db, sessionId, lock) {
+  const { rows: [s] } = await db.query(
+    `SELECT s.*, o.order_id, o.customer_id AS order_customer_id, o.status AS order_status
+       FROM service_sessions s JOIN orders o ON o.order_id = s.order_id
+      WHERE s.session_id=$1 ${lock ? 'FOR UPDATE OF s, o' : ''}`, [sessionId]);
+  if (!s) throw notFound('ไม่พบ Session');
+  return { session: s, order: { order_id: s.order_id, customer_id: s.order_customer_id } };
+}
+
+const billOptions = z.object({
+  customer_voucher_id: z.coerce.number().int().optional().nullable(),
+  promo_id: z.coerce.number().int().optional().nullable(),
+});
+
+// P6: สรุปยอด (ยังไม่บันทึก) + QR PromptPay
+router.post('/sessions/:id/quote', requireStaff(), ah(async (req, res) => {
+  const d = parse(billOptions, req.body || {});
+  const { order } = await loadSessionOrder({ query }, req.params.id, false);
+  const bill = await computeBill({ query }, order, { customerVoucherId: d.customer_voucher_id, promoId: d.promo_id });
+  const qr = bill.net > 0 ? await promptpayQr(bill.net) : null;
+  res.json({ ...bill, promptpay: qr });
+}));
+
+// P6 + P7: ยืนยันชำระเงิน → ออกใบเสร็จ → ปิด Session → โต๊ะว่าง
+router.post('/sessions/:id/checkout', requireStaff(), ah(async (req, res) => {
+  const d = parse(billOptions.extend({
+    payment_method: z.enum(['CASH', 'TRANSFER', 'PROMPTPAY', 'VOUCHER']),
+  }), req.body);
+  const orderId = await withTransaction(async (db) => {
+    const { session, order } = await loadSessionOrder(db, req.params.id, true);
+    if (session.status !== 'OPEN') throw badRequest('Session นี้ปิดไปแล้ว');
+    const bill = await computeBill(db, order, { customerVoucherId: d.customer_voucher_id, promoId: d.promo_id }, true);
+    if (bill.lines.length === 0) throw badRequest('ยังไม่มีรายการในบิล');
+    const method = bill.net === 0 ? 'VOUCHER' : d.payment_method;
+    if (method === 'VOUCHER' && bill.net > 0) throw badRequest('ยอด Voucher ไม่พอ กรุณาเลือกช่องทางชำระส่วนที่เหลือ');
+
+    if (bill.voucher) {
+      await db.query(
+        `UPDATE customer_vouchers SET remaining_credit = remaining_credit - $1, remaining_treatments = remaining_treatments - $2
+          WHERE customer_voucher_id=$3`,
+        [bill.voucher.option_selected === 'C' ? 0 : bill.voucher_amount, bill.voucher_treatments, bill.voucher.customer_voucher_id]);
+    }
+    if (bill.promo) {
+      await db.query('INSERT INTO order_promotions (order_id, promo_id, discount_amount) VALUES ($1,$2,$3)',
+        [order.order_id, bill.promo.promo_id, bill.promo_discount]);
+    }
+    await db.query(
+      `UPDATE orders SET total_amount=$1, discount_amount=$2, net_amount=$3, payment_method=$4, status='COMPLETED',
+              customer_voucher_id=$5, voucher_amount=$6, voucher_treatments=$7, paid_confirmed_by=$8, order_date=NOW()
+        WHERE order_id=$9`,
+      [bill.total, bill.discount, bill.net, method, bill.voucher?.customer_voucher_id ?? null, bill.voucher_amount, bill.voucher_treatments, req.user.sub, order.order_id]);
+    await db.query(`UPDATE service_sessions SET status='COMPLETED', closed_at=NOW() WHERE session_id=$1`, [session.session_id]);
+    if (session.appointment_id) await db.query(`UPDATE appointments SET status='DONE' WHERE appointment_id=$1`, [session.appointment_id]);
+    // PromptPay/โอน ระบบไม่รู้เองว่าจ่ายแล้ว จึงบันทึกว่าใครเป็นคนยืนยัน (TechStack ข้อ 8)
+    await audit(db, { staffId: req.user.sub, action: 'CONFIRM_PAYMENT', targetType: 'orders', targetId: order.order_id,
+      newValue: { net: bill.net, method, voucher: bill.voucher_amount, promo: bill.promo_discount }, ip: req.ip });
+    return order.order_id;
+  });
+  res.json(await receipt(orderId));
+}));
+
+export async function receipt(orderId) {
+  const { rows: [o] } = await query(
+    `SELECT o.*, c.customer_name, c.phone, s.table_number, s.opened_at, s.closed_at, st.staff_name AS cashier_name,
+            vs.staff_name AS voided_by_name, v.voucher_name, cv.option_selected, cv.remaining_credit, cv.remaining_treatments
+       FROM orders o
+       LEFT JOIN customers c USING (customer_id)
+       LEFT JOIN service_sessions s ON s.session_id = o.session_id
+       LEFT JOIN staff st ON st.staff_id = o.paid_confirmed_by
+       LEFT JOIN staff vs ON vs.staff_id = o.voided_by
+       LEFT JOIN customer_vouchers cv ON cv.customer_voucher_id = o.customer_voucher_id
+       LEFT JOIN vouchers v ON v.voucher_id = cv.voucher_id
+      WHERE o.order_id=$1`, [orderId]);
+  if (!o) throw notFound('ไม่พบบิล');
+  const [{ rows: lines }, { rows: promos }] = await Promise.all([
+    query(
+      `SELECT od.*, sv.service_name, pr.product_name, p.preset_name, st.staff_name
+         FROM order_details od LEFT JOIN services sv USING (service_id) LEFT JOIN products pr USING (product_id)
+         LEFT JOIN presets p USING (preset_id) LEFT JOIN staff st ON st.staff_id = od.staff_id
+        WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [orderId]),
+    query('SELECT op.*, p.promo_name FROM order_promotions op JOIN promotions p USING (promo_id) WHERE op.order_id=$1', [orderId]),
+  ]);
+  return { shop_name: config.shopName, receipt_no: `R${String(o.order_id).padStart(6, '0')}`, ...o, lines, promotions: promos };
+}
+
+router.get('/orders/:id/receipt', requireStaff(), ah(async (req, res) => res.json(await receipt(Number(req.params.id)))));
+
+router.get('/orders', requireStaff(), ah(async (req, res) => {
+  const r = parse(z.object({ from: z.string().date().optional(), to: z.string().date().optional(), status: z.string().optional() }), req.query);
+  // พนักงานทั่วไปเห็นเฉพาะบิลวันนี้ Manager ขึ้นไปค้นย้อนหลังได้
+  const isStaffOnly = req.user.role === 'staff';
+  const from = isStaffOnly ? new Date().toLocaleDateString('sv-SE') : r.from ?? null;
+  const { rows } = await query(
+    `SELECT o.order_id, o.order_date, o.total_amount, o.discount_amount, o.net_amount, o.payment_method, o.status,
+            o.void_reason, o.voided_at, c.customer_name, s.table_number, st.staff_name AS cashier_name
+       FROM orders o LEFT JOIN customers c USING (customer_id)
+       LEFT JOIN service_sessions s ON s.session_id = o.session_id
+       LEFT JOIN staff st ON st.staff_id = o.paid_confirmed_by
+      WHERE ($1::date IS NULL OR o.order_date >= $1::date)
+        AND ($2::date IS NULL OR o.order_date < $2::date + 1)
+        AND ($3::text IS NULL OR o.status = $3)
+        AND o.status IN ('COMPLETED','VOIDED')
+      ORDER BY o.order_date DESC LIMIT 300`, [from, isStaffOnly ? null : r.to ?? null, r.status ?? null]);
+  res.json(rows);
+}));
+
+// ถอยบิล — Manager ขึ้นไปเท่านั้น (Use Case: ป้องกันพนักงานแอบยกเลิกบิลเอง)
+router.post('/orders/:id/void', requireStaff('manager'), ah(async (req, res) => {
+  const { reason } = parse(z.object({ reason: z.string().trim().min(3, 'ต้องระบุเหตุผล') }), req.body);
+  await withTransaction(async (db) => {
+    const { rows: [o] } = await db.query('SELECT * FROM orders WHERE order_id=$1 FOR UPDATE', [req.params.id]);
+    if (!o) throw notFound();
+    if (o.status !== 'COMPLETED') throw badRequest('ถอยได้เฉพาะบิลที่ชำระแล้ว');
+    if (o.customer_voucher_id) {
+      await db.query(
+        `UPDATE customer_vouchers SET remaining_credit = remaining_credit + $1, remaining_treatments = remaining_treatments + $2
+          WHERE customer_voucher_id=$3`,
+        [o.voucher_treatments > 0 ? 0 : o.voucher_amount, o.voucher_treatments, o.customer_voucher_id]);
+    }
+    await db.query(`UPDATE orders SET status='VOIDED', voided_at=NOW(), voided_by=$1, void_reason=$2 WHERE order_id=$3`,
+      [req.user.sub, reason, o.order_id]);
+    await audit(db, { staffId: req.user.sub, action: 'VOID_ORDER', targetType: 'orders', targetId: o.order_id,
+      oldValue: { status: o.status, net: o.net_amount }, newValue: { status: 'VOIDED', reason }, ip: req.ip });
+  });
+  res.json(await receipt(Number(req.params.id)));
+}));
+
+// ---------------- Promotions (Manager) ----------------
+router.get('/promotions', requireStaff(), ah(async (req, res) => {
+  const active = req.query.active === '1';
+  const { rows } = await query(
+    `SELECT *, (NOW() BETWEEN start_date AND end_date) AS is_current FROM promotions
+      ${active ? 'WHERE NOW() BETWEEN start_date AND end_date' : ''} ORDER BY start_date DESC`);
+  res.json(rows);
+}));
+
+const promoSchema = z.object({
+  promo_name: z.string().trim().min(1).max(100),
+  discount_type: z.enum(['PERCENT', 'FIXED']),
+  discount_value: z.coerce.number().positive(),
+  min_spend: z.coerce.number().nonnegative().default(0),
+  start_date: z.string().min(10),
+  end_date: z.string().min(10),
+}).refine((p) => p.discount_type !== 'PERCENT' || p.discount_value <= 100, { message: 'ส่วนลดเปอร์เซ็นต์ต้องไม่เกิน 100', path: ['discount_value'] })
+  .refine((p) => new Date(p.end_date) > new Date(p.start_date), { message: 'วันสิ้นสุดต้องหลังวันเริ่ม', path: ['end_date'] });
+
+router.post('/promotions', requireStaff('manager'), ah(async (req, res) => {
+  const d = parse(promoSchema, req.body);
+  const { rows: [p] } = await query(
+    `INSERT INTO promotions (promo_name, discount_type, discount_value, min_spend, start_date, end_date) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+    [d.promo_name, d.discount_type, d.discount_value, d.min_spend, d.start_date, d.end_date]);
+  await audit({ query }, { staffId: req.user.sub, action: 'CREATE_PROMOTION', targetType: 'promotions', targetId: p.promo_id, newValue: d, ip: req.ip });
+  res.status(201).json(p);
+}));
+
+router.put('/promotions/:id', requireStaff('manager'), ah(async (req, res) => {
+  const d = parse(promoSchema, req.body);
+  const { rows: [p] } = await query(
+    `UPDATE promotions SET promo_name=$1, discount_type=$2, discount_value=$3, min_spend=$4, start_date=$5, end_date=$6 WHERE promo_id=$7 RETURNING *`,
+    [d.promo_name, d.discount_type, d.discount_value, d.min_spend, d.start_date, d.end_date, req.params.id]);
+  if (!p) throw notFound();
+  res.json(p);
+}));
+
+router.get('/vouchers', ah(async (_req, res) => res.json((await query('SELECT * FROM vouchers ORDER BY price')).rows)));

@@ -1,0 +1,195 @@
+// Chem Safety / CRM module — FR-09 ถึง FR-12
+import { Router } from 'express';
+import multer from 'multer';
+import { z } from 'zod';
+import { query, withTransaction } from '../db/pool.js';
+import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
+import { parse } from '../lib/validate.js';
+import { audit } from '../lib/audit.js';
+import { requireCustomer, requireStaff } from '../middleware/auth.js';
+import { saveImage } from '../lib/storage.js';
+
+export const router = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
+
+const PUBLIC_COLS = 'customer_id, customer_name, phone, dob, address, allergies, notes, pdpa_consent_at, created_at';
+
+/** ข้อมูลลูกค้าที่ต้องแสดงทันที: ประวัติแพ้ + ประวัติทำผม + voucher (FR-10) */
+async function customerProfile(id) {
+  const { rows: [c] } = await query(`SELECT ${PUBLIC_COLS}, (password_hash IS NOT NULL) AS has_account FROM customers WHERE customer_id=$1`, [id]);
+  if (!c) throw notFound('ไม่พบลูกค้า');
+  const [history, vouchers] = await Promise.all([
+    query(
+      `SELECT h.*, s.staff_name, p.preset_name,
+              COALESCE((SELECT json_agg(json_build_object('product_name', pr.product_name, 'quantity_used', u.quantity_used, 'unit', u.unit))
+                          FROM service_chemical_usages u JOIN products pr USING (product_id) WHERE u.history_id = h.history_id), '[]') AS chemicals
+         FROM service_history h
+         LEFT JOIN staff s USING (staff_id)
+         LEFT JOIN presets p USING (preset_id)
+        WHERE h.customer_id=$1 ORDER BY h.created_at DESC LIMIT 50`, [id]),
+    customerVouchers(id),
+  ]);
+  return { ...c, has_allergy: Boolean(c.allergies && c.allergies.trim()), history: history.rows, vouchers };
+}
+
+export async function customerVouchers(customerId) {
+  const { rows } = await query(
+    `SELECT cv.*, v.voucher_name, v.price,
+            (cv.is_active AND cv.expired_at > NOW() AND (cv.remaining_credit > 0 OR cv.remaining_treatments > 0)) AS usable
+       FROM customer_vouchers cv JOIN vouchers v USING (voucher_id)
+      WHERE cv.customer_id=$1 ORDER BY usable DESC, cv.expired_at`, [customerId]);
+  return rows;
+}
+
+// ---------------- Staff side ----------------
+// ค้นหาด้วยเบอร์โทร/ชื่อ → ส่ง allergies กลับมาทุกครั้ง (FR-10)
+router.get('/', requireStaff(), ah(async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (q.length < 2) return res.json([]);
+  const digits = q.replace(/\D/g, '');
+  const { rows } = await query(
+    `SELECT ${PUBLIC_COLS} FROM customers
+      WHERE ($1 <> '' AND phone LIKE $1 || '%') OR customer_name ILIKE '%' || $2 || '%'
+      ORDER BY (phone = $1) DESC, customer_name LIMIT 20`, [digits, q]);
+  res.json(rows.map((c) => ({ ...c, has_allergy: Boolean(c.allergies && c.allergies.trim()) })));
+}));
+
+const customerSchema = z.object({
+  customer_name: z.string().trim().min(1).max(100),
+  phone: z.string().trim().regex(/^0\d{8,9}$/, 'เบอร์โทรไม่ถูกต้อง'),
+  dob: z.string().date().optional().nullable().or(z.literal('').transform(() => null)),
+  address: z.string().max(500).optional().nullable(),
+  allergies: z.string().max(1000).optional().nullable(),
+  notes: z.string().max(2000).optional().nullable(),
+});
+
+router.post('/', requireStaff(), ah(async (req, res) => {
+  const d = parse(customerSchema, req.body);
+  try {
+    const { rows: [c] } = await query(
+      `INSERT INTO customers (customer_name, phone, dob, address, allergies, notes) VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${PUBLIC_COLS}`,
+      [d.customer_name, d.phone, d.dob || null, d.address ?? null, d.allergies ?? null, d.notes ?? null]);
+    await audit({ query }, { staffId: req.user.sub, action: 'CREATE_CUSTOMER', targetType: 'customers', targetId: c.customer_id, ip: req.ip });
+    res.status(201).json(c);
+  } catch (e) {
+    if (e.code === '23505') throw conflict('เบอร์โทรนี้มีในระบบแล้ว');
+    throw e;
+  }
+}));
+
+router.get('/:id', requireStaff(), ah(async (req, res) => {
+  res.json(await customerProfile(Number(req.params.id)));
+}));
+
+router.put('/:id', requireStaff(), ah(async (req, res) => {
+  const d = parse(customerSchema, req.body);
+  const c = await withTransaction(async (db) => {
+    const { rows: [old] } = await db.query(`SELECT ${PUBLIC_COLS} FROM customers WHERE customer_id=$1 FOR UPDATE`, [req.params.id]);
+    if (!old) throw notFound();
+    const { rows: [row] } = await db.query(
+      `UPDATE customers SET customer_name=$1, phone=$2, dob=$3, address=$4, allergies=$5, notes=$6 WHERE customer_id=$7 RETURNING ${PUBLIC_COLS}`,
+      [d.customer_name, d.phone, d.dob || null, d.address ?? null, d.allergies ?? null, d.notes ?? null, old.customer_id]);
+    // การแก้ข้อมูลแพ้สารเคมีเป็นข้อมูลสำคัญ จึงเก็บ audit ทุกครั้ง
+    await audit(db, { staffId: req.user.sub, action: 'UPDATE_CUSTOMER', targetType: 'customers', targetId: old.customer_id, oldValue: old, newValue: row, ip: req.ip });
+    return row;
+  });
+  res.json(c);
+}));
+
+// ---------------- Service history notes & photos (FR-11, P5) ----------------
+router.put('/history/:historyId', requireStaff(),
+  upload.fields([{ name: 'before', maxCount: 1 }, { name: 'after', maxCount: 1 }]),
+  ah(async (req, res) => {
+    const d = parse(z.object({
+      hair_condition: z.string().max(2000).optional(),
+      formula_notes: z.string().min(1).max(4000).optional(),
+    }), req.body);
+    const { rows: [h] } = await query('SELECT * FROM service_history WHERE history_id=$1', [req.params.historyId]);
+    if (!h) throw notFound();
+    const before = await saveImage(req.files?.before?.[0]);
+    const after = await saveImage(req.files?.after?.[0]);
+    const { rows: [row] } = await query(
+      `UPDATE service_history SET hair_condition=COALESCE($1, hair_condition), formula_notes=COALESCE($2, formula_notes),
+              before_photo_url=COALESCE($3, before_photo_url), after_photo_url=COALESCE($4, after_photo_url)
+        WHERE history_id=$5 RETURNING *`,
+      [d.hair_condition ?? null, d.formula_notes ?? null, before, after, h.history_id]);
+    res.json(row);
+  }));
+
+// ---------------- Voucher / Package (FR-12) ----------------
+router.get('/:id/vouchers', requireStaff(), ah(async (req, res) => res.json(await customerVouchers(Number(req.params.id)))));
+
+// ขาย Voucher ให้ลูกค้า: A = เครดิตบริการ, B = เครดิตรวมสินค้า, C = แพ็กเกจจำนวนครั้ง
+router.post('/:id/vouchers', requireStaff(), ah(async (req, res) => {
+  const d = parse(z.object({
+    voucher_id: z.coerce.number().int(),
+    option_selected: z.enum(['A', 'B', 'C']),
+    payment_method: z.enum(['CASH', 'TRANSFER', 'PROMPTPAY']),
+  }), req.body);
+  const cv = await withTransaction(async (db) => {
+    const { rows: [v] } = await db.query('SELECT * FROM vouchers WHERE voucher_id=$1', [d.voucher_id]);
+    if (!v) throw notFound('ไม่พบ Voucher');
+    const { rows: [c] } = await db.query('SELECT customer_id FROM customers WHERE customer_id=$1', [req.params.id]);
+    if (!c) throw notFound('ไม่พบลูกค้า');
+    const credit = d.option_selected === 'A' ? v.opt_a_credit : d.option_selected === 'B' ? v.opt_b_total_value : 0;
+    const treatments = d.option_selected === 'C' ? v.opt_c_treatments : 0;
+    const { rows: [row] } = await db.query(
+      `INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, expired_at)
+       VALUES ($1,$2,$3,$4,$5, NOW() + ($6 || ' years')::interval) RETURNING *`,
+      [c.customer_id, v.voucher_id, d.option_selected, credit, treatments, String(v.validity_years)]);
+    // บันทึกยอดขาย Voucher เป็นบิลแยก
+    await db.query(
+      `INSERT INTO orders (customer_id, total_amount, net_amount, payment_method, status, paid_confirmed_by)
+       VALUES ($1,$2,$2,$3,'COMPLETED',$4)`, [c.customer_id, v.price, d.payment_method, req.user.sub]);
+    await audit(db, { staffId: req.user.sub, action: 'SELL_VOUCHER', targetType: 'customer_vouchers', targetId: row.customer_voucher_id, newValue: d, ip: req.ip });
+    return row;
+  });
+  res.status(201).json(cv);
+}));
+
+// ---------------- Customer self-service (QR) ----------------
+export const meRouter = Router();
+meRouter.use(requireCustomer);
+meRouter.get('/', ah(async (req, res) => res.json(await customerProfile(req.user.sub))));
+meRouter.put('/', ah(async (req, res) => {
+  const d = parse(z.object({
+    customer_name: z.string().trim().min(1).max(100),
+    dob: z.string().date().optional().nullable(),
+    address: z.string().max(500).optional().nullable(),
+    allergies: z.string().max(1000).optional().nullable(),
+  }), req.body);
+  const { rows: [c] } = await query(
+    `UPDATE customers SET customer_name=$1, dob=$2, address=$3, allergies=$4 WHERE customer_id=$5 RETURNING ${PUBLIC_COLS}`,
+    [d.customer_name, d.dob || null, d.address ?? null, d.allergies ?? null, req.user.sub]);
+  res.json(c);
+}));
+
+meRouter.get('/appointments', ah(async (req, res) => {
+  const { rows } = await query(
+    `SELECT a.*, s.service_name, st.staff_name FROM appointments a
+       LEFT JOIN services s USING (service_id) LEFT JOIN staff st USING (staff_id)
+      WHERE a.customer_id=$1 ORDER BY a.appointment_time DESC LIMIT 50`, [req.user.sub]);
+  res.json(rows);
+}));
+
+// จองคิวล่วงหน้า (Use Case: ลูกค้า)
+meRouter.post('/appointments', ah(async (req, res) => {
+  const d = parse(z.object({
+    service_id: z.coerce.number().int(),
+    staff_id: z.coerce.number().int().optional().nullable(),
+    appointment_time: z.string().datetime({ offset: true }).or(z.string().datetime({ local: true })),
+  }), req.body);
+  if (new Date(d.appointment_time) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
+  const { rows: [a] } = await query(
+    `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time) VALUES ($1,$2,$3,$4) RETURNING *`,
+    [req.user.sub, d.service_id, d.staff_id ?? null, d.appointment_time]);
+  res.status(201).json(a);
+}));
+
+meRouter.post('/appointments/:id/cancel', ah(async (req, res) => {
+  const { rowCount } = await query(
+    `UPDATE appointments SET status='CANCELLED' WHERE appointment_id=$1 AND customer_id=$2 AND status IN ('PENDING','CONFIRMED')`,
+    [req.params.id, req.user.sub]);
+  if (!rowCount) throw badRequest('ยกเลิกไม่ได้');
+  res.json({ ok: true });
+}));

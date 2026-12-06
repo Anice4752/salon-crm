@@ -1,0 +1,310 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { api, assetUrl } from '../../lib/api.js';
+import { useApi } from '../../lib/hooks.js';
+import { useAuth } from '../../lib/auth.jsx';
+import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
+import { AllergyBanner, ErrorText, Field, Modal, Spinner, useToast } from '../../components/ui.jsx';
+
+const AVAIL = {
+  OK: 'border-stone-200 hover:border-brand-400 hover:bg-brand-50',
+  LOW: 'border-amber-300 bg-amber-50 hover:bg-amber-100',
+  BLOCKED: 'border-red-200 bg-red-50 opacity-70',
+};
+
+export default function SessionPage() {
+  const { id } = useParams();
+  const { data: s, loading, reload } = useApi(`/sessions/${id}`);
+  const presets = useApi('/presets');
+  const [confirm, setConfirm] = useState(null);
+  const [checkout, setCheckout] = useState(false);
+  const [productOpen, setProductOpen] = useState(false);
+  const { can } = useAuth();
+  const toast = useToast();
+  const nav = useNavigate();
+
+  if (loading && !s) return <Spinner />;
+  if (!s) return <div className="card">ไม่พบ Session</div>;
+  const open = s.status === 'OPEN';
+
+  const removeLine = async (line) => {
+    const reason = window.prompt('เหตุผลที่ยกเลิกรายการ (สต๊อกจะถูกคืน)');
+    if (!reason) return;
+    try { await api(`/sessions/${id}/lines/${line.order_detail_id}`, { method: 'DELETE', body: { reason } }); toast('ยกเลิกรายการและคืนสต๊อกแล้ว'); reload(); presets.reload(); } catch (e) { toast(e.message, 'error'); }
+  };
+  const cancelSession = async () => {
+    const reason = window.prompt('เหตุผลที่ยกเลิก Session');
+    if (!reason) return;
+    try { await api(`/sessions/${id}/cancel`, { method: 'POST', body: { reason } }); nav('/tables'); } catch (e) { toast(e.message, 'error'); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <Link to="/tables" className="text-sm text-brand-600">← กลับหน้าโต๊ะ</Link>
+          <h1 className="text-2xl font-bold">โต๊ะ {s.table_number} · <Link className="hover:underline" to={`/customers/${s.customer_id}`}>{s.customer_name}</Link></h1>
+          <p className="text-sm text-stone-500">ช่าง {s.staff_name} · {s.phone} · ⏱ {minutes(s.elapsed_minutes)} {!open && `· ${s.status}`}</p>
+        </div>
+        {open && (
+          <div className="flex gap-2">
+            {s.lines.length === 0 && <button className="btn-secondary" onClick={cancelSession}>ยกเลิก Session</button>}
+            <button className="btn-primary btn-lg" disabled={s.lines.length === 0} onClick={() => setCheckout(true)}>เช็คบิล {baht(s.total_amount)}</button>
+          </div>
+        )}
+      </div>
+
+      <AllergyBanner allergies={s.allergies} />
+
+      <div className="grid gap-4 lg:grid-cols-5">
+        <div className="space-y-4 lg:col-span-3">
+          {open && (
+            <section className="card">
+              <h2 className="mb-3 font-semibold">เลือก Preset บริการ <span className="text-sm font-normal text-stone-400">(ระบบตัดสต๊อกอัตโนมัติเมื่อยืนยัน)</span></h2>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {presets.data?.map((p) => (
+                  <button key={p.preset_id} disabled={p.availability === 'BLOCKED'} onClick={() => setConfirm(p)}
+                    className={`rounded-xl border-2 p-3 text-left transition ${AVAIL[p.availability]}`}>
+                    <div className="font-semibold">{p.preset_name}</div>
+                    <div className="text-sm text-stone-500">{p.service_name} · {baht(p.service_price)}</div>
+                    <div className="mt-1 text-xs text-stone-400">{p.items.map((i) => `${i.product_name} ${qty(i.quantity_used, i.unit)}`).join(' · ')}</div>
+                    {p.availability === 'LOW' && <div className="mt-1 text-xs font-medium text-amber-700">⚠️ มีสินค้าใกล้หมด</div>}
+                    {p.availability === 'BLOCKED' && <div className="mt-1 text-xs font-medium text-red-700">⛔ สต๊อกไม่พอ</div>}
+                  </button>
+                ))}
+              </div>
+              <button className="mt-3 text-sm text-brand-600 underline" onClick={() => setProductOpen(true)}>+ ขายสินค้าหน้าร้าน</button>
+            </section>
+          )}
+
+          <section className="card">
+            <h2 className="mb-3 font-semibold">ประวัติบริการใน Session นี้ (บันทึกโน้ต + รูป Before/After)</h2>
+            {s.history.length === 0 && <div className="text-sm text-stone-400">ยังไม่มีรายการ</div>}
+            <div className="space-y-3">{s.history.map((h) => <HistoryEditor key={h.history_id} h={h} onSaved={reload} />)}</div>
+          </section>
+        </div>
+
+        <section className="card h-fit lg:col-span-2">
+          <h2 className="mb-3 font-semibold">รายการในบิล</h2>
+          {s.lines.length === 0 && <div className="text-sm text-stone-400">ยังไม่มีรายการ</div>}
+          <ul className="divide-y divide-stone-100">
+            {s.lines.map((l) => (
+              <li key={l.order_detail_id} className="flex items-center justify-between py-2 text-sm">
+                <div>
+                  <div className="font-medium">{l.preset_name || l.service_name || l.product_name}{l.quantity > 1 && ` × ${l.quantity}`}</div>
+                  <div className="text-xs text-stone-400">{l.item_type === 'SERVICE' ? 'บริการ' : 'สินค้า'} · {l.staff_name}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span>{baht(l.subtotal)}</span>
+                  {open && can('manager') && <button className="text-xs text-red-600" onClick={() => removeLine(l)}>ยกเลิก</button>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex justify-between border-t border-stone-200 pt-3 font-semibold"><span>รวม</span><span>{baht(s.total_amount)}</span></div>
+          {!open && s.order_id && <Link className="btn-secondary mt-3 w-full" to={`/receipt/${s.order_id}`}>ดูใบเสร็จ</Link>}
+        </section>
+      </div>
+
+      <ConfirmPreset preset={confirm} sessionId={id} onClose={() => setConfirm(null)} onDone={() => { reload(); presets.reload(); }} />
+      <ProductSale open={productOpen} sessionId={id} onClose={() => setProductOpen(false)} onDone={reload} />
+      <Checkout open={checkout} session={s} onClose={() => setCheckout(false)} />
+    </div>
+  );
+}
+
+/** P4.2 → P4.3: แสดงผลตรวจสต๊อกก่อนกดยืนยัน */
+function ConfirmPreset({ preset, sessionId, onClose, onDone }) {
+  const [check, setCheck] = useState(null);
+  const [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    setCheck(null); setErr(null);
+    if (preset) api(`/presets/${preset.preset_id}/check`).then(setCheck).catch(setErr);
+  }, [preset]);
+
+  const apply = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const r = await api(`/sessions/${sessionId}/presets`, { method: 'POST', body: { preset_id: preset.preset_id } });
+      toast(`ตัดสต๊อก ${r.deducted.length} รายการเรียบร้อย`);
+      r.alerts.forEach((a) => toast(`${a.level === 'CRITICAL' ? '⛔ หมด' : '⚠️ ใกล้หมด'}: ${a.product_name} เหลือ ${a.stock_at} ${a.unit}`, 'warning'));
+      onDone(); onClose();
+    } catch (e) { setErr(e); } finally { setBusy(false); }
+  };
+
+  return (
+    <Modal open={Boolean(preset)} title={`ยืนยัน ${preset?.preset_name || ''}`} onClose={onClose}>
+      {!check && !err && <Spinner />}
+      {check && (
+        <table className="table mb-4">
+          <thead><tr><th>สินค้า</th><th className="text-right">ใช้</th><th className="text-right">คงเหลือหลังตัด</th></tr></thead>
+          <tbody>
+            {check.items.map((i) => (
+              <tr key={i.product_id} className={i.status === 'ERROR' ? 'bg-red-50' : i.status === 'WARNING' ? 'bg-amber-50' : ''}>
+                <td>{i.product_name}</td>
+                <td className="text-right">{qty(i.quantity_used, i.unit)}</td>
+                <td className="text-right">{i.status === 'ERROR' ? <b className="text-red-600">ไม่พอ ({qty(i.current_stock, i.unit)})</b> : qty(i.stock_after, i.unit)}{i.status === 'WARNING' && ' ⚠️'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <ErrorText error={err} />
+      <button className="btn-primary btn-lg mt-2 w-full" disabled={!check?.can_apply || busy} onClick={apply}>
+        {busy ? 'กำลังตัดสต๊อก…' : check && !check.can_apply ? 'สต๊อกไม่พอ ไม่สามารถยืนยันได้' : 'ยืนยันและตัดสต๊อก'}
+      </button>
+    </Modal>
+  );
+}
+
+function ProductSale({ open, sessionId, onClose, onDone }) {
+  const products = useApi(open ? '/products' : null);
+  const [pid, setPid] = useState('');
+  const [n, setN] = useState(1);
+  const [err, setErr] = useState(null);
+  const sale = async () => {
+    setErr(null);
+    try { await api(`/sessions/${sessionId}/products`, { method: 'POST', body: { product_id: Number(pid), quantity: Number(n) } }); onDone(); onClose(); } catch (e) { setErr(e); }
+  };
+  return (
+    <Modal open={open} title="ขายสินค้าหน้าร้าน" onClose={onClose}>
+      <div className="space-y-3">
+        <Field label="สินค้า">
+          <select className="input" value={pid} onChange={(e) => setPid(e.target.value)}>
+            <option value="">— เลือก —</option>
+            {products.data?.filter((p) => p.price > 0).map((p) => <option key={p.product_id} value={p.product_id}>{p.product_name} ({baht(p.price)}) คงเหลือ {qty(p.current_stock, p.unit)}</option>)}
+          </select>
+        </Field>
+        <Field label="จำนวน"><input className="input" type="number" min={1} value={n} onChange={(e) => setN(e.target.value)} /></Field>
+        <ErrorText error={err} />
+        <button className="btn-primary w-full" disabled={!pid} onClick={sale}>เพิ่มในบิล</button>
+      </div>
+    </Modal>
+  );
+}
+
+function HistoryEditor({ h, onSaved }) {
+  const [cond, setCond] = useState(h.hair_condition || '');
+  const [notes, setNotes] = useState(h.formula_notes);
+  const [before, setBefore] = useState(null);
+  const [after, setAfter] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const save = async () => {
+    setBusy(true);
+    const form = new FormData();
+    form.append('hair_condition', cond);
+    form.append('formula_notes', notes);
+    if (before) form.append('before', before);
+    if (after) form.append('after', after);
+    try { await api(`/customers/history/${h.history_id}`, { method: 'PUT', form }); toast('บันทึกประวัติแล้ว'); setBefore(null); setAfter(null); onSaved(); } catch (e) { toast(e.message, 'error'); } finally { setBusy(false); }
+  };
+  return (
+    <div className="rounded-lg border border-stone-200 p-3">
+      <Field label="สูตร/โน้ตการทำ"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+      <div className="mt-2"><Field label="สภาพเส้นผม"><textarea className="input" rows={2} placeholder="เช่น ผมแห้ง ปลายแตก ผ่านการทำสีมาแล้ว 2 ครั้ง" value={cond} onChange={(e) => setCond(e.target.value)} /></Field></div>
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        {[['Before', h.before_photo_url, setBefore, before], ['After', h.after_photo_url, setAfter, after]].map(([label, url, set, file]) => (
+          <label key={label} className="block cursor-pointer rounded-lg border border-dashed border-stone-300 p-2 text-center text-xs text-stone-500">
+            {file ? <img alt="" className="mx-auto h-28 object-cover" src={URL.createObjectURL(file)} /> : url ? <img alt={label} className="mx-auto h-28 object-cover" src={assetUrl(url)} /> : <div className="py-8">📷 รูป {label}</div>}
+            <div>{label}</div>
+            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => set(e.target.files[0])} />
+          </label>
+        ))}
+      </div>
+      <button className="btn-secondary mt-2" disabled={busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึกประวัติ'}</button>
+    </div>
+  );
+}
+
+/** FR-16/17/18: สรุปยอด หัก Voucher/โปรโมชัน เลือกช่องทางชำระ และยืนยันรับเงิน */
+function Checkout({ open, session, onClose }) {
+  const vouchers = useApi(open ? `/customers/${session.customer_id}/vouchers` : null);
+  const promos = useApi(open ? '/promotions?active=1' : null);
+  const [voucherId, setVoucherId] = useState('');
+  const [promoId, setPromoId] = useState('');
+  const [method, setMethod] = useState('CASH');
+  const [quote, setQuote] = useState(null);
+  const [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const nav = useNavigate();
+
+  useEffect(() => {
+    if (!open) return;
+    setErr(null);
+    api(`/sessions/${session.session_id}/quote`, { method: 'POST', body: { customer_voucher_id: voucherId ? Number(voucherId) : null, promo_id: promoId ? Number(promoId) : null } })
+      .then(setQuote).catch((e) => { setErr(e); setQuote(null); });
+  }, [open, voucherId, promoId, session.session_id, session.total_amount]);
+
+  // เลือก Voucher ที่ใช้ได้อัตโนมัติ (FR-17)
+  useEffect(() => {
+    const usable = vouchers.data?.find((v) => v.usable);
+    if (usable && voucherId === '') setVoucherId(String(usable.customer_voucher_id));
+  }, [vouchers.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pay = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const r = await api(`/sessions/${session.session_id}/checkout`, { method: 'POST', body: { customer_voucher_id: voucherId ? Number(voucherId) : null, promo_id: promoId ? Number(promoId) : null, payment_method: method } });
+      nav(`/receipt/${r.order_id}`);
+    } catch (e) { setErr(e); } finally { setBusy(false); }
+  };
+
+  return (
+    <Modal open={open} title="เช็คบิล" onClose={onClose} wide>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="space-y-3">
+          <Field label="Voucher / Package ของลูกค้า">
+            <select className="input" value={voucherId} onChange={(e) => setVoucherId(e.target.value)}>
+              <option value="">ไม่ใช้</option>
+              {vouchers.data?.filter((v) => v.usable).map((v) => (
+                <option key={v.customer_voucher_id} value={v.customer_voucher_id}>
+                  {v.voucher_name} ({v.option_selected === 'C' ? `เหลือ ${v.remaining_treatments} ครั้ง` : `เครดิต ${baht(v.remaining_credit)}`})
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="โปรโมชัน">
+            <select className="input" value={promoId} onChange={(e) => setPromoId(e.target.value)}>
+              <option value="">ไม่ใช้</option>
+              {promos.data?.map((p) => <option key={p.promo_id} value={p.promo_id}>{p.promo_name}</option>)}
+            </select>
+          </Field>
+          {quote && (
+            <dl className="space-y-1 rounded-lg bg-stone-50 p-3 text-sm">
+              <div className="flex justify-between"><dt>ราคารวม</dt><dd>{baht(quote.total)}</dd></div>
+              {quote.promo_discount > 0 && <div className="flex justify-between text-emerald-700"><dt>โปรโมชัน</dt><dd>−{baht(quote.promo_discount)}</dd></div>}
+              {quote.voucher_amount > 0 && <div className="flex justify-between text-emerald-700"><dt>Voucher{quote.voucher_treatments ? ' (ใช้ 1 ครั้ง)' : ''}</dt><dd>−{baht(quote.voucher_amount)}</dd></div>}
+              <div className="flex justify-between border-t border-stone-200 pt-1 text-lg font-bold"><dt>ยอดชำระ</dt><dd>{baht(quote.net)}</dd></div>
+            </dl>
+          )}
+        </div>
+        <div className="space-y-3">
+          {quote?.net > 0 && (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                {['CASH', 'TRANSFER', 'PROMPTPAY'].map((m) => (
+                  <button key={m} onClick={() => setMethod(m)} className={`rounded-lg border-2 p-2 text-sm ${method === m ? 'border-brand-600 bg-brand-50 font-semibold' : 'border-stone-200'}`}>{PAYMENT_LABEL[m]}</button>
+                ))}
+              </div>
+              {method === 'PROMPTPAY' && quote.promptpay && (
+                <div className="text-center">
+                  <img alt="PromptPay QR" src={quote.promptpay.dataUrl} className="mx-auto w-56" />
+                  <div className="text-sm text-stone-500">สแกนจ่าย {baht(quote.net)} · PromptPay {quote.promptpay.promptpayId}</div>
+                </div>
+              )}
+            </>
+          )}
+          <ErrorText error={err} />
+          <button className="btn-primary btn-lg w-full" disabled={!quote || busy} onClick={pay}>
+            {busy ? 'กำลังบันทึก…' : quote?.net === 0 ? 'ยืนยัน (ชำระด้วย Voucher)' : `ยืนยันรับเงิน ${quote ? baht(quote.net) : ''}`}
+          </button>
+          <p className="text-xs text-stone-400">เมื่อยืนยัน ระบบจะออกใบเสร็จ ปิด Session และเปลี่ยนโต๊ะเป็นว่าง ชื่อผู้ยืนยันรับเงินจะถูกบันทึกไว้</p>
+        </div>
+      </div>
+    </Modal>
+  );
+}

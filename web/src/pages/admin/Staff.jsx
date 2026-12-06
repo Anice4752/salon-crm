@@ -1,0 +1,53 @@
+import { useState } from 'react';
+import { api } from '../../lib/api.js';
+import { useApi } from '../../lib/hooks.js';
+import { dateTime, ROLE_LABEL } from '../../lib/format.js';
+import { ErrorText, Field, Modal, PageHeader } from '../../components/ui.jsx';
+
+export default function StaffAdmin() {
+  const { data, reload } = useApi('/staff');
+  const [f, setF] = useState(null);
+  const [err, setErr] = useState(null);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const save = async () => {
+    setErr(null);
+    const body = { staff_name: f.staff_name, phone: f.phone, role: f.role_name, is_active: f.is_active, line_user_id: f.line_user_id, username: f.username, unlock: f.unlock };
+    if (f.password) body.password = f.password;
+    try { await api(f.staff_id ? `/staff/${f.staff_id}` : '/staff', { method: f.staff_id ? 'PUT' : 'POST', body }); setF(null); reload(); } catch (e) { setErr(e); }
+  };
+  return (
+    <>
+      <PageHeader title="พนักงาน & สิทธิ์" subtitle="Admin ⊇ Manager ⊇ Staff" actions={<button className="btn-primary" onClick={() => { setErr(null); setF({ staff_name: '', phone: '', role_name: 'staff', is_active: true, line_user_id: '', username: '', password: '' }); }}>+ เพิ่มพนักงาน</button>} />
+      <div className="card overflow-x-auto p-0">
+        <table className="table"><thead><tr><th>ชื่อ</th><th>ชื่อผู้ใช้</th><th>สิทธิ์</th><th>เข้าระบบล่าสุด</th><th>สถานะ</th><th /></tr></thead>
+          <tbody>{data?.map((s) => (
+            <tr key={s.staff_id}>
+              <td className="font-medium">{s.staff_name}<div className="text-xs text-stone-400">{s.phone}</div></td><td>{s.username}</td><td>{ROLE_LABEL[s.role_name]}</td><td>{dateTime(s.last_login)}</td>
+              <td>{!s.is_active ? <span className="badge bg-stone-100">ปิดใช้งาน</span> : s.is_locked ? <span className="badge bg-red-100 text-red-700">ถูกล็อก</span> : <span className="badge bg-emerald-100 text-emerald-700">ใช้งาน</span>}</td>
+              <td><button className="text-sm text-brand-600" onClick={() => { setErr(null); setF({ ...s, password: '', line_user_id: s.line_user_id || '', phone: s.phone || '' }); }}>แก้ไข</button></td>
+            </tr>
+          ))}</tbody></table>
+      </div>
+      <Modal open={Boolean(f)} title={f?.staff_id ? 'แก้ไขพนักงาน' : 'เพิ่มพนักงาน'} onClose={() => setF(null)}>
+        {f && (
+          <div className="space-y-3">
+            <Field label="ชื่อ"><input className="input" value={f.staff_name} onChange={set('staff_name')} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="เบอร์โทร"><input className="input" value={f.phone} onChange={set('phone')} /></Field>
+              <Field label="สิทธิ์"><select className="input" value={f.role_name} onChange={set('role_name')}>{Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="ชื่อผู้ใช้"><input className="input" value={f.username} onChange={set('username')} /></Field>
+              <Field label={f.staff_id ? 'รหัสผ่านใหม่ (เว้นว่างได้)' : 'รหัสผ่าน (≥ 8 ตัว)'}><input className="input" type="password" value={f.password} onChange={set('password')} /></Field>
+            </div>
+            <Field label="LINE userId (รับแจ้งเตือนสต๊อก)" hint="สำหรับ Admin: ได้จาก webhook ของ LINE OA หลังเพิ่มเพื่อน"><input className="input" value={f.line_user_id} onChange={set('line_user_id')} /></Field>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.is_active} onChange={set('is_active')} /> เปิดใช้งาน (ปิด = ยกเลิกการเข้าระบบทันที)</label>
+            {f.is_locked && <label className="flex items-center gap-2 text-sm text-red-700"><input type="checkbox" checked={Boolean(f.unlock)} onChange={set('unlock')} /> ปลดล็อกบัญชี</label>}
+            <ErrorText error={err} />
+            <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+          </div>
+        )}
+      </Modal>
+    </>
+  );
+}

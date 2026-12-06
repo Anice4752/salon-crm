@@ -1,0 +1,44 @@
+import { Link, useParams } from 'react-router';
+import { useApi } from '../../lib/hooks.js';
+import { baht, dateTime, PAYMENT_LABEL } from '../../lib/format.js';
+import { Spinner } from '../../components/ui.jsx';
+
+export default function Receipt() {
+  const { id } = useParams();
+  const { data: r } = useApi(`/orders/${id}/receipt`);
+  if (!r) return <Spinner />;
+  return (
+    <div className="min-h-screen bg-stone-100 p-4 print:bg-white print:p-0">
+      <div className="mx-auto mb-3 flex max-w-sm justify-between print:hidden">
+        <Link to="/tables" className="btn-secondary">← กลับหน้าโต๊ะ</Link>
+        <button className="btn-primary" onClick={() => window.print()}>พิมพ์ใบเสร็จ</button>
+      </div>
+      <div className="mx-auto max-w-sm bg-white p-5 font-mono text-sm shadow print:shadow-none">
+        <div className="text-center">
+          <div className="text-lg font-bold">{r.shop_name}</div>
+          <div>ใบเสร็จรับเงิน {r.receipt_no}</div>
+          <div className="text-xs">{dateTime(r.order_date)}</div>
+        </div>
+        {r.status === 'VOIDED' && <div className="my-2 border-2 border-red-600 p-1 text-center font-bold text-red-600">ยกเลิกแล้ว: {r.void_reason}</div>}
+        <div className="my-2 border-t border-dashed" />
+        <div>ลูกค้า: {r.customer_name || '-'} {r.table_number && `· โต๊ะ ${r.table_number}`}</div>
+        <div className="my-2 border-t border-dashed" />
+        {r.lines.map((l) => (
+          <div key={l.order_detail_id} className="flex justify-between gap-2">
+            <span>{l.preset_name || l.service_name || l.product_name}{l.quantity > 1 && ` x${l.quantity}`}</span><span>{baht(l.subtotal)}</span>
+          </div>
+        ))}
+        {r.lines.length === 0 && r.voucher_amount === 0 && <div>ซื้อ Voucher</div>}
+        <div className="my-2 border-t border-dashed" />
+        <div className="flex justify-between"><span>รวม</span><span>{baht(r.total_amount)}</span></div>
+        {r.promotions.map((p) => <div key={p.order_promo_id} className="flex justify-between"><span>{p.promo_name}</span><span>-{baht(p.discount_amount)}</span></div>)}
+        {r.voucher_amount > 0 && <div className="flex justify-between"><span>{r.voucher_name}{r.voucher_treatments > 0 ? ' (1 ครั้ง)' : ''}</span><span>-{baht(r.voucher_amount)}</span></div>}
+        <div className="flex justify-between text-base font-bold"><span>สุทธิ</span><span>{baht(r.net_amount)}</span></div>
+        <div className="flex justify-between"><span>ชำระโดย</span><span>{PAYMENT_LABEL[r.payment_method] || r.payment_method}</span></div>
+        {r.customer_voucher_id && <div className="mt-1 text-xs">คงเหลือ: {r.option_selected === 'C' ? `${r.remaining_treatments} ครั้ง` : baht(r.remaining_credit)}</div>}
+        <div className="my-2 border-t border-dashed" />
+        <div className="text-center text-xs">รับเงินโดย {r.cashier_name} · ขอบคุณที่ใช้บริการ</div>
+      </div>
+    </div>
+  );
+}
