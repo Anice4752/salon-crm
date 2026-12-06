@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
-import { ToastProvider } from './components/ui.jsx';
+import { DialogProvider, OfflineBanner, ToastProvider } from './components/ui.jsx';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import Tables from './pages/staff/Tables.jsx';
@@ -53,6 +53,8 @@ export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
+        <DialogProvider>
+        <OfflineBanner />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -87,6 +89,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
+        </DialogProvider>
       </ToastProvider>
     </AuthProvider>
   );

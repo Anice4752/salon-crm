@@ -2,18 +2,24 @@ import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { baht } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, useDialog, useToast } from '../../components/ui.jsx';
 
 export default function Services() {
   const { data, reload } = useApi('/services');
   const cats = useApi('/service-categories');
   const [f, setF] = useState(null);
   const [err, setErr] = useState(null);
+  const { ask } = useDialog();
+  const toast = useToast();
   const save = async () => {
     setErr(null);
     try { await api(f.service_id ? `/services/${f.service_id}` : '/services', { method: f.service_id ? 'PUT' : 'POST', body: { ...f, category_id: f.category_id ? Number(f.category_id) : null } }); setF(null); reload(); } catch (e) { setErr(e); }
   };
-  const addCat = async () => { const n = window.prompt('ชื่อหมวดบริการ'); if (n) { await api('/service-categories', { method: 'POST', body: { category_name: n } }); cats.reload(); } };
+  const addCat = async () => {
+    const n = await ask({ title: 'เพิ่มหมวดบริการ', label: 'ชื่อหมวดบริการ', okText: 'เพิ่ม' });
+    if (!n) return;
+    try { await api('/service-categories', { method: 'POST', body: { category_name: n } }); cats.reload(); toast('เพิ่มหมวดแล้ว'); } catch (e) { toast(e.message, 'error'); }
+  };
   return (
     <>
       <PageHeader title="บริการ & ราคา" actions={<><button className="btn-secondary" onClick={addCat}>+ หมวด</button><button className="btn-primary" onClick={() => setF({ service_name: '', category_id: '', price: '', duration_minutes: 60 })}>+ เพิ่มบริการ</button></>} />

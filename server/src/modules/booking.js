@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
+import { shopHoursText, withinShopHours } from '../lib/hours.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { applyPreset, dispatchAlerts, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
@@ -161,7 +162,7 @@ router.post('/sessions/:id/cancel', requireStaff(), ah(async (req, res) => {
 
 // ---------------- Appointments (staff side) ----------------
 router.get('/appointments', requireStaff(), ah(async (req, res) => {
-  const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+  const day = z.iso.date(); // ปฏิเสธวันที่ไม่มีจริง เช่น 2026-02-31 (เดิมได้ 500)
   const { from, to } = parse(z.object({ from: day.optional(), to: day.optional() })
     .refine((q) => Boolean(q.from) === Boolean(q.to), 'ต้องระบุ from และ to พร้อมกัน'), req.query);
   const cols = `SELECT a.*, c.customer_name, c.phone, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
@@ -182,6 +183,7 @@ router.post('/appointments', requireStaff(), ah(async (req, res) => {
     customer_id: z.coerce.number().int(), service_id: z.coerce.number().int().optional().nullable(),
     staff_id: z.coerce.number().int().optional().nullable(), appointment_time: z.string().min(10),
   }), req.body);
+  if (!withinShopHours(d.appointment_time)) throw badRequest(`ร้านรับนัดเฉพาะเวลา ${shopHoursText()}`);
   const { rows: [a] } = await query(
     `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,'CONFIRMED') RETURNING *`,
     [d.customer_id, d.service_id ?? null, d.staff_id ?? null, d.appointment_time]);

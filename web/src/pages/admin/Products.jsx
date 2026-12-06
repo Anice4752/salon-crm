@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { baht, qty } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader, StockBadge } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, StockBadge, useDialog } from '../../components/ui.jsx';
 
 const UNITS = ['ml', 'g', 'หลอด', 'ขวด', 'ชิ้น', 'ซอง'];
 const blank = { product_name: '', barcode: '', category_id: '', unit: 'ml', pack_unit: '', pack_size: 1, price: 0, cost_price: '', min_stock_level: 0, initial_stock: 0 };
@@ -13,6 +13,7 @@ export default function Products() {
   const cats = useApi('/product-categories');
   const [f, setF] = useState(null);
   const [err, setErr] = useState(null);
+  const { ask } = useDialog();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const save = async () => {
@@ -21,8 +22,9 @@ export default function Products() {
     try { await api(f.product_id ? `/products/${f.product_id}` : '/products', { method: f.product_id ? 'PUT' : 'POST', body }); setF(null); reload(); } catch (e) { setErr(e); }
   };
   const addCat = async () => {
-    const name = window.prompt('ชื่อหมวดสินค้าใหม่');
-    if (name) { const c = await api('/product-categories', { method: 'POST', body: { category_name: name } }); await cats.reload(); setF({ ...f, category_id: String(c.category_id) }); }
+    const name = await ask({ title: 'เพิ่มหมวดสินค้า', label: 'ชื่อหมวดสินค้าใหม่', okText: 'เพิ่ม' });
+    if (!name) return;
+    try { const c = await api('/product-categories', { method: 'POST', body: { category_name: name } }); await cats.reload(); setF({ ...f, category_id: String(c.category_id) }); } catch (e) { setErr(e); }
   };
 
   return (

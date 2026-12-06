@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, dateTime, PAYMENT_LABEL, today } from '../../lib/format.js';
-import { Empty, PageHeader, useToast } from '../../components/ui.jsx';
+import { Empty, PageHeader, useDialog, useToast } from '../../components/ui.jsx';
 
 export default function Orders() {
   const { can } = useAuth();
@@ -12,8 +12,9 @@ export default function Orders() {
   const [to, setTo] = useState(today());
   const { data, reload } = useApi(can('manager') ? `/orders?from=${from}&to=${to}` : '/orders');
   const toast = useToast();
+  const { ask } = useDialog();
   const voidOrder = async (o) => {
-    const reason = window.prompt(`เหตุผลที่ถอยบิล R${String(o.order_id).padStart(6, '0')}`);
+    const reason = await ask({ title: `ถอยบิล R${String(o.order_id).padStart(6, '0')}`, message: 'สต๊อกและ Voucher ที่ใช้ในบิลนี้จะถูกคืน', label: 'เหตุผลที่ถอยบิล', okText: 'ถอยบิล', danger: true });
     if (!reason) return;
     try { await api(`/orders/${o.order_id}/void`, { method: 'POST', body: { reason } }); toast('ถอยบิลแล้ว'); reload(); } catch (e) { toast(e.message, 'error'); }
   };

@@ -16,11 +16,11 @@ const LABEL = { FREE: 'ว่าง', BUSY: 'กำลังบริการ',
 
 export default function Tables() {
   // FR-13: Polling ทุก 5 วินาที
-  const { data, loading, reload } = useApi('/tables', { intervalMs: 5000 });
+  const { data, error, reload } = useApi('/tables', { intervalMs: 5000 });
   const [picked, setPicked] = useState(null);
   const nav = useNavigate();
 
-  if (loading && !data) return <Spinner />;
+  if (!data) return <Spinner error={error} onRetry={reload} />;
   const counts = (data || []).reduce((a, t) => ({ ...a, [t.status]: (a[t.status] || 0) + 1 }), {});
 
   return (

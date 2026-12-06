@@ -4,12 +4,12 @@ import { api, assetUrl } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, date, dateTime, today } from '../../lib/format.js';
-import { Empty, ErrorText, Field, Modal, Spinner, useToast } from '../../components/ui.jsx';
+import { Empty, ErrorText, Field, Modal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const ST = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ยืนยันแล้ว', IN_SERVICE: 'กำลังบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิก' };
 
 export default function CustomerHome() {
-  const { data: me, reload } = useApi('/me');
+  const { data: me, error, reload } = useApi('/me');
   const appts = useApi('/me/appointments');
   const { logout } = useAuth();
   const nav = useNavigate();
@@ -17,9 +17,13 @@ export default function CustomerHome() {
   const [book, setBook] = useState(false);
   const [edit, setEdit] = useState(false);
   const toast = useToast();
-  if (!me) return <Spinner />;
+  const { confirm } = useDialog();
+  if (!me) return <div className="p-4"><Spinner error={error} onRetry={reload} /></div>;
 
-  const cancel = async (a) => { if (window.confirm('ยกเลิกนัดนี้?')) { await api(`/me/appointments/${a.appointment_id}/cancel`, { method: 'POST' }); appts.reload(); toast('ยกเลิกนัดแล้ว'); } };
+  const cancel = async (a) => {
+    if (!(await confirm({ title: 'ยกเลิกนัดนี้?', message: `${dateTime(a.appointment_time)} ${a.service_name || ''}`, okText: 'ยกเลิกนัด', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
+    try { await api(`/me/appointments/${a.appointment_id}/cancel`, { method: 'POST' }); appts.reload(); toast('ยกเลิกนัดแล้ว'); } catch (e) { toast(e.message, 'error'); }
+  };
 
   return (
     <div className="mx-auto min-h-screen max-w-md bg-white">
@@ -50,6 +54,8 @@ export default function CustomerHome() {
         {tab === 'appt' && (
           <>
             <button className="btn-primary w-full" onClick={() => setBook(true)}>+ จองคิวใหม่</button>
+            {!appts.data && <Spinner error={appts.error} onRetry={appts.reload} />}
+            {appts.data?.length === 0 && <Empty>ยังไม่มีคิวที่จองไว้ — กด “จองคิวใหม่” เพื่อเลือกวันและเวลา</Empty>}
             {appts.data?.map((a) => (
               <div key={a.appointment_id} className="card flex items-center justify-between text-sm">
                 <div><b>{dateTime(a.appointment_time)}</b><div>{a.service_name} {a.staff_name && `· ${a.staff_name}`}</div><div className="text-xs text-stone-500">{ST[a.status]}</div></div>
@@ -75,11 +81,12 @@ export default function CustomerHome() {
 
 function BookModal({ open, onClose, onSaved }) {
   const services = useApi(open ? '/services' : null);
+  const shop = useApi(open ? '/shop-info' : null);
   const [f, setF] = useState({ service_id: '', date: today(), time: '10:00' });
   const [err, setErr] = useState(null);
   const save = async () => {
     setErr(null);
-    try { await api('/me/appointments', { method: 'POST', body: { service_id: Number(f.service_id), appointment_time: `${f.date}T${f.time}:00` } }); onSaved(); onClose(); } catch (e) { setErr(e); }
+    try { await api('/me/appointments', { method: 'POST', body: { service_id: Number(f.service_id), appointment_time: `${f.date}T${f.time}:00` } }); onSaved(); onClose(); setErr(null); } catch (e) { setErr(e); }
   };
   return (
     <Modal open={open} title="จองคิว" onClose={onClose}>
@@ -87,7 +94,7 @@ function BookModal({ open, onClose, onSaved }) {
         <Field label="บริการ"><select className="input" value={f.service_id} onChange={(e) => setF({ ...f, service_id: e.target.value })}><option value="">— เลือก —</option>{services.data?.map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name} ({baht(s.price)})</option>)}</select></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="วันที่"><input className="input" type="date" min={today()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
-          <Field label="เวลา"><input className="input" type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
+          <Field label="เวลา" hint={shop.data && `ร้านเปิด ${shop.data.shop_open}–${shop.data.shop_close} น.`}><input className="input" type="time" min={shop.data?.shop_open} max={shop.data?.shop_close} value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
         </div>
         <ErrorText error={err} />
         <button className="btn-primary w-full" disabled={!f.service_id} onClick={save}>ยืนยันการจอง</button>

@@ -20,25 +20,29 @@ export default function MonthCalendar({ year, month, appointments, selected, onS
         <button className="btn-secondary !px-3 !py-1.5" onClick={() => { const [y, m] = now.split('-').map(Number); onMonthChange(y, m - 1); onSelect(now); }}>วันนี้</button>
         <h2 className="ml-2 text-lg font-semibold">{title}</h2>
       </div>
-      <div className="overflow-x-auto">
-        <div className="min-w-[640px]">
-          <div className="grid grid-cols-7 border-b border-line text-center text-xs text-stone-500">
+      <div className="sm:overflow-x-auto">
+        <div className="sm:min-w-[640px]">
+          <div className="grid grid-cols-7 border-b border-line text-center text-xs text-stone-500" aria-hidden="true">
             {DOW.map((d) => <div key={d} className="py-1">{d}</div>)}
           </div>
           {grid.map((row, i) => (
             <div key={i} className="grid grid-cols-7">
               {row.map(({ date: d, inMonth }) => {
-                const { shown, more } = visibleChips(byDay[d] || [], 3);
+                const dayAppts = byDay[d] || [];
+                const active = dayAppts.filter((a) => a.status !== 'CANCELLED').length;
+                const { shown, more } = visibleChips(dayAppts, 3);
                 return (
-                  <button key={d} type="button" onClick={() => onSelect(d)}
-                    className={`min-h-24 border-b border-r border-line p-1 text-left align-top hover:bg-stone-50 ${inMonth ? '' : 'bg-stone-50/60 text-stone-300'} ${d === selected ? 'ring-2 ring-inset ring-brand-500' : ''}`}>
+                  <button key={d} type="button" onClick={() => onSelect(d)} aria-pressed={d === selected}
+                    aria-label={`${Number(d.slice(8))} ${title}${active ? ` มี ${active} นัด` : ' ไม่มีนัด'}`}
+                    className={`flex min-h-14 flex-col items-center border-b border-r border-line p-1 text-left hover:bg-stone-50 sm:min-h-24 sm:items-stretch ${inMonth ? '' : 'bg-stone-50/60 text-stone-300'} ${d === selected ? 'ring-2 ring-inset ring-brand-500' : ''}`}>
                     <span className={`inline-block h-6 w-6 rounded-full text-center text-sm leading-6 ${d === now ? 'bg-brand-600 text-white' : ''}`}>{Number(d.slice(8))}</span>
-                    <div className="mt-1 space-y-0.5">
+                    {active > 0 && <span className={`mt-1 rounded-full bg-brand-100 px-1.5 text-[11px] font-semibold text-brand-700 sm:hidden ${inMonth ? '' : 'opacity-50'}`}>{active}</span>}
+                    <span className="mt-1 hidden space-y-0.5 sm:block">
                       {shown.map((a) => (
-                        <div key={a.appointment_id} className={`truncate rounded px-1 text-xs ${CHIP[a.status]} ${inMonth ? '' : 'opacity-50'}`}>{time(a.appointment_time)} {a.customer_name}</div>
+                        <span key={a.appointment_id} className={`block truncate rounded px-1 text-xs ${CHIP[a.status]} ${inMonth ? '' : 'opacity-50'}`}>{time(a.appointment_time)} {a.customer_name}</span>
                       ))}
-                      {more > 0 && <div className="px-1 text-xs text-stone-500">+{more} นัด</div>}
-                    </div>
+                      {more > 0 && <span className="block px-1 text-xs text-stone-500">+{more} นัด</span>}
+                    </span>
                   </button>
                 );
               })}
@@ -46,6 +50,7 @@ export default function MonthCalendar({ year, month, appointments, selected, onS
           ))}
         </div>
       </div>
+      <p className="mt-2 text-xs text-stone-400 sm:hidden">ตัวเลขใต้วันที่ = จำนวนนัด แตะวันเพื่อดูรายละเอียดด้านล่าง</p>
     </div>
   );
 }

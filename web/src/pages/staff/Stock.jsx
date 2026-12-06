@@ -6,10 +6,10 @@ import { qty } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useToast } from '../../components/ui.jsx';
 
 export default function Stock() {
-  const { data, loading, reload } = useApi('/products', { intervalMs: 30000 });
+  const { data, error, reload } = useApi('/products', { intervalMs: 30000 });
   const [q, setQ] = useState('');
   const [adj, setAdj] = useState(null);
-  if (loading && !data) return <Spinner />;
+  if (!data) return <Spinner error={error} onRetry={reload} />;
   const list = (data || []).filter((p) => p.product_name.includes(q) || (p.barcode || '').includes(q));
   const order = { CRITICAL: 0, WARNING: 1, OK: 2 };
   list.sort((a, b) => order[a.stock_status] - order[b.stock_status]);

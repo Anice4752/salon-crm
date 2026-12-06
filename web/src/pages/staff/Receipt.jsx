@@ -5,8 +5,8 @@ import { Spinner } from '../../components/ui.jsx';
 
 export default function Receipt() {
   const { id } = useParams();
-  const { data: r } = useApi(`/orders/${id}/receipt`);
-  if (!r) return <Spinner />;
+  const { data: r, error, reload } = useApi(`/orders/${id}/receipt`);
+  if (!r) return <div className="p-4"><Spinner error={error} onRetry={reload} backTo="/orders" backLabel="← ไปหน้าบิลวันนี้" /></div>;
   return (
     <div className="min-h-screen bg-stone-100 p-4 print:bg-white print:p-0">
       <div className="mx-auto mb-3 flex max-w-sm justify-between print:hidden">

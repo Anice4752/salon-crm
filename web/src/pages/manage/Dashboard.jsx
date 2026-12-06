@@ -4,8 +4,8 @@ import { baht, qty } from '../../lib/format.js';
 import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 export default function Dashboard() {
-  const { data } = useApi('/dashboard', { intervalMs: 30000 });
-  if (!data) return <Spinner />;
+  const { data, error, reload } = useApi('/dashboard', { intervalMs: 30000 });
+  if (!data) return <Spinner error={error} onRetry={reload} />;
   const maxUsed = Math.max(1, ...data.top_usage_7d.map((u) => Number(u.used)));
   return (
     <>

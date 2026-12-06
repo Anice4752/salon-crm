@@ -1,10 +1,12 @@
 // Chem Safety / CRM module — FR-09 ถึง FR-12
 import { Router } from 'express';
 import multer from 'multer';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
+import { shopHoursText, withinShopHours } from '../lib/hours.js';
 import { audit } from '../lib/audit.js';
 import { requireCustomer, requireStaff } from '../middleware/auth.js';
 import { saveImage } from '../lib/storage.js';
@@ -79,6 +81,19 @@ router.post('/', requireStaff(), ah(async (req, res) => {
 
 router.get('/:id', requireStaff(), ah(async (req, res) => {
   res.json(await customerProfile(Number(req.params.id)));
+}));
+
+// ลืมรหัสผ่าน: ลูกค้าแจ้งพนักงานที่ร้าน พนักงานตั้งรหัสใหม่ให้ (ไม่มีระบบส่ง SMS/อีเมล)
+router.post('/:id/reset-password', requireStaff(), ah(async (req, res) => {
+  const { password } = parse(z.object({ password: z.string().min(6, 'รหัสผ่านอย่างน้อย 6 ตัวอักษร') }), req.body);
+  await withTransaction(async (db) => {
+    const { rowCount } = await db.query('UPDATE customers SET password_hash=$1 WHERE customer_id=$2 AND password_hash IS NOT NULL',
+      [await bcrypt.hash(password, 10), req.params.id]);
+    if (!rowCount) throw badRequest('ลูกค้ายังไม่ได้สมัครสมาชิกออนไลน์');
+    await db.query('UPDATE refresh_tokens SET revoked_at=NOW() WHERE customer_id=$1 AND revoked_at IS NULL', [req.params.id]);
+    await audit(db, { staffId: req.user.sub, action: 'RESET_CUSTOMER_PASSWORD', targetType: 'customers', targetId: Number(req.params.id), ip: req.ip });
+  });
+  res.json({ ok: true });
 }));
 
 router.put('/:id', requireStaff(), ah(async (req, res) => {
@@ -180,6 +195,7 @@ meRouter.post('/appointments', ah(async (req, res) => {
     appointment_time: z.string().datetime({ offset: true }).or(z.string().datetime({ local: true })),
   }), req.body);
   if (new Date(d.appointment_time) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
+  if (!withinShopHours(d.appointment_time)) throw badRequest(`ร้านรับนัดเฉพาะเวลา ${shopHoursText()}`);
   const { rows: [a] } = await query(
     `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time) VALUES ($1,$2,$3,$4) RETURNING *`,
     [req.user.sub, d.service_id, d.staff_id ?? null, d.appointment_time]);

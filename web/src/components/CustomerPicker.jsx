@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
+import { searchState } from '../lib/search.js';
 import { AllergyBanner, ErrorText, Field } from './ui.jsx';
 
 /** ค้นหาลูกค้าด้วยเบอร์โทร/ชื่อ (FR-10) และแสดงประวัติแพ้ทันที — ถ้าไม่พบ สร้างใหม่ได้ */
 export default function CustomerPicker({ value, onChange }) {
   const [q, setQ] = useState('');
   const [list, setList] = useState([]);
+  const [resultFor, setResultFor] = useState(null);
+  const [searchErr, setSearchErr] = useState(null);
+  const [notice, setNotice] = useState('');
   const [creating, setCreating] = useState(false);
   const [f, setF] = useState({ customer_name: '', phone: '', allergies: '' });
   const [err, setErr] = useState(null);
 
   useEffect(() => {
-    if (q.trim().length < 2) { setList([]); return undefined; }
-    const t = setTimeout(() => api(`/customers?q=${encodeURIComponent(q)}`).then(setList).catch(() => {}), 250);
-    return () => clearTimeout(t);
+    const term = q.trim();
+    if (term.length < 2) { setList([]); setResultFor(null); return undefined; }
+    let alive = true;
+    const t = setTimeout(() => api(`/customers?q=${encodeURIComponent(term)}`)
+      .then((r) => { if (alive) { setList(r); setSearchErr(null); setResultFor(term); } })
+      .catch((e) => { if (alive) { setList([]); setSearchErr(e); setResultFor(term); } }), 250);
+    return () => { alive = false; clearTimeout(t); };
   }, [q]);
 
   if (value) {
@@ -31,7 +39,11 @@ export default function CustomerPicker({ value, onChange }) {
   if (creating) {
     const save = async () => {
       setErr(null);
-      try { onChange(await api('/customers', { method: 'POST', body: f })); setCreating(false); } catch (e) { setErr(e); }
+      try { onChange(await api('/customers', { method: 'POST', body: f })); setCreating(false); } catch (e) {
+        // เบอร์ซ้ำ: กลับไปหน้าค้นหาด้วยเบอร์นั้น ให้เลือกลูกค้าเดิม (พร้อมคำเตือนแพ้สาร) แทนการสร้างซ้ำ
+        if (e.status === 409) { setCreating(false); setQ(f.phone); setNotice('เบอร์นี้มีในระบบแล้ว — เลือกลูกค้าจากรายการด้านล่าง'); return; }
+        setErr(e);
+      }
     };
     return (
       <div className="space-y-3 rounded-lg border border-stone-200 p-3">
@@ -45,20 +57,26 @@ export default function CustomerPicker({ value, onChange }) {
     );
   }
 
+  const state = searchState({ q, resultFor, list, error: searchErr });
   return (
     <div className="space-y-2">
-      <input className="input" autoFocus placeholder="ค้นหาด้วยเบอร์โทรหรือชื่อ…" inputMode="search" value={q} onChange={(e) => setQ(e.target.value)} />
+      {notice && <div className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800" role="status">{notice}</div>}
+      <input className="input" autoFocus aria-label="ค้นหาลูกค้า" placeholder="ค้นหาด้วยเบอร์โทรหรือชื่อ…" inputMode="search" value={q} onChange={(e) => { setQ(e.target.value); setNotice(''); }} />
       <div className="max-h-64 space-y-1 overflow-y-auto">
-        {list.map((c) => (
+        {state === 'results' && list.map((c) => (
           <button type="button" key={c.customer_id} onClick={() => onChange(c)}
             className="flex w-full items-center justify-between rounded-lg border border-stone-200 p-2 text-left hover:bg-stone-50">
             <span><b>{c.customer_name}</b> <span className="text-sm text-stone-500">{c.phone}</span></span>
             {c.has_allergy && <span className="badge bg-red-100 text-red-700">⚠️ แพ้สาร</span>}
           </button>
         ))}
-        {q.length >= 2 && list.length === 0 && <div className="p-2 text-sm text-stone-400">ไม่พบลูกค้า</div>}
+        {state === 'idle' && q.trim().length > 0 && <div className="p-2 text-sm text-stone-400">พิมพ์อย่างน้อย 2 ตัวอักษร</div>}
+        {state === 'searching' && <div className="p-2 text-sm text-stone-400" role="status">กำลังค้นหา…</div>}
+        {state === 'empty' && <div className="p-2 text-sm text-stone-500">ไม่พบลูกค้า “{q.trim()}” — ตรวจสอบตัวสะกด/เบอร์อีกครั้ง หรือเพิ่มเป็นลูกค้าใหม่</div>}
+        {state === 'error' && <div className="p-2 text-sm text-red-600" role="alert">ค้นหาไม่สำเร็จ: {searchErr?.message} — ยังไม่ควรสร้างลูกค้าใหม่จนกว่าจะค้นหาได้ เพื่อกันข้อมูลซ้ำ</div>}
       </div>
-      <button type="button" className="text-sm text-brand-600 underline" onClick={() => { setCreating(true); setF({ ...f, phone: /^\d+$/.test(q) ? q : '' }); }}>+ ลูกค้าใหม่</button>
+      <button type="button" className="text-sm text-brand-600 underline disabled:cursor-not-allowed disabled:text-stone-300 disabled:no-underline" disabled={state === 'searching' || state === 'error'}
+        onClick={() => { const t = q.trim(); setCreating(true); setF({ ...f, phone: /^\d+$/.test(t) ? t : '', customer_name: /^\d+$/.test(t) ? '' : t }); }}>+ ลูกค้าใหม่</button>
     </div>
   );
 }

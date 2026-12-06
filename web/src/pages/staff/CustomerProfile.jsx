@@ -3,20 +3,27 @@ import { useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
-import { AllergyBanner, Empty, ErrorText, Field, Modal, PageHeader, Spinner, useToast } from '../../components/ui.jsx';
+import { AllergyBanner, Empty, ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 export default function CustomerProfile() {
   const { id } = useParams();
-  const { data: c, loading, reload } = useApi(`/customers/${id}`);
+  const { data: c, error, reload } = useApi(`/customers/${id}`);
   const [edit, setEdit] = useState(false);
   const [sell, setSell] = useState(false);
-  if (loading && !c) return <Spinner />;
-  if (!c) return <div className="card">ไม่พบลูกค้า</div>;
+  const { ask } = useDialog();
+  const toast = useToast();
+  if (!c) return <Spinner error={error} onRetry={reload} backTo="/customers" backLabel="← กลับรายชื่อลูกค้า" />;
+
+  const resetPassword = async () => {
+    const pw = await ask({ title: 'ตั้งรหัสผ่านใหม่ให้ลูกค้า', message: 'ใช้เมื่อลูกค้าลืมรหัสผ่าน ตรวจสอบตัวตน (ชื่อ/เบอร์) ก่อนตั้งรหัส แล้วแจ้งรหัสใหม่ให้ลูกค้า', label: 'รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)', okText: 'ตั้งรหัสใหม่' });
+    if (!pw) return;
+    try { await api(`/customers/${c.customer_id}/reset-password`, { method: 'POST', body: { password: pw } }); toast('ตั้งรหัสผ่านใหม่แล้ว แจ้งรหัสนี้ให้ลูกค้า'); } catch (e) { toast(e.message, 'error'); }
+  };
 
   return (
     <div className="space-y-4">
       <PageHeader title={c.customer_name} subtitle={`${c.phone} · วันเกิด ${date(c.dob)} ${c.has_account ? '· ลงทะเบียนผ่าน QR แล้ว' : ''}`}
-        actions={<><button className="btn-secondary" onClick={() => setSell(true)}>ขาย Voucher/Package</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
+        actions={<>{c.has_account && <button className="btn-secondary" onClick={resetPassword}>ตั้งรหัสผ่านใหม่</button>}<button className="btn-secondary" onClick={() => setSell(true)}>ขาย Voucher/Package</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
       <AllergyBanner allergies={c.allergies} />
       {c.notes && <div className="card text-sm"><b>บันทึกส่วนตัว:</b> {c.notes}</div>}
 

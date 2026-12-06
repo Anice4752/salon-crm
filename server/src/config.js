@@ -19,6 +19,8 @@ export const config = {
   maxLoginAttempts: Number(process.env.MAX_LOGIN_ATTEMPTS || 5),
   promptpayId: process.env.PROMPTPAY_ID || '0812345678',
   shopName: process.env.SHOP_NAME || 'Salon CRM',
+  shopOpen: process.env.SHOP_OPEN || '09:00',   // เวลาเปิด-ปิดร้าน (รับนัดได้ในช่วงนี้)
+  shopClose: process.env.SHOP_CLOSE || '20:00',
   publicWebUrl: process.env.PUBLIC_WEB_URL || 'http://localhost:5173',
   line: {
     token: process.env.LINE_CHANNEL_ACCESS_TOKEN || '',

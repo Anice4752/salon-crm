@@ -3,8 +3,8 @@ import { baht, date } from '../../lib/format.js';
 import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 export default function MyWork() {
-  const { data } = useApi('/my-work');
-  if (!data) return <Spinner />;
+  const { data, error, reload } = useApi('/my-work');
+  if (!data) return <Spinner error={error} onRetry={reload} />;
   return (
     <>
       <PageHeader title="ยอดงานของฉัน" subtitle={`ตั้งแต่ ${date(data.from)} · ค่าคอมมิชชัน ${data.commission_rate * 100}% ของค่าบริการ`} />

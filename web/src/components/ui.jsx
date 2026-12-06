@@ -1,13 +1,52 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { netStatus } from '../lib/api.js';
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const openDialogs = []; // กล่องที่ซ้อนกัน: เฉพาะกล่องบนสุดรับคีย์
+
+/** กด Esc ปิด, ล็อก Tab ให้วนอยู่ในกล่อง, คืนโฟกัสเดิมเมื่อปิด */
+export function useDialogFocus(open, onClose, ref) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!open) return undefined;
+    const token = {};
+    openDialogs.push(token);
+    const prev = document.activeElement;
+    const box = ref.current;
+    if (box && !box.contains(document.activeElement)) (box.querySelector('[autofocus]') || box.querySelector(FOCUSABLE) || box).focus();
+    const onKey = (e) => {
+      if (openDialogs[openDialogs.length - 1] !== token) return;
+      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current?.(); return; }
+      if (e.key !== 'Tab' || !box) return;
+      const els = [...box.querySelectorAll(FOCUSABLE)];
+      if (!els.length) return;
+      const first = els[0]; const last = els[els.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      openDialogs.splice(openDialogs.indexOf(token), 1);
+      if (prev && prev.focus && document.contains(prev)) prev.focus();
+    };
+  }, [open, ref]);
+}
 
 export function Modal({ open, title, onClose, children, wide }) {
+  const ref = useRef(null);
+  const titleId = useId();
+  useDialogFocus(open, onClose, ref);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl outline-none sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
         onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
           <button className="rounded-full p-1 text-stone-400 hover:bg-stone-100" onClick={onClose} aria-label="ปิด">✕</button>
         </div>
         {children}
@@ -39,12 +78,12 @@ export const Field = ({ label, children, hint }) => (
 export function ErrorText({ error }) {
   if (!error) return null;
   return (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
       {error.message}
       {Array.isArray(error.details) && (
         <ul className="mt-1 list-disc pl-5">
           {error.details.map((d, i) => (
-            <li key={i}>{d.product_name ? `${d.product_name}: คงเหลือ ${d.current_stock} ${d.unit || ''} ต้องใช้ ${d.quantity_used ?? d.required}` : `${d.path}: ${d.message}`}</li>
+            <li key={i}>{d.product_name ? `${d.product_name}: คงเหลือ ${d.current_stock} ${d.unit || ''} ต้องใช้ ${d.quantity_used ?? d.required}` : d.path ? `${d.path}: ${d.message}` : d.message}</li>
           ))}
         </ul>
       )}
@@ -52,8 +91,42 @@ export function ErrorText({ error }) {
   );
 }
 
-export const Spinner = () => <div className="py-10 text-center text-stone-400">กำลังโหลด…</div>;
+/** แสดงระหว่างโหลด; ถ้าโหลดไม่สำเร็จจะบอกเหตุผล พร้อมปุ่มลองใหม่ (และลิงก์ย้อนกลับเมื่อไม่พบข้อมูล) */
+export function Spinner({ error, onRetry, backTo, backLabel = '← ย้อนกลับ' }) {
+  if (!error) return <div className="py-10 text-center text-stone-400" role="status">กำลังโหลด…</div>;
+  const notFound = error.status === 404;
+  return (
+    <div role="alert" className="card mx-auto my-6 max-w-md text-center">
+      <div className="mb-1 text-2xl">{notFound ? '🔍' : '⚠️'}</div>
+      <div className="font-semibold">{notFound ? 'ไม่พบข้อมูลที่ต้องการ' : 'โหลดข้อมูลไม่สำเร็จ'}</div>
+      <p className="mt-1 text-sm text-stone-500">{notFound ? 'รายการนี้อาจถูกลบหรือลิงก์ไม่ถูกต้อง' : error.message}</p>
+      <div className="mt-4 flex justify-center gap-2">
+        {backTo && <a className="btn-secondary" href={backTo}>{backLabel}</a>}
+        {!notFound && onRetry && <button className="btn-primary" onClick={onRetry}>ลองใหม่</button>}
+      </div>
+    </div>
+  );
+}
 export const Empty = ({ children }) => <div className="py-10 text-center text-sm text-stone-400">{children}</div>;
+
+/** แถบบนสุดเมื่อเชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ข้อมูลบนจออาจไม่เป็นปัจจุบัน */
+export function OfflineBanner() {
+  const [off, setOff] = useState(typeof navigator !== 'undefined' && navigator.onLine === false);
+  useEffect(() => {
+    const onNet = (e) => setOff(!e.detail.online);
+    const goOff = () => setOff(true);
+    netStatus.addEventListener('change', onNet);
+    window.addEventListener('offline', goOff);
+    return () => { netStatus.removeEventListener('change', onNet); window.removeEventListener('offline', goOff); };
+  }, []);
+  if (!off) return null;
+  return (
+    <div role="alert" className="sticky top-0 z-[55] flex flex-wrap items-center justify-center gap-3 bg-red-700 px-4 py-2 text-center text-sm text-white">
+      <span>⚠️ ขาดการเชื่อมต่อเซิร์ฟเวอร์ ข้อมูลบนจออาจไม่เป็นปัจจุบัน ระบบจะลองเชื่อมต่อใหม่อัตโนมัติ</span>
+      <button className="rounded-full bg-white/20 px-3 py-1 font-semibold hover:bg-white/30" onClick={() => window.location.reload()}>โหลดหน้าใหม่</button>
+    </div>
+  );
+}
 
 export function AllergyBanner({ allergies, compact }) {
   if (!allergies || !allergies.trim()) return null;
@@ -76,17 +149,69 @@ export function ToastProvider({ children }) {
   const push = useCallback((text, kind = 'success') => {
     const id = Math.random();
     setItems((x) => [...x, { id, text, kind }]);
-    setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), 4000);
+    setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), kind === 'error' ? 6000 : 4000);
   }, []);
+  // ปุ่มที่เรียก API แล้วล้มเหลวโดยไม่มีใครจัดการ error จะไม่เงียบอีกต่อไป: ขึ้น toast สีแดงแทน
+  useEffect(() => {
+    const onReject = (e) => {
+      const r = e.reason;
+      if (r && typeof r === 'object' && 'status' in r && r.message) { push(r.message, 'error'); e.preventDefault(); }
+    };
+    window.addEventListener('unhandledrejection', onReject);
+    return () => window.removeEventListener('unhandledrejection', onReject);
+  }, [push]);
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2">
+      <div className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2" role="status" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={`rounded-lg px-4 py-3 text-sm text-white shadow-lg ${t.kind === 'error' ? 'bg-red-600' : t.kind === 'warning' ? 'bg-amber-600' : 'bg-emerald-600'}`}>{t.text}</div>
+          <div key={t.id} role={t.kind === 'error' ? 'alert' : undefined} className={`rounded-lg px-4 py-3 text-sm text-white shadow-lg ${t.kind === 'error' ? 'bg-red-600' : t.kind === 'warning' ? 'bg-amber-600' : 'bg-emerald-600'}`}>{t.text}</div>
         ))}
       </div>
     </ToastCtx.Provider>
   );
 }
 export const useToast = () => useContext(ToastCtx);
+
+// ---------- Dialog (แทน window.prompt / window.confirm) ----------
+const DialogCtx = createContext(null);
+export function DialogProvider({ children }) {
+  const [d, setD] = useState(null);
+  const [text, setText] = useState('');
+  const open = useCallback((opts) => new Promise((resolve) => { setText(opts.defaultValue ?? ''); setD({ ...opts, resolve }); }), []);
+  const close = (v) => { d?.resolve(v); setD(null); };
+  const isPrompt = d?.kind === 'prompt';
+  const submit = (e) => {
+    e.preventDefault();
+    if (isPrompt) { if (text.trim()) close(text.trim()); } else close(true);
+  };
+  return (
+    <DialogCtx.Provider value={open}>
+      {children}
+      <Modal open={Boolean(d)} title={d?.title} onClose={() => close(isPrompt ? null : false)}>
+        <form onSubmit={submit} className="space-y-4">
+          {d?.message && <p className="text-sm text-stone-600">{d.message}</p>}
+          {isPrompt && (
+            <Field label={d.label || ''}>
+              {d.options
+                ? <select className="input" autoFocus value={text} onChange={(e) => setText(e.target.value)}>{d.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+                : <input className="input" autoFocus value={text} placeholder={d.placeholder} onChange={(e) => setText(e.target.value)} />}
+            </Field>
+          )}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => close(isPrompt ? null : false)}>{d?.cancelText || 'ยกเลิก'}</button>
+            <button type="submit" className={d?.danger ? 'btn-primary !bg-red-600 hover:!bg-red-700' : 'btn-primary'} disabled={isPrompt && !text.trim()}>{d?.okText || 'ตกลง'}</button>
+          </div>
+        </form>
+      </Modal>
+    </DialogCtx.Provider>
+  );
+}
+/** const { ask, confirm } = useDialog(); const reason = await ask({ title, label }); if (await confirm({ title, message })) … */
+export function useDialog() {
+  const open = useContext(DialogCtx);
+  return {
+    ask: (opts) => open({ ...opts, kind: 'prompt' }),
+    confirm: (opts) => open({ ...opts, kind: 'confirm' }),
+  };
+}

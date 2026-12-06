@@ -1,5 +1,11 @@
 // REST client: แนบ JWT ทุกคำขอ และต่ออายุด้วย refresh token อัตโนมัติเมื่อได้ 401
-const BASE = import.meta.env.VITE_API_URL || '';
+const BASE = import.meta.env?.VITE_API_URL || '';
+
+/** แจ้งสถานะการเชื่อมต่อ: event 'change' มี detail.online (ใช้แสดงแถบ "ขาดการเชื่อมต่อ") */
+export const netStatus = new EventTarget();
+let online = true;
+const setOnline = (v) => { if (v !== online) { online = v; netStatus.dispatchEvent(new CustomEvent('change', { detail: { online: v } })); } };
+export const OFFLINE_MESSAGE = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';
 const KEY = 'salon-crm-auth';
 
 export const authStore = {
@@ -36,7 +42,14 @@ export async function api(path, { method = 'GET', body, form, retry = true } = {
   const headers = {};
   if (auth?.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const res = await fetch(`${BASE}/api${path}`, { method, headers, body: form ?? (body !== undefined ? JSON.stringify(body) : undefined) });
+  let res;
+  try {
+    res = await fetch(`${BASE}/api${path}`, { method, headers, body: form ?? (body !== undefined ? JSON.stringify(body) : undefined) });
+  } catch {
+    setOnline(false);
+    throw new ApiError(0, { error: { code: 'NETWORK', message: OFFLINE_MESSAGE } });
+  }
+  setOnline(true);
   if (res.status === 401 && retry && auth?.refreshToken && !path.startsWith('/auth/')) {
     await refresh();
     return api(path, { method, body, form, retry: false });

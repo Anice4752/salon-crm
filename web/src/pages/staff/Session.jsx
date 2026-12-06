@@ -4,7 +4,7 @@ import { api, assetUrl } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
-import { AllergyBanner, ErrorText, Field, Modal, Spinner, useToast } from '../../components/ui.jsx';
+import { AllergyBanner, ErrorText, Field, Modal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const AVAIL = {
   OK: 'border-stone-200 hover:border-brand-400 hover:bg-brand-50',
@@ -14,26 +14,26 @@ const AVAIL = {
 
 export default function SessionPage() {
   const { id } = useParams();
-  const { data: s, loading, reload } = useApi(`/sessions/${id}`);
+  const { data: s, error, reload } = useApi(`/sessions/${id}`);
   const presets = useApi('/presets');
   const [confirm, setConfirm] = useState(null);
   const [checkout, setCheckout] = useState(false);
   const [productOpen, setProductOpen] = useState(false);
   const { can } = useAuth();
   const toast = useToast();
+  const { ask } = useDialog();
   const nav = useNavigate();
 
-  if (loading && !s) return <Spinner />;
-  if (!s) return <div className="card">ไม่พบ Session</div>;
+  if (!s) return <Spinner error={error} onRetry={reload} backTo="/tables" backLabel="← กลับหน้าโต๊ะ" />;
   const open = s.status === 'OPEN';
 
   const removeLine = async (line) => {
-    const reason = window.prompt('เหตุผลที่ยกเลิกรายการ (สต๊อกจะถูกคืน)');
+    const reason = await ask({ title: `ยกเลิกรายการ ${line.preset_name || line.service_name || line.product_name}`, message: 'สต๊อกที่ตัดไปจะถูกคืน', label: 'เหตุผล', okText: 'ยกเลิกรายการ', danger: true });
     if (!reason) return;
     try { await api(`/sessions/${id}/lines/${line.order_detail_id}`, { method: 'DELETE', body: { reason } }); toast('ยกเลิกรายการและคืนสต๊อกแล้ว'); reload(); presets.reload(); } catch (e) { toast(e.message, 'error'); }
   };
   const cancelSession = async () => {
-    const reason = window.prompt('เหตุผลที่ยกเลิก Session');
+    const reason = await ask({ title: 'ยกเลิก Session นี้?', label: 'เหตุผล', okText: 'ยกเลิก Session', danger: true });
     if (!reason) return;
     try { await api(`/sessions/${id}/cancel`, { method: 'POST', body: { reason } }); nav('/tables'); } catch (e) { toast(e.message, 'error'); }
   };
@@ -188,11 +188,19 @@ function ProductSale({ open, sessionId, onClose, onDone }) {
 
 function HistoryEditor({ h, onSaved }) {
   const [cond, setCond] = useState(h.hair_condition || '');
-  const [notes, setNotes] = useState(h.formula_notes);
+  const [notes, setNotes] = useState(h.formula_notes || '');
   const [before, setBefore] = useState(null);
   const [after, setAfter] = useState(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  // เตือนเมื่อเลือกรูป/แก้โน้ตแล้วยังไม่กดบันทึก (กันรูป Before/After หาย)
+  const dirty = Boolean(before || after) || cond !== (h.hair_condition || '') || notes !== (h.formula_notes || '');
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   const save = async () => {
     setBusy(true);
     const form = new FormData();
@@ -215,7 +223,10 @@ function HistoryEditor({ h, onSaved }) {
           </label>
         ))}
       </div>
-      <button className="btn-secondary mt-2" disabled={busy} onClick={save}>{busy ? 'กำลังบันทึก…' : 'บันทึกประวัติ'}</button>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <button className={dirty ? 'btn-primary' : 'btn-secondary'} disabled={busy || !dirty} onClick={save}>{busy ? 'กำลังบันทึก…' : dirty ? 'บันทึกประวัติ' : 'บันทึกแล้ว'}</button>
+        {dirty && !busy && <span className="text-sm font-medium text-amber-700" role="status">● มีรูป/โน้ตที่ยังไม่บันทึก</span>}
+      </div>
     </div>
   );
 }

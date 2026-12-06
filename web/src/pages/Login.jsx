@@ -10,6 +10,7 @@ export default function Login() {
   const [f, setF] = useState({ username: '', password: '' });
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -24,6 +25,8 @@ export default function Login() {
         <Field label="รหัสผ่าน"><input className="input" type="password" placeholder="กรอกรหัสผ่าน" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
         <ErrorText error={err} />
         <button className="btn-primary w-full py-3" disabled={busy}>{busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}</button>
+        <div className="text-center text-sm"><button type="button" className="text-brand-600 underline" aria-expanded={forgot} onClick={() => setForgot(!forgot)}>ลืมรหัสผ่าน?</button></div>
+        {forgot && <div className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600" role="status">ติดต่อเจ้าของร้านหรือผู้ดูแลระบบ (Admin) ให้ตั้งรหัสใหม่ที่เมนู <b>พนักงาน &amp; สิทธิ์</b> แล้วเข้าสู่ระบบด้วยรหัสใหม่</div>}
         <div className="pt-2 text-center text-sm text-stone-500">ลูกค้า? <Link className="text-brand-600 underline" to="/c/login">เข้าสู่ระบบสมาชิก</Link></div>
       </form>
     </AuthShell>

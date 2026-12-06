@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { baht, dateTime } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader, useToast } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, useDialog, useToast } from '../../components/ui.jsx';
 
 const STATUS = { ORDERED: ['สั่งแล้ว', 'bg-sky-100 text-sky-700'], RECEIVED: ['รับของแล้ว', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100'] };
 
@@ -10,8 +10,11 @@ export default function PurchaseOrders() {
   const { data, reload } = useApi('/purchase-orders');
   const [open, setOpen] = useState(false);
   const toast = useToast();
+  const { confirm } = useDialog();
   const act = async (po, action) => {
-    if (!window.confirm(action === 'receive' ? `ยืนยันรับของตาม ${po.po_number}? สต๊อกจะเพิ่มทันที` : `ยกเลิก ${po.po_number}?`)) return;
+    if (!(await confirm(action === 'receive'
+      ? { title: `รับของตาม ${po.po_number}?`, message: 'สต๊อกจะเพิ่มทันที', okText: 'ยืนยันรับของ' }
+      : { title: `ยกเลิก ${po.po_number}?`, okText: 'ยกเลิก PO', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
     try { await api(`/purchase-orders/${po.po_id}/${action}`, { method: 'POST' }); toast('บันทึกแล้ว'); reload(); } catch (e) { toast(e.message, 'error'); }
   };
   return (

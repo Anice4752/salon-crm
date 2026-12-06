@@ -29,6 +29,8 @@ export function createApp() {
     res.json({ ok: true, time: new Date().toISOString() });
   });
 
+  app.get('/api/shop-info', (_req, res) => res.json({ shop_name: config.shopName, shop_open: config.shopOpen, shop_close: config.shopClose }));
+
   const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
     skip: () => process.env.NODE_ENV === 'test' });
   app.use('/api/auth', loginLimiter, authRouter);

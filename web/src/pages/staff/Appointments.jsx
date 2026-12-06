@@ -6,7 +6,7 @@ import { time, today } from '../../lib/format.js';
 import MonthCalendar from '../../components/MonthCalendar.jsx';
 import { dayForMonth, groupByDay, isSaneDay, monthRange } from '../../lib/calendar.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
-import { Empty, ErrorText, Field, Modal, PageHeader, useToast } from '../../components/ui.jsx';
+import { Empty, ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const STATUS = { PENDING: ['รอยืนยัน', 'bg-amber-100 text-amber-800'], CONFIRMED: ['ยืนยันแล้ว', 'bg-sky-100 text-sky-800'], IN_SERVICE: ['กำลังบริการ', 'bg-brand-100 text-brand-700'], DONE: ['เสร็จ', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100 text-stone-500'] };
 
@@ -25,12 +25,22 @@ export default function Appointments() {
   const tables = useApi('/tables');
   const [add, setAdd] = useState(false);
   const toast = useToast();
+  const { ask, confirm } = useDialog();
   const nav = useNavigate();
 
-  const setStatus = async (a, status) => { await api(`/appointments/${a.appointment_id}`, { method: 'PATCH', body: { status } }); reload(); };
+  const setStatus = async (a, status) => {
+    if (status === 'CANCELLED' && !(await confirm({ title: 'ยกเลิกนัด?', message: `${time(a.appointment_time)} ${a.customer_name}`, okText: 'ยกเลิกนัด', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
+    try {
+      await api(`/appointments/${a.appointment_id}`, { method: 'PATCH', body: { status } });
+      toast(status === 'CANCELLED' ? 'ยกเลิกนัดแล้ว' : 'ยืนยันนัดแล้ว');
+      reload();
+    } catch (e) { toast(e.message, 'error'); }
+  };
   const start = async (a) => {
-    const free = tables.data?.find((t) => t.status !== 'BUSY');
-    const table = window.prompt('เปิด Session ที่โต๊ะ', free?.table_number || '');
+    const free = (tables.data || []).filter((t) => t.status !== 'BUSY');
+    if (!free.length) { toast('ไม่มีโต๊ะว่างตอนนี้', 'warning'); return; }
+    const table = await ask({ title: `เริ่มบริการ: ${a.customer_name}`, label: 'เปิด Session ที่โต๊ะ', defaultValue: free[0].table_number, okText: 'เปิด Session',
+      options: free.map((t) => ({ value: t.table_number, label: `โต๊ะ ${t.table_number}` })) });
     if (!table) return;
     try {
       const s = await api('/sessions', { method: 'POST', body: { table_number: table, customer_id: a.customer_id, staff_id: a.staff_id || undefined, appointment_id: a.appointment_id } });
@@ -42,7 +52,9 @@ export default function Appointments() {
     <>
       <PageHeader title="คิวนัดหมาย" actions={<><input type="date" className="input w-auto" value={d} onChange={(e) => isSaneDay(e.target.value) && pickDay(e.target.value)} /><button className="btn-primary" onClick={() => setAdd(true)}>+ เพิ่มนัด</button></>} />
       <MonthCalendar year={ym.year} month={ym.month} appointments={monthData.data} selected={d} onSelect={pickDay} onMonthChange={(year, month) => { setYm({ year, month }); setD(dayForMonth(year, month, today())); }} />
+      <h2 className="mb-2 font-semibold">นัดวันที่ {new Date(`${d}T00:00:00`).toLocaleDateString('th-TH', { dateStyle: 'long' })}</h2>
       <div className="card overflow-x-auto p-0">
+        {!data && <Spinner error={monthData.error} onRetry={reload} />}
         {data?.length === 0 && <Empty>ไม่มีนัดในวันนี้</Empty>}
         {data?.length > 0 && (
           <table className="table">
@@ -73,6 +85,8 @@ export default function Appointments() {
 
 function AddAppointment({ open, date: d, onClose, onSaved }) {
   const services = useApi(open ? '/services' : null);
+  const shop = useApi(open ? '/shop-info' : null);
+  const toast = useToast();
   const staff = useApi(open ? '/staff' : null);
   const [c, setC] = useState(null);
   const [f, setF] = useState({ service_id: '', staff_id: '', time: '10:00' });
@@ -80,14 +94,14 @@ function AddAppointment({ open, date: d, onClose, onSaved }) {
   const save = async () => {
     try {
       await api('/appointments', { method: 'POST', body: { customer_id: c.customer_id, service_id: f.service_id ? Number(f.service_id) : null, staff_id: f.staff_id ? Number(f.staff_id) : null, appointment_time: `${d}T${f.time}:00` } });
-      onSaved(); onClose(); setC(null);
+      onSaved(); onClose(); setC(null); setErr(null); toast('บันทึกนัดแล้ว');
     } catch (e) { setErr(e); }
   };
   return (
     <Modal open={open} title={`เพิ่มนัด ${d}`} onClose={onClose}>
       <div className="space-y-3">
         <Field label="ลูกค้า"><CustomerPicker value={c} onChange={setC} /></Field>
-        <Field label="เวลา"><input type="time" className="input" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
+        <Field label="เวลา" hint={shop.data && `ร้านรับนัด ${shop.data.shop_open}–${shop.data.shop_close} น.`}><input type="time" className="input" min={shop.data?.shop_open} max={shop.data?.shop_close} value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
         <Field label="บริการ"><select className="input" value={f.service_id} onChange={(e) => setF({ ...f, service_id: e.target.value })}><option value="">-</option>{services.data?.map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name}</option>)}</select></Field>
         <Field label="ช่าง"><select className="input" value={f.staff_id} onChange={(e) => setF({ ...f, staff_id: e.target.value })}><option value="">ไม่ระบุ</option>{staff.data?.map((s) => <option key={s.staff_id} value={s.staff_id}>{s.staff_name}</option>)}</select></Field>
         <ErrorText error={err} />

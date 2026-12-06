@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi } from '../lib/hooks.js';
 import { ROLE_LABEL } from '../lib/format.js';
+import { useDialogFocus } from './ui.jsx';
 
 // เมนูแยก 4 กลุ่มตาม TechStack ข้อ 1: Staff Operations / Management / System Admin
 const MENU = [
@@ -24,6 +25,8 @@ export default function Layout() {
   const { user, can, logout } = useAuth();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
+  const drawer = useRef(null);
+  useDialogFocus(open, () => setOpen(false), drawer);
   const alerts = useApi('/alerts', { intervalMs: 30000 });
   const unread = alerts.data?.length || 0;
 
@@ -62,7 +65,7 @@ export default function Layout() {
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setOpen(false)}>
-          <aside className="h-full w-64" onClick={(e) => e.stopPropagation()}>{sidebar}</aside>
+          <aside ref={drawer} role="dialog" aria-modal="true" aria-label="เมนู" tabIndex={-1} className="h-full w-64 outline-none" onClick={(e) => e.stopPropagation()}>{sidebar}</aside>
         </div>
       )}
       <div className="flex-1">

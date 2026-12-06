@@ -64,7 +64,7 @@ const registerSchema = z.object({
   dob: z.string().date().optional().nullable(),
   address: z.string().max(500).optional().nullable(),
   allergies: z.string().max(1000).optional().nullable(),
-  pdpa_consent: z.literal(true, { errorMap: () => ({ message: 'ต้องยินยอมการเก็บข้อมูลส่วนบุคคล' }) }),
+  pdpa_consent: z.literal(true, { error: 'ต้องยินยอมการเก็บข้อมูลส่วนบุคคล' }),
 });
 
 router.post('/customer/register', ah(async (req, res) => {
