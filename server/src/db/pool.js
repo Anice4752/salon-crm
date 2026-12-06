@@ -8,11 +8,18 @@ pg.types.setTypeParser(1082, (v) => v);
 // COUNT(*) bigint -> number
 pg.types.setTypeParser(20, (v) => (v === null ? null : Number(v)));
 
-export const pool = new pg.Pool({
-  connectionString: config.databaseUrl,
-  ssl: /sslmode=require|neon\.tech/.test(config.databaseUrl) ? { rejectUnauthorized: false } : undefined,
-  max: 10,
-});
+export function createPool(connectionString) {
+  const pool = new pg.Pool({
+    connectionString,
+    ssl: /sslmode=require|neon\.tech/.test(connectionString) ? { rejectUnauthorized: false } : undefined,
+    max: 10,
+  });
+  // ตั้งเวลาไทยทุก connection เอง ไม่พึ่งค่า ALTER DATABASE ที่ connection เก่าใน pooler อาจยังไม่ได้รับ
+  pool.on('connect', (client) => { client.query(`SET TIME ZONE '${config.timezone}'`).catch((e) => console.error('SET TIME ZONE failed:', e.message)); });
+  return pool;
+}
+
+export const pool = createPool(config.databaseUrl);
 
 export const query = (text, params) => pool.query(text, params);
 
