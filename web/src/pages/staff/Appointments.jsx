@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { time, today } from '../../lib/format.js';
+import MonthCalendar from '../../components/MonthCalendar.jsx';
+import { groupByDay, monthRange } from '../../lib/calendar.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
 import { Empty, ErrorText, Field, Modal, PageHeader, useToast } from '../../components/ui.jsx';
 
@@ -10,7 +12,16 @@ const STATUS = { PENDING: ['รอยืนยัน', 'bg-amber-100 text-amber-
 
 export default function Appointments() {
   const [d, setD] = useState(today());
-  const { data, reload } = useApi(`/appointments?date=${d}`, { intervalMs: 15000 });
+  const [ym, setYm] = useState(() => { const [y, m] = today().split('-').map(Number); return { year: y, month: m - 1 }; });
+  const { from, to } = monthRange(ym.year, ym.month);
+  const monthData = useApi(`/appointments?from=${from}&to=${to}`, { intervalMs: 15000 });
+  const data = useMemo(() => (monthData.data ? groupByDay(monthData.data)[d] || [] : null), [monthData.data, d]);
+  const reload = monthData.reload;
+  const pickDay = (day) => {
+    setD(day);
+    const [y, m] = day.split('-').map(Number);
+    if (y !== ym.year || m - 1 !== ym.month) setYm({ year: y, month: m - 1 });
+  };
   const tables = useApi('/tables');
   const [add, setAdd] = useState(false);
   const toast = useToast();
@@ -29,7 +40,8 @@ export default function Appointments() {
 
   return (
     <>
-      <PageHeader title="คิวนัดหมาย" actions={<><input type="date" className="input w-auto" value={d} onChange={(e) => setD(e.target.value)} /><button className="btn-primary" onClick={() => setAdd(true)}>+ เพิ่มนัด</button></>} />
+      <PageHeader title="คิวนัดหมาย" actions={<><input type="date" className="input w-auto" value={d} onChange={(e) => e.target.value && pickDay(e.target.value)} /><button className="btn-primary" onClick={() => setAdd(true)}>+ เพิ่มนัด</button></>} />
+      <MonthCalendar year={ym.year} month={ym.month} appointments={monthData.data} selected={d} onSelect={pickDay} onMonthChange={(year, month) => setYm({ year, month })} />
       <div className="card overflow-x-auto p-0">
         {data?.length === 0 && <Empty>ไม่มีนัดในวันนี้</Empty>}
         {data?.length > 0 && (
