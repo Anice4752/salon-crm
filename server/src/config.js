@@ -25,7 +25,5 @@ export const config = {
   line: {
     token: process.env.LINE_CHANNEL_ACCESS_TOKEN || '',
   },
-  cloudinaryUrl: process.env.CLOUDINARY_URL || '',
   timezone: process.env.TZ,
-  uploadDir: process.env.UPLOAD_DIR || 'uploads',
 };

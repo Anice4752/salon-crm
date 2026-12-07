@@ -240,6 +240,16 @@ CREATE TABLE purchase_order_details (
 );
 
 -- ---------------- PART 4: SERVICE HISTORY ----------------
+-- [EXT] รูป Before/After เก็บในฐานข้อมูล ไม่หายเมื่อ deploy ใหม่ (ดิสก์ของ Render ถูกล้างทุกครั้ง)
+-- ใช้ UUID สุ่มเป็นรหัส เพราะลิงก์รูปเปิดได้โดยไม่ต้องส่ง token (แท็ก <img> ส่ง header ไม่ได้)
+CREATE TABLE photos (
+  photo_id     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  content_type VARCHAR(50) NOT NULL,
+  data         BYTEA NOT NULL,
+  byte_size    INT NOT NULL,
+  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE service_history (
   history_id       SERIAL PRIMARY KEY,
   customer_id      INT REFERENCES customers(customer_id),

@@ -10,7 +10,7 @@
 | Backend | Node.js + Express, REST (JSON) + Polling | `server/` |
 | Auth | JWT (access 15 นาที + refresh token ในตาราง) + bcrypt + Role middleware | `server/src/middleware/auth.js` |
 | DB | PostgreSQL ผ่าน `pg` (Transaction + `SELECT … FOR UPDATE`) | `server/src/db/schema.sql` |
-| รูป Before/After | Cloudinary (ถ้าไม่ตั้งค่า จะเก็บใน `server/uploads/`) | `server/src/lib/storage.js` |
+| รูป Before/After | เก็บในฐานข้อมูล (ตาราง `photos`, ไม่หายเมื่อ deploy ใหม่) | `server/src/lib/photos.js` |
 | ชำระเงิน | PromptPay QR (`promptpay-qr`) + เงินสด/โอน | `server/src/lib/promptpay.js` |
 | แจ้งเตือน | ในระบบ (กระดิ่ง) + LINE Messaging API | `server/src/lib/line.js` |
 | Deploy | Vercel (web) + Render (server) + Neon (DB) | ดูหัวข้อ Deploy |
@@ -148,7 +148,7 @@ server/src/
 1. **Neon**: สร้างฐานข้อมูล คัดลอก connection string (มี `?sslmode=require`)
    แล้วรัน `DATABASE_URL=<neon-url> npm run db:migrate` (และ `db:seed` ถ้าต้องการข้อมูลตัวอย่าง)
 2. **Render** (Web Service): Root `server`, Build `npm install`, Start `npm start`
-   ตั้ง env ตาม `server/.env.example` (`DATABASE_URL`, `JWT_SECRET` แบบสุ่มยาว, `CORS_ORIGINS=https://<โดเมน vercel>`, `PUBLIC_WEB_URL`, `PROMPTPAY_ID`, `CLOUDINARY_URL`, `LINE_CHANNEL_ACCESS_TOKEN`)
+   ตั้ง env ตาม `server/.env.example` (`DATABASE_URL`, `JWT_SECRET` แบบสุ่มยาว, `CORS_ORIGINS=https://<โดเมน vercel>`, `PUBLIC_WEB_URL`, `PROMPTPAY_ID`, `LINE_CHANNEL_ACCESS_TOKEN`)
 3. **Vercel**: Root `web`, Framework Vite, env `VITE_API_URL=https://<render-url>`
    เพิ่มไฟล์ rewrite ให้ทุก path ไป `index.html` (มี `web/vercel.json` ให้แล้ว)
 4. **มือถือ**: ตั้ง `EXPO_PUBLIC_API_URL=https://<render-url>` แล้วใช้ `npx eas-cli build` เพื่อสร้างไฟล์ APK/IPA

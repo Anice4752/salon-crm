@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    // dev: ส่ง /api และ /uploads ไป Backend
-    proxy: { '/api': 'http://localhost:4000', '/uploads': 'http://localhost:4000' },
+    // dev: ส่ง /api ไป Backend (รวมรูปที่ /api/photos)
+    proxy: { '/api': 'http://localhost:4000' },
   },
 });

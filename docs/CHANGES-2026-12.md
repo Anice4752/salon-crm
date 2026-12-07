@@ -88,7 +88,7 @@ Repo: https://github.com/Anice4752/salon-crm (แบรนช์ `main`)
 - `salon-crm-after-ux-audit-e8e4c76.zip`
 - `salon-crm-full-history.bundle`: ประวัติ git ทั้งหมด
 
-ไฟล์ zip ไม่มี `server/.env` และ `server/uploads` ต้องสำรองสองอย่างนี้แยกเอง และห้ามขึ้น GitHub
+ไฟล์ zip ไม่มี `server/.env` ต้องสำรองแยกเอง และห้ามขึ้น GitHub (รูป Before/After อยู่ในฐานข้อมูลแล้ว ดูข้อ 9)
 
 ย้อนกลับในเครื่องด้วยคำสั่ง `git checkout backup/before-ux-audit`
 
@@ -100,7 +100,6 @@ Repo: https://github.com/Anice4752/salon-crm (แบรนช์ `main`)
 - `NODE_ENV=production`
 - `CORS_ORIGINS`: ลิงก์ Vercel ไม่มี `/` ปิดท้าย
 - `PUBLIC_WEB_URL`: ลิงก์ Vercel
-- `CLOUDINARY_URL`: ใส่เพื่อเก็บรูปถาวร
 - `SHOP_OPEN`, `SHOP_CLOSE`: ไม่บังคับ ค่าเริ่มต้น 09:00 / 20:00
 
 **Vercel (เว็บ)**
@@ -111,6 +110,17 @@ Repo: https://github.com/Anice4752/salon-crm (แบรนช์ `main`)
 ## 8. สิ่งที่ยังเหลือหรือแนะนำ
 
 - เปลี่ยนรหัสผ่าน Neon เพราะรหัสเคยถูกวางในแชต แล้วอัปเดต `DATABASE_URL` ทั้งในเครื่องและบน Render
-- ตั้ง Cloudinary สำหรับรูป Before/After บน Render ถ้าตั้งแล้วรูปยังไม่ขึ้น อาจต้องแก้ `type: 'authenticated'` ใน `server/src/lib/storage.js`
 - แก้สคริปต์ `seed.js` ให้รันบน Windows ได้
 - ระบบลืมรหัสผ่านอัตโนมัติผ่าน SMS/อีเมล (ตอนนี้ต้องติดต่อร้าน)
+
+## 9. รูป Before/After เก็บในฐานข้อมูล (7 ธ.ค. 2026)
+
+- **ปัญหา:** รูปที่อัปโหลดผ่าน Render หายทุกครั้งที่ deploy หรือเซิร์ฟเวอร์รีสตาร์ต เพราะเก็บไว้บนดิสก์ของเซิร์ฟเวอร์ และเครื่อง dev กับ Render ใช้ฐานข้อมูลเดียวกันแต่เก็บไฟล์คนละที่ จึงเห็นรูปไม่ตรงกัน
+- **แก้ไข:** เก็บรูปในตาราง `photos` (BYTEA) บน Neon ลิงก์รูปเป็น `/api/photos/<uuid>`
+  - ย่อรูปเป็น WebP กว้างไม่เกิน 1280px และหมุนตาม EXIF ของมือถือ (ใช้ `sharp`)
+  - อัปโหลดรูปใหม่ทับ รูปเก่าจะถูกลบทันที
+  - รหัสรูปเป็น UUID สุ่ม เพราะแท็ก `<img>` ส่ง token ไม่ได้
+- ลบโค้ดเก็บไฟล์ลงดิสก์และ Cloudinary ออก (`server/src/lib/storage.js`, `/uploads`, `CLOUDINARY_URL`) ไม่ต้องตั้ง Cloudinary แล้ว
+- ล้างลิงก์รูปทดสอบในประวัติบริการ #1, #3, #5 และลบโฟลเดอร์ `server/uploads` (เป็นข้อมูลจำลองทั้งหมด)
+- ตาราง `photos` สร้างบน Neon แล้วด้วย `node src/db/apply-migration.js src/db/migrations/2026-12-07-photos.sql` (รันซ้ำได้ ไม่ล้างข้อมูล)
+- เทสต์: `server/test/photos.test.js` 10 ข้อ ผ่านทั้งหมด

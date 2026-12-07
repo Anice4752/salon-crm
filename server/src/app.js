@@ -10,7 +10,8 @@ import { router as bookingRouter } from './modules/booking.js';
 import { router as stockRouter } from './modules/stock.js';
 import { router as posRouter } from './modules/pos.js';
 import { router as adminRouter } from './modules/admin.js';
-import { HttpError } from './lib/errors.js';
+import { HttpError, ah, notFound } from './lib/errors.js';
+import { loadPhoto } from './lib/photos.js';
 import { pool } from './db/pool.js';
 
 export function createApp() {
@@ -22,7 +23,13 @@ export function createApp() {
     credentials: true,
   }));
   app.use(express.json({ limit: '1mb' }));
-  app.use('/uploads', express.static(config.uploadDir, { maxAge: '7d' }));
+  // รูป Before/After จากฐานข้อมูล — ลิงก์ไม่เปลี่ยนเนื้อหา จึง cache ได้ยาว
+  app.get('/api/photos/:id', ah(async (req, res) => {
+    const p = await loadPhoto(req.params.id);
+    if (!p) throw notFound('ไม่พบรูปภาพ');
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.type(p.content_type).send(p.data);
+  }));
 
   app.get('/api/health', async (_req, res) => {
     await pool.query('SELECT 1');
