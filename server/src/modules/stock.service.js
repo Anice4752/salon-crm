@@ -8,6 +8,7 @@ import { query } from '../db/pool.js';
 import { conflict, notFound, badRequest } from '../lib/errors.js';
 import { linePush } from '../lib/line.js';
 import { round2 } from '../lib/money.js';
+import { audit } from '../lib/audit.js';
 
 /** สถานะสต๊อกของสินค้า (URD 5.3) */
 export function stockLevel(stock, threshold) {
@@ -153,6 +154,83 @@ export async function applyPreset(db, { sessionId, presetId, staffId }) {
     deducted: evaluation.map((e) => ({ product_id: e.product_id, product_name: e.product_name, quantity: e.quantity_used, unit: e.unit, stock_after: e.stock_after, status: e.status })),
     alerts,
   };
+}
+
+/**
+ * แก้สูตรของรายการบริการระหว่างทำ (ใส่ครีมเพิ่ม ลดลง เอาออก หรือเพิ่มสินค้าอื่น)
+ * - items = รายการทั้งหมดที่ต้องการหลังแก้ ตัดหรือคืนสต๊อกเฉพาะส่วนต่าง
+ * - ยอดบิลไม่เปลี่ยน (ลูกค้าจ่ายตามบริการ ไม่ใช่ตามปริมาณเคมี)
+ * - สินค้าตัวใดไม่พอ บล็อกทั้งหมด ไม่มีการแก้ครึ่งทาง; บันทึก audit EDIT_FORMULA ทุกครั้งที่มีการเปลี่ยน
+ */
+export async function editServiceFormula(db, { sessionId, orderDetailId, items, staffId, ip }) {
+  if (!items?.length) throw badRequest('ต้องมีสินค้าอย่างน้อย 1 รายการ');
+  const ids = items.map((i) => Number(i.product_id));
+  if (new Set(ids).size !== ids.length) throw badRequest('มีสินค้าซ้ำในสูตร ให้รวมเป็นรายการเดียว');
+  if (items.some((i) => !(Number(i.quantity_used) > 0))) throw badRequest('จำนวนต้องมากกว่า 0');
+
+  const { rows: [session] } = await db.query('SELECT * FROM service_sessions WHERE session_id=$1 FOR UPDATE', [sessionId]);
+  if (!session) throw notFound('ไม่พบ Session');
+  if (session.status !== 'OPEN') throw badRequest('Session นี้ปิดไปแล้ว แก้สูตรไม่ได้');
+  const { rows: [line] } = await db.query(
+    'SELECT * FROM order_details WHERE order_detail_id=$1 AND order_id=$2 FOR UPDATE', [orderDetailId, session.order_id]);
+  if (!line) throw notFound('ไม่พบรายการนี้ในบิล');
+  if (line.item_type !== 'SERVICE') throw badRequest('แก้สูตรได้เฉพาะรายการบริการ');
+  const { rows: [history] } = await db.query(
+    `SELECT h.history_id, h.preset_id, p.preset_name FROM service_history h LEFT JOIN presets p USING (preset_id)
+      WHERE h.order_detail_id=$1 FOR UPDATE OF h`, [orderDetailId]);
+  if (!history) throw badRequest('รายการนี้ไม่มีสูตรให้แก้');
+
+  const { rows: oldRows } = await db.query(
+    'SELECT product_id, quantity_used FROM service_chemical_usages WHERE history_id=$1 ORDER BY product_id FOR UPDATE', [history.history_id]);
+  const oldQty = new Map();
+  for (const r of oldRows) oldQty.set(r.product_id, round2((oldQty.get(r.product_id) || 0) + Number(r.quantity_used)));
+  const newQty = new Map(items.map((i) => [Number(i.product_id), round2(Number(i.quantity_used))]));
+
+  // ล็อกสินค้าตามลำดับ product_id (กัน deadlock เหมือน applyPreset)
+  const allIds = [...new Set([...oldQty.keys(), ...newQty.keys()])].sort((a, b) => a - b);
+  const { rows: prods } = await db.query(
+    'SELECT product_id, product_name, unit, current_stock FROM products WHERE product_id = ANY($1::int[]) ORDER BY product_id FOR UPDATE', [allIds]);
+  if (prods.length !== allIds.length) throw notFound('ไม่พบสินค้าบางรายการ');
+  const byId = new Map(prods.map((p) => [p.product_id, p]));
+  const list = (m) => [...m].map(([id, q]) => ({ product_id: id, product_name: byId.get(id).product_name, quantity_used: q, unit: byId.get(id).unit }));
+
+  const changes = allIds
+    .map((id) => ({ id, from: oldQty.get(id) || 0, to: newQty.get(id) || 0 }))
+    .map((c) => ({ ...c, delta: round2(c.to - c.from) }))
+    .filter((c) => c.delta !== 0);
+  if (!changes.length) return { changed: false, usages: list(oldQty), alerts: [] };
+
+  const shortages = changes
+    .filter((c) => c.delta > 0 && round2(Number(byId.get(c.id).current_stock) - c.delta) < 0)
+    .map((c) => ({ product_id: c.id, product_name: byId.get(c.id).product_name, current_stock: Number(byId.get(c.id).current_stock), required: c.delta, unit: byId.get(c.id).unit }));
+  if (shortages.length) throw conflict('สต๊อกไม่เพียงพอ แก้สูตรไม่ได้', 'INSUFFICIENT_STOCK', shortages);
+
+  const alerts = [];
+  for (const c of changes) {
+    const p = byId.get(c.id);
+    const r = await moveStock(db, {
+      productId: c.id, delta: -c.delta, type: c.delta > 0 ? 'USAGE' : 'RETURN', staffId,
+      orderId: session.order_id, historyId: history.history_id, presetId: history.preset_id, sessionId,
+      note: `แก้สูตร: ${p.product_name} ${c.from}→${c.to} ${p.unit}`,
+    });
+    if (r.alert) alerts.push(r.alert);
+  }
+
+  const { rows: presetItems } = await db.query(
+    'SELECT product_id, MIN(preset_item_id) AS preset_item_id FROM preset_items WHERE preset_id=$1 GROUP BY product_id', [history.preset_id]);
+  const presetItemOf = new Map(presetItems.map((r) => [r.product_id, r.preset_item_id]));
+  await db.query('DELETE FROM service_chemical_usages WHERE history_id=$1', [history.history_id]);
+  const usages = list(newQty).map((u) => ({ ...u, preset_item_id: presetItemOf.get(u.product_id) ?? null }));
+  for (const u of usages) {
+    await db.query(
+      'INSERT INTO service_chemical_usages (history_id, product_id, preset_item_id, quantity_used, unit) VALUES ($1,$2,$3,$4,$5)',
+      [history.history_id, u.product_id, u.preset_item_id, u.quantity_used, u.unit]);
+  }
+  const notes = `${history.preset_name || 'บริการ'}: ${usages.map((u) => `${u.product_name} ${u.quantity_used} ${u.unit}`).join(', ')} (แก้ไขสูตร)`;
+  await db.query('UPDATE service_history SET formula_notes=$1 WHERE history_id=$2', [notes, history.history_id]);
+  await audit(db, { staffId, action: 'EDIT_FORMULA', targetType: 'service_history', targetId: history.history_id,
+    oldValue: { order_detail_id: orderDetailId, items: list(oldQty) }, newValue: { order_detail_id: orderDetailId, items: usages }, ip });
+  return { changed: true, usages, alerts };
 }
 
 /**

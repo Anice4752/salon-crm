@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, assetUrl } from '../../lib/api';
-import { useApi } from '../../lib/hooks';
+import { useApi, useBusy } from '../../lib/hooks';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format';
 import { orderPresetsForBooking } from '../../lib/presets';
+import { formulaChanges, formulaError } from '../../lib/formula';
 import { AllergyBanner, Button, C, Card, ErrorText, H, Input, LoadError, Loading, Muted, PhotoViewer, s } from '../../components/ui';
 
 export default function SessionScreen() {
@@ -15,6 +16,7 @@ export default function SessionScreen() {
   const presets = useApi('/presets');
   const [pick, setPick] = useState(null);
   const [checkout, setCheckout] = useState(false);
+  const [formulaLine, setFormulaLine] = useState(null);
   const insets = useSafeAreaInsets();
   if (!ses) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   const open = ses.status === 'OPEN';
@@ -56,7 +58,15 @@ export default function SessionScreen() {
           <H>รายการในบิล</H>
           {ses.lines.length === 0 && <Muted>ยังไม่มีรายการ</Muted>}
           {ses.lines.map((l) => (
-            <View key={l.order_detail_id} style={[s.row, { paddingVertical: 4 }]}><Text style={{ flex: 1 }}>{l.preset_name || l.service_name || l.product_name}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</Text><Text>{baht(l.subtotal)}</Text></View>
+            <View key={l.order_detail_id} style={{ paddingVertical: 4 }}>
+              <View style={s.row}><Text style={{ flex: 1 }}>{l.preset_name || l.service_name || l.product_name}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</Text><Text>{baht(l.subtotal)}</Text></View>
+              {l.formula?.length > 0 && <Muted>{l.formula.map((f) => `${f.product_name} ${qty(f.quantity_used, f.unit)}`).join(' · ')}</Muted>}
+              {open && l.formula?.length > 0 && (
+                <Pressable onPress={() => setFormulaLine(l)} accessibilityRole="button" hitSlop={8} style={{ paddingVertical: 6, alignSelf: 'flex-start' }}>
+                  <Text style={{ color: C.brand, fontWeight: '700' }}>แก้ไขสูตร</Text>
+                </Pressable>
+              )}
+            </View>
           ))}
           <View style={[s.row, { borderTopWidth: 1, borderColor: C.border, marginTop: 6, paddingTop: 6 }]}><Text style={{ fontWeight: '700' }}>รวม</Text><Text style={{ fontWeight: '700' }}>{baht(ses.total_amount)}</Text></View>
         </Card>
@@ -72,12 +82,103 @@ export default function SessionScreen() {
       )}
 
       <ConfirmPreset preset={pick} sessionId={id} onClose={() => setPick(null)} onDone={() => { reload(); presets.reload(); }} />
+      <FormulaEditor line={formulaLine} sessionId={id} onClose={() => setFormulaLine(null)} onSaved={() => { reload(); presets.reload(); }} />
       <Checkout visible={checkout} ses={ses} onClose={() => setCheckout(false)} />
     </View>
   );
 }
 
 /** P4.2 → P4.3: ตรวจสต๊อกก่อน แล้วกดยืนยันเพื่อตัดสต๊อก */
+const r2 = (n) => Math.round(Number(n) * 100) / 100;
+
+/** แก้สูตรระหว่างทำ: สต๊อกขยับตามส่วนต่าง ยอดบิลไม่เปลี่ยน (ทุกการแก้มี audit) */
+function FormulaEditor({ line, sessionId, onClose, onSaved }) {
+  const products = useApi(line ? '/products' : null);
+  const [rows, setRows] = useState([]);
+  const [search, setSearch] = useState('');
+  const [err, setErr] = useState(null);
+  const [busy, run] = useBusy();
+  useEffect(() => {
+    if (!line) return;
+    setRows(line.formula.map((f) => ({ product_id: f.product_id, product_name: f.product_name, unit: f.unit, quantity: String(f.quantity_used) })));
+    setSearch(''); setErr(null);
+  }, [line]);
+
+  const changes = line ? formulaChanges(line.formula, rows) : [];
+  const invalid = formulaError(rows);
+  const short = new Map((err?.code === 'INSUFFICIENT_STOCK' ? err.details || [] : []).map((d) => [d.product_id, d]));
+  const product = (pid) => products.data?.find((p) => p.product_id === pid);
+  const change = (pid) => changes.find((c) => c.product_id === pid);
+  const setQty = (pid, quantity) => { setErr(null); setRows((rs) => rs.map((r) => (r.product_id === pid ? { ...r, quantity } : r))); };
+  const step = (pid, d) => setRows((rs) => rs.map((r) => (r.product_id === pid ? { ...r, quantity: String(Math.max(0, r2((Number(r.quantity) || 0) + d))) } : r)));
+  const remove = (pid) => { setErr(null); setRows((rs) => rs.filter((r) => r.product_id !== pid)); };
+  const term = search.trim();
+  const candidates = term.length < 1 ? [] : (products.data || []).filter((p) => !rows.some((r) => r.product_id === p.product_id) && p.product_name.includes(term)).slice(0, 6);
+  const removed = changes.filter((c) => c.to === 0 && !rows.some((r) => r.product_id === c.product_id));
+  const save = async () => {
+    setErr(null);
+    try {
+      const r = await api(`/sessions/${sessionId}/lines/${line.order_detail_id}/formula`, { method: 'PUT', body: { items: rows.map((x) => ({ product_id: x.product_id, quantity_used: Number(x.quantity) })) } });
+      Alert.alert(r.changed ? 'แก้สูตรแล้ว' : 'สูตรไม่มีการเปลี่ยนแปลง', r.changed ? 'สต๊อกปรับตามส่วนต่าง ยอดบิลไม่เปลี่ยน' : undefined);
+      onSaved(); onClose();
+    } catch (e) { setErr(e); }
+  };
+  const sign = (d, unit) => `${d > 0 ? '+' : '−'}${qty(Math.abs(d), unit)}`;
+  const stepBtn = (label, a11y, onPress) => (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={{ width: 44, height: 44, borderRadius: 10, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', backgroundColor: C.white }}>
+      <Text style={{ fontSize: 20, fontWeight: '700' }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <Modal visible={Boolean(line)} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <SafeAreaView style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
+        <H>แก้ไขสูตร: {line?.preset_name || line?.service_name}</H>
+        <Card style={{ backgroundColor: C.brandLight, borderColor: C.brand }}>
+          <Text>ปรับปริมาณที่ใช้จริง ระบบตัดหรือคืนสต๊อกตามส่วนต่าง <Text style={{ fontWeight: '700' }}>ยอดบิลไม่เปลี่ยน</Text> (ถ้าลูกค้าเพิ่มบริการอื่น ให้เลือก Preset เพิ่ม)</Text>
+        </Card>
+        {rows.map((r) => {
+          const p = product(r.product_id); const c = change(r.product_id); const sh = short.get(r.product_id);
+          const left = p ? r2(Number(p.current_stock) - (c?.delta || 0)) : null;
+          return (
+            <Card key={r.product_id} style={sh ? { borderColor: '#fca5a5', backgroundColor: C.redBg } : null}>
+              <View style={s.row}>
+                <Text style={{ fontWeight: '700', flex: 1 }}>{r.product_name}</Text>
+                <Pressable onPress={() => remove(r.product_id)} accessibilityRole="button" accessibilityLabel={`เอา ${r.product_name} ออก`} hitSlop={10} style={{ padding: 6 }}><Text style={{ color: C.red }}>🗑 เอาออก</Text></Pressable>
+              </View>
+              <Muted>
+                {left != null ? `คงเหลือหลังแก้ ${qty(left, r.unit)}` : ''}
+                {c ? `  ${sign(c.delta, r.unit)}` : ''}
+              </Muted>
+              {sh && <Text style={{ color: C.red, fontWeight: '700' }}>สต๊อกไม่พอ (มี {qty(sh.current_stock, sh.unit)})</Text>}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                {stepBtn('−', `ลด ${r.product_name}`, () => step(r.product_id, -1))}
+                <TextInput value={r.quantity} onChangeText={(v) => setQty(r.product_id, v)} keyboardType="decimal-pad" accessibilityLabel={`จำนวน ${r.product_name} (${r.unit})`} style={[s.input, { width: 90, height: 44, textAlign: 'center' }]} />
+                {stepBtn('+', `เพิ่ม ${r.product_name}`, () => step(r.product_id, 1))}
+                <Text>{r.unit}</Text>
+              </View>
+            </Card>
+          );
+        })}
+        {removed.length > 0 && <Text style={{ color: C.green, marginBottom: 8 }}>เอาออก: {removed.map((c) => `${c.product_name} (คืน ${qty(c.from, c.unit)})`).join(', ')}</Text>}
+        <Input label="+ เพิ่มสินค้าอื่น" placeholder="พิมพ์ชื่อสินค้า" value={search} onChangeText={setSearch} />
+        {candidates.map((p) => (
+          <Pressable key={p.product_id} accessibilityRole="button" onPress={() => { setRows((rs) => [...rs, { product_id: p.product_id, product_name: p.product_name, unit: p.unit, quantity: '1' }]); setSearch(''); }}
+            style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: C.border }}>
+            <Text>+ {p.product_name} <Text style={{ color: C.muted }}>(เหลือ {qty(p.current_stock, p.unit)})</Text></Text>
+          </Pressable>
+        ))}
+        {invalid && rows.length > 0 ? <Text style={{ color: C.red, marginTop: 8 }}>{invalid}</Text> : null}
+        <ErrorText error={err} />
+        <Button title={changes.length === 0 ? 'ยังไม่มีการเปลี่ยนแปลง' : invalid === 'เพิ่มสินค้าอย่างน้อย 1 รายการ' ? invalid : 'บันทึกสูตร'}
+          disabled={Boolean(invalid) || changes.length === 0} loading={busy} onPress={() => run(save)} style={{ marginTop: 12 }} />
+        <Button title="ยกเลิก" variant="secondary" onPress={onClose} style={{ marginTop: 8 }} />
+      </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
 function ConfirmPreset({ preset, sessionId, onClose, onDone }) {
   const [check, setCheck] = useState(null);
   const [err, setErr] = useState(null);

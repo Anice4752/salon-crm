@@ -220,31 +220,38 @@ router.get('/inventory-logs', requireStaff('manager'), ah(async (req, res) => {
   res.json(rows);
 }));
 
-router.get('/reports/usage', requireStaff('manager'), ah(async (req, res) => {
-  const r = parse(rangeSchema.extend({
-    group_by: z.enum(['staff', 'preset', 'product', 'day']).default('product'),
-  }), req.query);
+/** รายงานการเบิกสุทธิ: USAGE − RETURN (RETURN เกิดจากแก้สูตรลดลงหรือยกเลิกรายการบริการ = ของที่ไม่ได้ใช้จริง) */
+export async function usageReport(r, db = { query }) {
   // ปริมาณต่างหน่วยรวมกันไม่ได้ จึงแยกแถวตามสินค้าเสมอ
   const label = {
     staff: "COALESCE(s.staff_name, '-')",
     preset: "COALESCE(pr.preset_name, '(ไม่ระบุ)')",
     product: 'p.product_name',
     day: "to_char(l.created_at, 'YYYY-MM-DD')",
-  }[r.group_by];
-  const { rows } = await query(
-    `SELECT ${label} AS label, p.product_name, p.unit, SUM(-l.quantity) AS total_used, COUNT(*) AS times
+  }[r.group_by || 'product'];
+  const { rows } = await db.query(
+    `SELECT ${label} AS label, p.product_name, p.unit, SUM(-l.quantity) AS total_used,
+            COUNT(*) FILTER (WHERE l.transaction_type = 'USAGE') AS times
        FROM inventory_logs l
        JOIN products p USING (product_id)
        LEFT JOIN staff s ON s.staff_id = l.created_by
        LEFT JOIN presets pr ON pr.preset_id = l.preset_id
-      WHERE l.transaction_type = 'USAGE'
+      WHERE l.transaction_type IN ('USAGE', 'RETURN')
         AND ($1::date IS NULL OR l.created_at >= $1::date)
         AND ($2::date IS NULL OR l.created_at < $2::date + 1)
       GROUP BY 1, p.product_name, p.unit
       ORDER BY 1, p.product_name`,
     [r.from ?? null, r.to ?? null]);
-  res.json(rows);
+  return rows;
+}
+
+router.get('/reports/usage', requireStaff('manager'), ah(async (req, res) => {
+  const r = parse(rangeSchema.extend({
+    group_by: z.enum(['staff', 'preset', 'product', 'day']).default('product'),
+  }), req.query);
+  res.json(await usageReport(r));
 }));
+
 
 // ---------------- Suppliers & Purchase Orders (Manager) ----------------
 router.get('/suppliers', requireStaff('manager'), ah(async (_req, res) => {

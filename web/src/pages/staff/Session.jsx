@@ -5,6 +5,7 @@ import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { orderPresetsForBooking } from '../../lib/presets.js';
+import { formulaChanges, formulaError } from '../../lib/formula.js';
 import { AllergyBanner, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const AVAIL = {
@@ -20,6 +21,7 @@ export default function SessionPage() {
   const [confirm, setConfirm] = useState(null);
   const [checkout, setCheckout] = useState(false);
   const [productOpen, setProductOpen] = useState(false);
+  const [formulaLine, setFormulaLine] = useState(null);
   const { can } = useAuth();
   const toast = useToast();
   const { ask } = useDialog();
@@ -100,7 +102,9 @@ export default function SessionPage() {
               <li key={l.order_detail_id} className="flex items-center justify-between py-2 text-sm">
                 <div>
                   <div className="font-medium">{l.preset_name || l.service_name || l.product_name}{l.quantity > 1 && ` × ${l.quantity}`}</div>
-                  <div className="text-xs text-stone-400">{l.item_type === 'SERVICE' ? 'บริการ' : 'สินค้า'} · {l.staff_name}</div>
+                  <div className="text-xs text-stone-500">{l.item_type === 'SERVICE' ? 'บริการ' : 'สินค้า'} · {l.staff_name}</div>
+                  {l.formula?.length > 0 && <div className="mt-0.5 text-xs text-stone-600">{l.formula.map((f) => `${f.product_name} ${qty(f.quantity_used, f.unit)}`).join(' · ')}</div>}
+                  {open && l.formula?.length > 0 && <button className="mt-1 text-xs font-medium text-brand-600 underline" onClick={() => setFormulaLine(l)}>แก้ไขสูตร</button>}
                 </div>
                 <div className="flex items-center gap-2">
                   <span>{baht(l.subtotal)}</span>
@@ -115,6 +119,7 @@ export default function SessionPage() {
       </div>
 
       <ConfirmPreset preset={confirm} sessionId={id} onClose={() => setConfirm(null)} onDone={() => { reload(); presets.reload(); }} />
+      <FormulaEditor line={formulaLine} sessionId={id} onClose={() => setFormulaLine(null)} onSaved={() => { reload(); presets.reload(); }} />
       <ProductSale open={productOpen} sessionId={id} onClose={() => setProductOpen(false)} onDone={reload} />
       <Checkout open={checkout} session={s} onClose={() => setCheckout(false)} />
     </div>
@@ -195,9 +200,96 @@ function ProductSale({ open, sessionId, onClose, onDone }) {
   );
 }
 
+const r2 = (n) => Math.round(Number(n) * 100) / 100;
+
+/** แก้สูตรระหว่างทำ: สต๊อกขยับตามส่วนต่าง ยอดบิลไม่เปลี่ยน (ทุกการแก้มี audit) */
+function FormulaEditor({ line, sessionId, onClose, onSaved }) {
+  const products = useApi(line ? '/products' : null);
+  const [rows, setRows] = useState([]);
+  const [add, setAdd] = useState('');
+  const [err, setErr] = useState(null);
+  const [busy, run] = useBusy();
+  const toast = useToast();
+  useEffect(() => {
+    if (!line) return;
+    setRows(line.formula.map((f) => ({ product_id: f.product_id, product_name: f.product_name, unit: f.unit, quantity: String(f.quantity_used) })));
+    setAdd(''); setErr(null);
+  }, [line]);
+  if (!line) return null;
+
+  const changes = formulaChanges(line.formula, rows);
+  const invalid = formulaError(rows);
+  const short = new Map((err?.code === 'INSUFFICIENT_STOCK' ? err.details || [] : []).map((d) => [d.product_id, d]));
+  const product = (id) => products.data?.find((p) => p.product_id === id);
+  const change = (id) => changes.find((c) => c.product_id === id);
+  const setQty = (id, quantity) => { setErr(null); setRows((rs) => rs.map((r) => (r.product_id === id ? { ...r, quantity } : r))); };
+  const step = (id, d) => setRows((rs) => rs.map((r) => (r.product_id === id ? { ...r, quantity: String(Math.max(0, r2((Number(r.quantity) || 0) + d))) } : r)));
+  const remove = (id) => { setErr(null); setRows((rs) => rs.filter((r) => r.product_id !== id)); };
+  const addProduct = () => {
+    const p = product(Number(add));
+    if (!p) return;
+    setRows((rs) => [...rs, { product_id: p.product_id, product_name: p.product_name, unit: p.unit, quantity: '1' }]);
+    setAdd('');
+  };
+  const removed = changes.filter((c) => c.to === 0 && !rows.some((r) => r.product_id === c.product_id));
+  const save = async () => {
+    setErr(null);
+    try {
+      const r = await api(`/sessions/${sessionId}/lines/${line.order_detail_id}/formula`, { method: 'PUT', body: { items: rows.map((x) => ({ product_id: x.product_id, quantity_used: Number(x.quantity) })) } });
+      toast(r.changed ? 'แก้สูตรแล้ว (ยอดบิลไม่เปลี่ยน)' : 'สูตรไม่มีการเปลี่ยนแปลง');
+      onSaved(); onClose();
+    } catch (e) { setErr(e); }
+  };
+  const sign = (d, unit) => `${d > 0 ? '+' : '−'}${qty(Math.abs(d), unit)}`;
+  return (
+    <Modal open title={`แก้ไขสูตร: ${line.preset_name || line.service_name}`} onClose={onClose} wide>
+      <p className="mb-3 rounded-lg bg-brand-50 p-2 text-sm text-stone-700">ปรับปริมาณที่ใช้จริง ระบบตัดหรือคืนสต๊อกตามส่วนต่าง <b>ยอดบิลไม่เปลี่ยน</b> (ถ้าลูกค้าเพิ่มบริการอื่น ให้เลือก Preset เพิ่ม)</p>
+      <ul className="divide-y divide-stone-100">
+        {rows.map((r) => {
+          const p = product(r.product_id); const c = change(r.product_id); const sh = short.get(r.product_id);
+          const left = p ? r2(Number(p.current_stock) - (c?.delta || 0)) : null;
+          return (
+            <li key={r.product_id} className={`flex flex-wrap items-center gap-2 py-2 ${sh ? 'rounded bg-red-50 px-2' : ''}`}>
+              <div className="min-w-0 flex-1">
+                <div className="font-medium">{r.product_name}</div>
+                <div className="text-xs text-stone-600">
+                  {left != null && <>คงเหลือหลังแก้ {qty(left, r.unit)}</>}
+                  {c && <span className={`ml-2 font-semibold ${c.delta > 0 ? 'text-amber-700' : 'text-green-700'}`}>{sign(c.delta, r.unit)}</span>}
+                  {sh && <span className="ml-2 font-semibold text-red-700">สต๊อกไม่พอ (มี {qty(sh.current_stock, sh.unit)})</span>}
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <button type="button" className="btn-secondary h-9 w-9 px-0" aria-label={`ลด ${r.product_name}`} onClick={() => step(r.product_id, -1)}>−</button>
+                <input className="input h-9 w-20 text-center" type="number" min="0" step="any" inputMode="decimal" aria-label={`จำนวน ${r.product_name} (${r.unit})`} value={r.quantity} onChange={(e) => setQty(r.product_id, e.target.value)} />
+                <button type="button" className="btn-secondary h-9 w-9 px-0" aria-label={`เพิ่ม ${r.product_name}`} onClick={() => step(r.product_id, 1)}>+</button>
+                <span className="w-10 text-xs text-stone-600">{r.unit}</span>
+                <button type="button" className="h-9 w-9 rounded-lg text-red-600 hover:bg-red-50" aria-label={`เอา ${r.product_name} ออก`} onClick={() => remove(r.product_id)}>🗑</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {removed.length > 0 && <div className="mt-2 text-sm text-green-700">เอาออก: {removed.map((c) => `${c.product_name} (คืน ${qty(c.from, c.unit)})`).join(', ')}</div>}
+      <div className="mt-3 flex gap-2">
+        <select className="input" aria-label="เลือกสินค้าที่จะเพิ่ม" value={add} onChange={(e) => setAdd(e.target.value)}>
+          <option value="">+ เพิ่มสินค้าอื่น…</option>
+          {products.data?.filter((p) => !rows.some((r) => r.product_id === p.product_id)).map((p) => <option key={p.product_id} value={p.product_id}>{p.product_name} (เหลือ {qty(p.current_stock, p.unit)})</option>)}
+        </select>
+        <button type="button" className="btn-secondary shrink-0" disabled={!add} onClick={addProduct}>เพิ่ม</button>
+      </div>
+      {invalid && rows.length > 0 && <div className="mt-2 text-sm text-red-700">{invalid}</div>}
+      <ErrorText error={err} />
+      <button className="btn-primary mt-4 w-full" disabled={busy || Boolean(invalid) || changes.length === 0} onClick={() => run(save)}>
+        {busy ? 'กำลังบันทึก…' : changes.length === 0 ? 'ยังไม่มีการเปลี่ยนแปลง' : invalid === 'เพิ่มสินค้าอย่างน้อย 1 รายการ' ? invalid : 'บันทึกสูตร'}
+      </button>
+    </Modal>
+  );
+}
+
 function HistoryEditor({ h, onSaved }) {
   const [cond, setCond] = useState(h.hair_condition || '');
   const [notes, setNotes] = useState(h.formula_notes || '');
+  useEffect(() => { setNotes(h.formula_notes || ''); }, [h.formula_notes]); // แก้สูตรแล้วโน้ตสูตรเปลี่ยนตาม
   const [before, setBefore] = useState(null);
   const [after, setAfter] = useState(null);
   const [busy, setBusy] = useState(false);

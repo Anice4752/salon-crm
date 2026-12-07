@@ -8,7 +8,7 @@ import { shopHoursText, withinShopHours } from '../lib/hours.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
-import { applyPreset, dispatchAlerts, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
+import { applyPreset, dispatchAlerts, editServiceFormula, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
 
 export const router = Router();
 
@@ -86,7 +86,7 @@ export async function sessionDetail(sessionId, db = { query }) {
        LEFT JOIN services bs ON bs.service_id = ap.service_id
       WHERE s.session_id=$1`, [sessionId]);
   if (!s) throw notFound('ไม่พบ Session');
-  const [lines, history] = await Promise.all([
+  const [lines, history, formula] = await Promise.all([
     db.query(
       `SELECT od.*, sv.service_name, pr.product_name, p.preset_name, st.staff_name
          FROM order_details od
@@ -96,7 +96,18 @@ export async function sessionDetail(sessionId, db = { query }) {
          LEFT JOIN staff st ON st.staff_id = od.staff_id
         WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [s.order_id]),
     db.query('SELECT * FROM service_history WHERE session_id=$1 ORDER BY history_id', [sessionId]),
+    db.query(
+      `SELECT h.order_detail_id, u.product_id, pr.product_name, u.quantity_used, u.unit
+         FROM service_chemical_usages u
+         JOIN service_history h USING (history_id)
+         JOIN products pr ON pr.product_id = u.product_id
+        WHERE h.session_id=$1 AND h.order_detail_id IS NOT NULL
+        ORDER BY u.product_id`, [sessionId]),
   ]);
+  // สูตรที่ใช้จริงของแต่ละรายการบริการ (ให้ช่างเห็นและกดแก้ไขสูตรได้)
+  const formulaOf = new Map();
+  for (const { order_detail_id: id, ...u } of formula.rows) formulaOf.set(id, [...(formulaOf.get(id) || []), u]);
+  lines.rows = lines.rows.map((l) => ({ ...l, formula: formulaOf.get(l.order_detail_id) || [] }));
   return { ...s, has_allergy: Boolean(s.allergies && s.allergies.trim()), lines: lines.rows, history: history.rows };
 }
 
@@ -118,6 +129,21 @@ router.post('/sessions/:id/presets', requireStaff(), ah(async (req, res) => {
   const result = await withTransaction((db) => applyPreset(db, { sessionId: Number(req.params.id), presetId: preset_id, staffId: req.user.sub }));
   dispatchAlerts(result.alerts); // ส่ง LINE หลัง COMMIT เท่านั้น
   res.status(201).json({ ...result, elapsed_ms: Date.now() - started });
+}));
+
+// แก้สูตรของรายการบริการระหว่างทำ — สต๊อกขยับตามส่วนต่าง ยอดบิลไม่เปลี่ยน (ช่างทุกคนแก้ได้ มี audit)
+router.put('/sessions/:id/lines/:detailId/formula', requireStaff(), ah(async (req, res) => {
+  const { items } = parse(z.object({
+    items: z.array(z.object({
+      product_id: z.coerce.number().int().positive(),
+      quantity_used: z.coerce.number().positive('จำนวนต้องมากกว่า 0').max(100000),
+    })).min(1, 'ต้องมีสินค้าอย่างน้อย 1 รายการ'),
+  }), req.body);
+  const result = await withTransaction((db) => editServiceFormula(db, {
+    sessionId: Number(req.params.id), orderDetailId: Number(req.params.detailId), items, staffId: req.user.sub, ip: req.ip,
+  }));
+  dispatchAlerts(result.alerts); // ส่ง LINE หลัง COMMIT เท่านั้น
+  res.json(result);
 }));
 
 // ขายสินค้าหน้าร้านใน Session (ตัดสต๊อกเป็นหน่วยของสินค้า)
