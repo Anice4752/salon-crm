@@ -41,6 +41,12 @@
   .table { @apply w-full text-left text-sm; }
   .table th { @apply border-b border-line bg-brand-50/60 px-3 py-2.5 font-semibold text-stone-600; }
   .table td { @apply border-b border-stone-100 px-3 py-2.5; }
+  /* ตารางที่คอลัมน์สุดท้ายเป็นปุ่ม (แก้ไข / ถอยบิล / เริ่มบริการ …): บนจอแคบให้คอลัมน์ปุ่มติดขอบขวาเสมอ
+     ไม่ต้องเลื่อนตารางไปขวาสุดถึงจะเห็นปุ่ม (บนมือถือคนไม่รู้ว่าตารางเลื่อนได้) */
+  @media (max-width: 1023px) {
+    .table-actions th:last-child, .table-actions td:last-child { @apply sticky right-0 bg-white; box-shadow: -10px 0 10px -10px rgb(0 0 0 / 0.25); }
+    .table-actions th:last-child { @apply bg-brand-50; }
+  }
   .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
   .brand-serif { font-family: var(--font-serif); }
 }

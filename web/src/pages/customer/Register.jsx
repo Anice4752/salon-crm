@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { firstMissing } from '../../lib/missing.js';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../lib/auth.jsx';
 import { useBusy } from '../../lib/hooks.js';
-import { ErrorText, Field } from '../../components/ui.jsx';
+import { ErrorText, Field, WhyDisabled } from '../../components/ui.jsx';
 import AuthShell from '../../components/AuthShell.jsx';
 
 /** FR-09: ลงทะเบียนลูกค้าเองผ่าน QR + ขอความยินยอมตาม PDPA (ข้อมูลแพ้สารเคมีเป็นข้อมูลสุขภาพ) */
@@ -33,7 +34,10 @@ export default function Register() {
           <span>ข้าพเจ้ายินยอมให้ร้านเก็บและใช้ข้อมูลส่วนบุคคล รวมถึงข้อมูลการแพ้สารเคมีและรูปภาพก่อน/หลังทำผม เพื่อความปลอดภัยและการให้บริการเท่านั้น ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA)</span>
         </label>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={busy || !f.pdpa_consent}>{busy ? 'กำลังดำเนินการ…' : 'ลงทะเบียน'}</button>
+        <div>
+          <button className="btn-primary w-full" disabled={busy || !f.pdpa_consent}>{busy ? 'กำลังดำเนินการ…' : 'ลงทะเบียน'}</button>
+          <WhyDisabled reason={firstMissing([[f.pdpa_consent, 'ติ๊กยินยอมให้เก็บข้อมูลก่อน จึงจะลงทะเบียนได้']])} />
+        </div>
         <div className="text-center text-sm">เป็นสมาชิกแล้ว? <Link className="text-brand-600 underline" to="/c/login">เข้าสู่ระบบ</Link></div>
       </form>
     </AuthShell>

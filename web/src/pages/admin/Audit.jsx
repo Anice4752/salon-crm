@@ -19,7 +19,7 @@ export default function Audit() {
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         {data?.length === 0 ? <Empty>ไม่มีรายการ</Empty> : (
-          <table className="table"><thead><tr><th scope="col">เวลา</th><th scope="col">พนักงาน</th><th scope="col">Action</th><th scope="col">เป้าหมาย</th><th scope="col">IP</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
+          <table className="table table-actions"><thead><tr><th scope="col">เวลา</th><th scope="col">พนักงาน</th><th scope="col">Action</th><th scope="col">เป้าหมาย</th><th scope="col">IP</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
             <tbody>{data?.map((a) => (
               <tr key={a.audit_id}>
                 <td className="whitespace-nowrap">{dateTime(a.acted_at)}</td><td>{a.staff_name || '-'}</td><td><code className="text-xs">{a.action}</code></td>

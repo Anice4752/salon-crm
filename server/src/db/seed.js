@@ -5,8 +5,8 @@ import { pool } from './pool.js';
 export async function seed(db = pool) {
   const hash = (p) => bcrypt.hash(p, 10);
   const staff = [
-    ['เจ้าของร้าน (Admin)', '0800000001', 1, 'admin', 'admin1234'],
-    ['คุณมานพ (Manager)', '0800000002', 2, 'manager', 'manager1234'],
+    ['คุณอรวรรณ (เจ้าของร้าน)', '0800000001', 1, 'admin', 'admin1234'],
+    ['คุณมานพ', '0800000002', 2, 'manager', 'manager1234'],
     ['ช่างแนน', '0800000003', 3, 'nan', 'staff1234'],
     ['ช่างบอส', '0800000004', 3, 'boss', 'staff1234'],
   ];
@@ -64,7 +64,7 @@ export async function seed(db = pool) {
     ('ลด 200 บาท เมื่อครบ 2,000', 'FIXED', 200, 2000, NOW() - interval '1 day', NOW() + interval '60 days')`);
 
   await db.query(`INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES
-    (2, 2, 3, date_trunc('hour', NOW()) + interval '2 hour', 'CONFIRMED')`);
+    (2, 2, 3, CURRENT_DATE + time '18:00', 'CONFIRMED')`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

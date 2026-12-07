@@ -24,7 +24,7 @@ export default function Promotions() {
       <PageHeader title="โปรโมชัน" actions={<button className="btn-primary" onClick={() => setF(blank())}>+ สร้างโปรโมชัน</button>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
-        <table className="table">
+        <table className="table table-actions">
           <thead><tr><th scope="col">ชื่อ</th><th scope="col">ส่วนลด</th><th scope="col">ขั้นต่ำ</th><th scope="col">ช่วงเวลา</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
           <tbody>{data?.map((p) => (
             <tr key={p.promo_id}>

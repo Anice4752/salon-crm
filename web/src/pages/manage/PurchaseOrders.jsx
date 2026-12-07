@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, dateTime } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
+import { firstMissing } from '../../lib/missing.js';
 
 const STATUS = { ORDERED: ['สั่งแล้ว', 'bg-sky-100 text-sky-700'], RECEIVED: ['รับของแล้ว', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100'] };
 
@@ -81,7 +82,10 @@ function CreatePo({ open, onClose, onSaved }) {
         })}
         <button type="button" className="btn-link underline" onClick={() => setItems([...items, { product_id: '', unit_type: 'PACK', quantity_ordered: 1, unit_cost: 0 }])}>+ เพิ่มรายการ</button>
         <ErrorText error={err} />
-        <button type="submit" className="btn-primary w-full" disabled={busy || items.length === 0}>{busy ? 'กำลังบันทึก…' : 'บันทึก PO'}</button>
+        <div>
+          <button type="submit" className="btn-primary w-full" disabled={busy || items.length === 0}>{busy ? 'กำลังบันทึก…' : 'บันทึก PO'}</button>
+          <WhyDisabled reason={firstMissing([[items.length, 'กด “+ เพิ่มรายการ” เพื่อใส่สินค้าอย่างน้อย 1 รายการ']])} />
+        </div>
       </form>
     </Modal>
   );

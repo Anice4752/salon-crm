@@ -26,7 +26,7 @@ export default function Services() {
       <PageHeader title="บริการ & ราคา" actions={<><button className="btn-secondary" onClick={addCat}>+ หมวด</button><button className="btn-primary" onClick={() => setF({ service_name: '', category_id: '', price: '', duration_minutes: 60 })}>+ เพิ่มบริการ</button></>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
-        <table className="table"><thead><tr><th scope="col">บริการ</th><th scope="col">หมวด</th><th scope="col" className="text-right">ราคา</th><th scope="col" className="text-right">เวลา (นาที)</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
+        <table className="table table-actions"><thead><tr><th scope="col">บริการ</th><th scope="col">หมวด</th><th scope="col" className="text-right">ราคา</th><th scope="col" className="text-right">เวลา (นาที)</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
           <tbody>{data?.map((s) => <tr key={s.service_id}><td className="font-medium">{s.service_name}</td><td>{s.category_name || '-'}</td><td className="text-right">{baht(s.price)}</td><td className="text-right">{s.duration_minutes}</td><td><button className="btn-link" onClick={() => setF({ ...s, category_id: s.category_id ? String(s.category_id) : '' })}>แก้ไข</button></td></tr>)}</tbody></table>
       </div>
       <Modal open={Boolean(f)} title="บริการ" onClose={() => setF(null)}>

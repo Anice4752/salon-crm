@@ -20,3 +20,26 @@ test('server 5xx is reported as error but not as offline', async () => {
   await assert.rejects(api('/x'), (e) => e.status === 500 && e.message === 'เกิดข้อผิดพลาดในระบบ');
   assert.deepEqual(seen, []);
 });
+
+// ห้ามโชว์ "HTTP 429" ให้ผู้ใช้เห็น — ทุกสถานะต้องมีข้อความภาษาไทย
+test('errors without a server message get a Thai message instead of "HTTP <code>"', async () => {
+  for (const [status, re] of [[429, /บ่อยเกินไป/], [502, /เซิร์ฟเวอร์/], [404, /ไม่พบ/]]) {
+    globalThis.fetch = async () => new Response('<html>busy</html>', { status });
+    await assert.rejects(api('/x'), (e) => e.status === status && re.test(e.message) && !/HTTP/.test(e.message));
+  }
+});
+
+// รีเฟรชโทเค็นไม่ผ่านเพราะเซิร์ฟเวอร์ยุ่ง (429/5xx) ต้องไม่เตะผู้ใช้ออกจากระบบ — ออกเฉพาะเมื่อ token ใช้ไม่ได้จริง (401/403)
+test('a busy server during token refresh keeps the user logged in', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  globalThis.window ??= new EventTarget();
+  const { authStore } = await import('./api.js');
+  const reply = (status, body = {}) => new Response(JSON.stringify(body), { status });
+  for (const [refreshStatus, staysLoggedIn] of [[429, true], [503, true], [401, false]]) {
+    authStore.set({ accessToken: 'old', refreshToken: 'refresh-token-123', user: { kind: 'staff' } });
+    globalThis.fetch = async (url) => (String(url).includes('/auth/refresh') ? reply(refreshStatus) : reply(401));
+    await assert.rejects(api('/tables'));
+    assert.equal(Boolean(authStore.get()), staysLoggedIn, `refresh ${refreshStatus}`);
+  }
+});

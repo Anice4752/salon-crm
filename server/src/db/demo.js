@@ -1,4 +1,6 @@
 // ข้อมูลจำลองสำหรับทดสอบเว็บ: ลูกค้า ~60 คน, บริการย้อนหลัง 30 วัน, บิล, Log, นัด, PO, แจ้งเตือน
+// + กรณีทดสอบของรอบ 7 ธ.ค.: วันเกิด (วันนี้/พรุ่งนี้/อีก 3 วัน/29 ก.พ.), คิววันนี้ที่จองบริการไว้ (มีและไม่มี Preset),
+//   สูตรที่ถูกแก้ระหว่างทำ, รูป Before/After — วันที่ทั้งหมดอิงวันที่รันสคริปต์ (รันใหม่ได้ทุกวันที่ต้องการทดสอบ)
 // ใช้ API จริงสร้างข้อมูล (ตัดสต๊อก/บิลถูกต้องตามระบบ) แล้วเลื่อนเวลาย้อนหลัง
 // รัน: npm run db:demo   (ล้างข้อมูลเดิมทั้งหมด!)
 import fs from 'node:fs/promises';
@@ -109,7 +111,7 @@ async function main() {
   const staffId = { nan: 3, boss: 4, fon: 5, em: 6, manager: 2 };
   const presetWeights = [1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6, 7, 7, 7];
   const tables = ['T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08'];
-  let bills = 0; let blocked = 0;
+  let bills = 0; let blocked = 0; let formulaEdits = 0;
 
   // ย้อนเวลาของทุกแถวที่ผูกกับ session ให้ตรงวันที่จำลอง
   async function backdate(sessionId, orderId, at, durMin) {
@@ -125,7 +127,8 @@ async function main() {
   async function serve(day, slot, { finish = true, table } = {}) {
     const at = new Date(day); at.setHours(10, 0, 0, 0); at.setMinutes(slot * 75 + int(0, 30));
     const user = pick(staffUsers);
-    const cid = pick(customers);
+    const isToday = day.toDateString() === new Date().toDateString();
+    const cid = pick(isToday ? customers.slice(3) : customers); // วันนี้ไม่แตะลูกค้า #1–#3 (กรณีทดสอบ)
     const t = table || tables[slot % tables.length];
     const open = await request(app).post('/api/sessions').set(as(user)).send({ table_number: t, customer_id: cid, staff_id: staffId[user] });
     if (open.status !== 201) return;
@@ -139,6 +142,16 @@ async function main() {
         const hid = r.body.history.history_id;
         await pool.query('UPDATE service_history SET hair_condition=$2 WHERE history_id=$1', [hid, pick(HAIR)]);
       } else blocked += 1;
+    }
+    // แก้สูตรระหว่างทำ (~12%): เพิ่มตัวแรกของสูตร 5 หน่วย → ตัดสต๊อกเพิ่มเฉพาะส่วนต่าง + audit EDIT_FORMULA
+    if (ok && chance(0.12)) {
+      const cur = (await request(app).get(`/api/sessions/${sid}`).set(as(user))).body;
+      const line = cur.lines.find((l) => l.item_type === 'SERVICE' && l.formula.length);
+      if (line) {
+        const items = line.formula.map((u, idx) => ({ product_id: u.product_id, quantity_used: Number(u.quantity_used) + (idx === 0 ? 5 : 0) }));
+        const r = await request(app).put(`/api/sessions/${sid}/lines/${line.order_detail_id}/formula`).set(as(user)).send({ items });
+        if (r.status === 200) formulaEdits += 1;
+      }
     }
     if (chance(0.15)) await request(app).post(`/api/sessions/${sid}/products`).set(as(user)).send({ product_id: pick([13, 14, 4]), quantity: 1 });
     const detail = await request(app).get(`/api/sessions/${sid}`).set(as(user));
@@ -198,10 +211,9 @@ async function main() {
   for (let d = 0; d <= 7; d += 1) {
     for (let i = 0; i < int(2, 5); i += 1) {
       const at = new Date(now); at.setDate(now.getDate() + d); at.setHours(int(11, 18), pick([0, 30]), 0, 0);
-      if (d === 0 && at < now) at.setHours(now.getHours() + 1 + i);
       await pool.query(
         `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,$5)`,
-        [pick(customers), int(1, 8), chance(0.7) ? int(3, 6) : null, at, pick(['PENDING', 'CONFIRMED', 'CONFIRMED'])]);
+        [pick(customers.slice(3)), int(1, 8), chance(0.7) ? int(3, 6) : null, at, pick(['PENDING', 'CONFIRMED', 'CONFIRMED'])]); // #1–#3 สงวนไว้เป็นกรณีทดสอบ
     }
   }
   // นัดที่ผ่านมาแล้ว
@@ -209,6 +221,33 @@ async function main() {
     const at = new Date(now); at.setDate(now.getDate() - int(1, DAYS)); at.setHours(int(11, 18), 0, 0, 0);
     await pool.query(`INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,$5)`,
       [pick(customers), int(1, 8), int(3, 6), at, pick(['DONE', 'DONE', 'DONE', 'CANCELLED'])]);
+  }
+
+  // ---------- กรณีทดสอบเฉพาะ ----------
+  // วันเกิด: ลูกค้า #1 (แพ้สาร) เกิดวันนี้, #2 พรุ่งนี้, #3 อีก 3 วัน, อีกคนอีก 10 วัน, อีกคนเกิด 29 ก.พ.
+  const bday = [[1, 0, 34], [2, 1, 41], [3, 3, 28], [customers[20], 10, 25]];
+  for (const [cid, inDays, age] of bday) {
+    await pool.query(`UPDATE customers SET dob = (CURRENT_DATE + $2::int - ($3 || ' years')::interval)::date WHERE customer_id=$1`, [cid, inDays, String(age)]);
+  }
+  await pool.query(`UPDATE customers SET dob='2000-02-29' WHERE customer_id=$1`, [customers[21]]);
+
+  // คิววันนี้ที่ลูกค้าเลือกบริการไว้ (เปิดโต๊ะจากหน้าสถานะโต๊ะแล้วต้องเห็น "ลูกค้าจอง: …")
+  //   #2 จอง ยืดผมเคราติน (มี Preset B) 18:00 จาก seed, #3 จอง ตัดผม + สระไดร์ (ไม่มี Preset) 19:00
+  await pool.query(`INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status)
+    VALUES (3, 4, 4, CURRENT_DATE + time '19:00', 'PENDING')`);
+
+  // รูป Before/After ให้ประวัติล่าสุด 12 รายการ (ไว้ทดสอบกดดูรูปใหญ่)
+  const sharp = (await import('sharp')).default;
+  const img = (label, a, b) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+    <rect width="600" height="800" fill="url(#g)"/><text x="300" y="420" font-size="72" font-family="Arial" fill="#fff" text-anchor="middle">${label}</text></svg>`)).jpeg().toBuffer();
+  const { rows: recent } = await pool.query(`SELECT history_id FROM service_history WHERE order_detail_id IS NOT NULL ORDER BY created_at DESC LIMIT 12`);
+  let photos = 0;
+  for (const [i, { history_id: hid }] of recent.entries()) {
+    const r = await request(app).put(`/api/customers/history/${hid}`).set(as('nan'))
+      .attach('before', await img(`BEFORE #${i + 1}`, '#6b4f3a', '#2b1d14'), 'before.jpg')
+      .attach('after', await img(`AFTER #${i + 1}`, '#c08a5b', '#7a3e2b'), 'after.jpg');
+    if (r.status === 200) photos += 1;
   }
 
   await pool.query('ALTER TABLE inventory_logs ENABLE TRIGGER trg_inventory_logs_immutable');
@@ -223,7 +262,7 @@ async function main() {
     (SELECT COUNT(*) FROM stock_alerts) AS alerts,
     (SELECT COUNT(*) FROM products WHERE current_stock <= min_stock_level) AS low_stock,
     (SELECT COUNT(*) FROM appointments) AS appointments`);
-  console.log('Demo data ready:', sum, `(preset ถูกบล็อกเพราะสต๊อกไม่พอ ${blocked} ครั้ง)`);
+  console.log('Demo data ready:', sum, `(preset ถูกบล็อกเพราะสต๊อกไม่พอ ${blocked} ครั้ง, แก้สูตร ${formulaEdits} ครั้ง, รูป ${photos} รายการ)`);
 }
 
 try {

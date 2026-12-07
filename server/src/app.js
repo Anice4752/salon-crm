@@ -1,7 +1,7 @@
 import express from 'express';
+import { loginLimiter } from './middleware/login-limit.js';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import { config } from './config.js';
 import { optionalAuth } from './middleware/auth.js';
 import { router as authRouter } from './modules/auth.js';
@@ -38,9 +38,8 @@ export function createApp() {
 
   app.get('/api/shop-info', (_req, res) => res.json({ shop_name: config.shopName, shop_open: config.shopOpen, shop_close: config.shopClose }));
 
-  const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
-    skip: () => process.env.NODE_ENV === 'test' });
-  app.use('/api/auth', loginLimiter, authRouter);
+  if (process.env.NODE_ENV !== 'test') app.use('/api/auth', loginLimiter());
+  app.use('/api/auth', authRouter);
 
   app.use('/api', optionalAuth);
   app.use('/api/me', meRouter);

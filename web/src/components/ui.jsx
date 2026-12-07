@@ -35,15 +35,35 @@ export function useDialogFocus(open, onClose, ref) {
   }, [open, ref]);
 }
 
+/**
+ * พื้นที่ที่มองเห็นจริงบนมือถือ (หักแป้นพิมพ์และแถบเครื่องมือของเบราว์เซอร์) — iPhone ไม่ย่อหน้าเว็บเมื่อแป้นพิมพ์ขึ้น
+ * กล่องที่ชิดขอบล่างจึงไปอยู่ใต้แป้นพิมพ์ ผลค้นหาและปุ่มถูกบังจนกดไม่ได้ ใช้ขนาดนี้วางกล่องให้อยู่เหนือแป้นพิมพ์เสมอ
+ */
+function useVisibleViewport(active) {
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!active || !vv) return undefined;
+    const update = () => setBox({ top: vv.offsetTop, height: vv.height });
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => { vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update); };
+  }, [active]);
+  return active ? box : null;
+}
+
 export function Modal({ open, title, onClose, children, wide }) {
   const ref = useRef(null);
   const titleId = useId();
   useDialogFocus(open, onClose, ref);
+  const vv = useVisibleViewport(open);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={onClose}
+      style={vv ? { top: vv.top, height: vv.height } : undefined}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl outline-none sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
+        className={`max-h-[min(92dvh,100%)] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl outline-none sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
         onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
@@ -97,6 +117,26 @@ export const Field = ({ label, children, hint }) => (
     {hint && <span className="mt-1 block text-xs text-stone-600">{hint}</span>}
   </label>
 );
+
+/**
+ * หัวข้อของกลุ่มที่มีหลายปุ่ม (เช่น ค้นหาลูกค้า) — ห้ามครอบด้วย <label>:
+ * Safari บนมือถือส่งการแตะในพื้นที่ label ไปที่ช่องกรอก ทำให้แป้นพิมพ์เด้งขึ้นมาบังผลค้นหา
+ */
+export function FieldGroup({ label, children }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id}>
+      <span id={id} className="label">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** บอกว่าทำไมปุ่มยังกดไม่ได้ (ใช้คู่กับ firstMissing) — ปุ่มที่กดแล้วเงียบบนมือถือดูเหมือนเสีย */
+export function WhyDisabled({ reason }) {
+  if (!reason) return null;
+  return <p className="mt-1.5 text-center text-sm text-amber-800" role="status">{reason}</p>;
+}
 
 export function ErrorText({ error }) {
   if (!error) return null;
@@ -194,9 +234,9 @@ export function ToastProvider({ children }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2" role="status" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-4 top-4 z-[60] flex flex-col items-center gap-2 sm:inset-x-auto sm:top-auto sm:bottom-4 sm:right-4 sm:items-end" role="status" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} role={t.kind === 'error' ? 'alert' : undefined} className={`rounded-lg px-4 py-3 text-sm text-white shadow-lg ${t.kind === 'error' ? 'bg-red-600' : t.kind === 'warning' ? 'bg-amber-600' : 'bg-emerald-600'}`}>{t.text}</div>
+          <div key={t.id} role={t.kind === 'error' ? 'alert' : undefined} className={`pointer-events-auto rounded-lg px-4 py-3 text-sm text-white shadow-lg ${t.kind === 'error' ? 'bg-red-600' : t.kind === 'warning' ? 'bg-amber-600' : 'bg-emerald-600'}`}>{t.text}</div>
         ))}
       </div>
     </ToastCtx.Provider>

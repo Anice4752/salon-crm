@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { firstMissing } from '../../lib/missing.js';
 import { useNavigate } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, date, dateTime, today } from '../../lib/format.js';
-import { Empty, ErrorText, Field, Modal, PhotoThumb, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { Empty, ErrorText, Field, Modal, PhotoThumb, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 const ST = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ยืนยันแล้ว', IN_SERVICE: 'กำลังบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิก' };
 
@@ -98,7 +99,10 @@ function BookModal({ open, onClose, onSaved }) {
           <Field label="เวลา" hint={shop.data && `ร้านเปิด ${shop.data.shop_open}–${shop.data.shop_close} น.`}><input className="input" type="time" min={shop.data?.shop_open} max={shop.data?.shop_close} value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
         </div>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={busy || !f.service_id} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการจอง'}</button>
+        <div>
+          <button className="btn-primary w-full" disabled={busy || !f.service_id} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการจอง'}</button>
+          <WhyDisabled reason={firstMissing([[f.service_id, 'เลือกบริการก่อน']])} />
+        </div>
       </div>
     </Modal>
   );

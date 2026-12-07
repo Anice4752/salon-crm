@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { firstMissing } from '../../lib/missing.js';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { qty } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useToast } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 export default function Stock() {
   const { data, error, reload } = useApi('/products', { intervalMs: 30000 });
@@ -18,7 +19,7 @@ export default function Stock() {
     <>
       <PageHeader title="สต๊อกสินค้า" subtitle="หน่วยย่อย ml / g / หลอด — สีแดง/เหลือง = ต่ำกว่า Threshold" actions={<input aria-label="ค้นหาสินค้า" className="input w-56" placeholder="ค้นหา…" value={q} onChange={(e) => setQ(e.target.value)} />} />
       <div className="card overflow-x-auto p-0">
-        <table className="table">
+        <table className="table table-actions">
           <thead><tr><th scope="col">สินค้า</th><th scope="col">หมวด</th><th scope="col" className="text-right">คงเหลือ</th><th scope="col" className="text-right">Threshold</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
           <tbody>
             {list.map((p) => (
@@ -75,7 +76,10 @@ function AdjustModal({ product, onClose, onSaved }) {
         )}
         <Field label="เหตุผล (บังคับ)"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="เช่น รับของจากซัพพลายเออร์ / ขวดแตก" /></Field>
         <ErrorText error={err} />
-        <button type="submit" className="btn-primary w-full" disabled={busy || !f.quantity || !f.reason}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+        <div>
+          <button type="submit" className="btn-primary w-full" disabled={busy || !f.quantity || !f.reason}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+          <WhyDisabled reason={firstMissing([[f.quantity, 'ใส่จำนวนก่อน'], [f.reason, 'ใส่เหตุผลก่อน']])} />
+        </div>
       </form>
     </Modal>
   );

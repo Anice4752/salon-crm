@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { firstMissing } from '../../lib/missing.js';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
@@ -6,7 +7,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { orderPresetsForBooking } from '../../lib/presets.js';
 import { formulaChanges, formulaError } from '../../lib/formula.js';
-import { AllergyBanner, BirthdayTag, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { AllergyBanner, BirthdayTag, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 const AVAIL = {
   OK: 'border-stone-200 hover:border-brand-400 hover:bg-brand-50',
@@ -194,7 +195,10 @@ function ProductSale({ open, sessionId, onClose, onDone }) {
         </Field>
         <Field label="จำนวน"><input className="input" type="number" min={1} value={n} onChange={(e) => setN(e.target.value)} /></Field>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={busy || !pid} onClick={() => run(sale)}>{busy ? 'กำลังบันทึก…' : 'เพิ่มในบิล'}</button>
+        <div>
+          <button className="btn-primary w-full" disabled={busy || !pid} onClick={() => run(sale)}>{busy ? 'กำลังบันทึก…' : 'เพิ่มในบิล'}</button>
+          <WhyDisabled reason={firstMissing([[pid, 'เลือกสินค้าก่อน']])} />
+        </div>
       </div>
     </Modal>
   );

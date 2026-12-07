@@ -1,4 +1,5 @@
 // ผูก Session กับคิวที่ลูกค้าจองไว้ เพื่อให้ช่างเห็นบริการที่ลูกค้าเลือกตอนจอง (ไม่ตัดสต๊อก ช่างยังต้องยืนยัน Preset เอง)
+import { badRequest, notFound } from './errors.js';
 
 /** คิววันนี้ (เวลาไทย) ที่ยังไม่เริ่มของลูกค้า เอาคิวเวลาเช้าสุด → เปลี่ยนเป็น IN_SERVICE แล้วคืน appointment_id (ไม่มีคืน null) */
 export async function linkTodaysAppointment(db, customerId) {
@@ -17,4 +18,20 @@ export async function linkTodaysAppointment(db, customerId) {
 export async function releaseAppointment(db, appointmentId) {
   if (appointmentId == null) return;
   await db.query(`UPDATE appointments SET status='CONFIRMED' WHERE appointment_id=$1 AND status='IN_SERVICE'`, [appointmentId]);
+}
+
+/**
+ * "เริ่มบริการ" จากหน้าคิวนัด (ส่ง appointment_id มาเอง): ต้องเป็นคิววันนี้ (เวลาไทย) ของลูกค้าคนนี้ที่ยังไม่เริ่ม
+ * ผ่าน → เปลี่ยนเป็น IN_SERVICE แล้วคืน appointment_id; ไม่ผ่าน → 400/404 พร้อมเหตุผล
+ */
+export async function claimAppointment(db, appointmentId, customerId) {
+  const { rows: [a] } = await db.query(
+    `SELECT appointment_id, customer_id, status, appointment_time::date = CURRENT_DATE AS is_today
+       FROM appointments WHERE appointment_id=$1 FOR UPDATE`, [appointmentId]);
+  if (!a) throw notFound('ไม่พบคิวนัดนี้');
+  if (a.customer_id !== Number(customerId)) throw badRequest('คิวนัดนี้เป็นของลูกค้าคนอื่น');
+  if (!['PENDING', 'CONFIRMED'].includes(a.status)) throw badRequest('คิวนัดนี้เริ่มบริการ เสร็จ หรือยกเลิกไปแล้ว');
+  if (!a.is_today) throw badRequest('เริ่มบริการได้เฉพาะคิวของวันนี้');
+  await db.query(`UPDATE appointments SET status='IN_SERVICE' WHERE appointment_id=$1`, [a.appointment_id]);
+  return a.appointment_id;
 }

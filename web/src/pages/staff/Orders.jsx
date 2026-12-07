@@ -27,7 +27,7 @@ export default function Orders() {
       <div className="card overflow-x-auto p-0">
         {data?.length === 0 && <Empty>ยังไม่มีบิล</Empty>}
         {data?.length > 0 && (
-          <table className="table">
+          <table className="table table-actions">
             <thead><tr><th scope="col">เลขที่</th><th scope="col">เวลา</th><th scope="col">ลูกค้า</th><th scope="col">โต๊ะ</th><th scope="col" className="text-right">สุทธิ</th><th scope="col">ชำระ</th><th scope="col">ผู้รับเงิน</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
             <tbody>
               {data.map((o) => (

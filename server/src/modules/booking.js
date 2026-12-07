@@ -7,7 +7,7 @@ import { parse } from '../lib/validate.js';
 import { shopHoursText, withinShopHours } from '../lib/hours.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
-import { linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
+import { claimAppointment, linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
 import { todayInBangkok, withBirthday } from '../lib/birthday.js';
 import { applyPreset, dispatchAlerts, editServiceFormula, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
 
@@ -57,8 +57,11 @@ router.post('/sessions', requireStaff(), ah(async (req, res) => {
     const dup = await db.query(`SELECT table_number FROM service_sessions WHERE customer_id=$1 AND status='OPEN'`, [d.customer_id]);
     if (dup.rowCount) throw conflict(`ลูกค้ามี Session เปิดอยู่ที่โต๊ะ ${dup.rows[0].table_number}`);
 
-    // ไม่ได้ส่ง appointment_id มา (เปิดจากหน้าโต๊ะ) → ผูกกับคิวที่ลูกค้าจองไว้วันนี้ให้เอง
-    const appointmentId = d.appointment_id ?? await linkTodaysAppointment(db, d.customer_id);
+    // ส่ง appointment_id มา (กด "เริ่มบริการ" ในหน้าคิวนัด) → ต้องเป็นคิววันนี้ของลูกค้าคนนี้ที่ยังไม่เริ่ม
+    // ไม่ได้ส่งมา (เปิดจากหน้าโต๊ะ) → ผูกกับคิวที่ลูกค้าจองไว้วันนี้ให้เอง
+    const appointmentId = d.appointment_id
+      ? await claimAppointment(db, d.appointment_id, d.customer_id)
+      : await linkTodaysAppointment(db, d.customer_id);
     const { rows: [s] } = await db.query(
       `INSERT INTO service_sessions (table_number, customer_id, staff_id, appointment_id) VALUES ($1,$2,$3,$4) RETURNING *`,
       [d.table_number, d.customer_id, staffId, appointmentId]);
@@ -67,7 +70,6 @@ router.post('/sessions', requireStaff(), ah(async (req, res) => {
       [d.customer_id, s.session_id]);
     await db.query('UPDATE service_sessions SET order_id=$1 WHERE session_id=$2', [o.order_id, s.session_id]);
     await db.query('UPDATE salon_tables SET is_reserved=FALSE, reserved_note=NULL WHERE table_number=$1', [d.table_number]);
-    if (d.appointment_id) await db.query(`UPDATE appointments SET status='IN_SERVICE' WHERE appointment_id=$1`, [d.appointment_id]);
     await audit(db, { staffId: req.user.sub, action: 'OPEN_SESSION', targetType: 'service_sessions', targetId: s.session_id, newValue: { ...d, appointment_id: appointmentId }, ip: req.ip });
     return { ...s, order_id: o.order_id };
   });

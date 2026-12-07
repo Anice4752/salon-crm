@@ -21,7 +21,7 @@ export default function StaffAdmin() {
       <PageHeader title="พนักงาน & สิทธิ์" subtitle="Admin ⊇ Manager ⊇ Staff" actions={<button className="btn-primary" onClick={() => { setErr(null); setF({ staff_name: '', phone: '', role_name: 'staff', is_active: true, line_user_id: '', username: '', password: '' }); }}>+ เพิ่มพนักงาน</button>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
-        <table className="table"><thead><tr><th scope="col">ชื่อ</th><th scope="col">ชื่อผู้ใช้</th><th scope="col">สิทธิ์</th><th scope="col">เข้าระบบล่าสุด</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
+        <table className="table table-actions"><thead><tr><th scope="col">ชื่อ</th><th scope="col">ชื่อผู้ใช้</th><th scope="col">สิทธิ์</th><th scope="col">เข้าระบบล่าสุด</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
           <tbody>{data?.map((s) => (
             <tr key={s.staff_id}>
               <td className="font-medium">{s.staff_name}<div className="text-xs text-stone-600">{s.phone}</div></td><td>{s.username}</td><td>{ROLE_LABEL[s.role_name]}</td><td>{dateTime(s.last_login)}</td>

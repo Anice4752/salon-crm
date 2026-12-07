@@ -4,7 +4,7 @@ import 'dotenv/config';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { pool } from '../src/db/pool.js';
-import { linkTodaysAppointment, releaseAppointment } from '../src/lib/appointment-link.js';
+import { claimAppointment, linkTodaysAppointment, releaseAppointment } from '../src/lib/appointment-link.js';
 import { sessionDetail } from '../src/modules/booking.js';
 
 after(() => pool.end());
@@ -78,4 +78,26 @@ test('releaseAppointment puts an IN_SERVICE booking back to CONFIRMED', () => in
   await releaseAppointment(db, null);
   assert.equal(await statusOf(db, inService), 'CONFIRMED');
   assert.equal(await statusOf(db, done), 'DONE');
+}));
+
+// "เริ่มบริการ" จากหน้าคิวนัด: ผูกได้เฉพาะคิววันนี้ของลูกค้าคนนั้นที่ยังไม่เริ่ม
+test('claimAppointment takes today\'s PENDING/CONFIRMED booking of that customer', () => inTx(async (db) => {
+  const c = await customer(db); const sv = await service(db);
+  const a = await appt(db, c, sv, { status: 'PENDING' });
+  assert.equal(await claimAppointment(db, a, c), a);
+  assert.equal(await statusOf(db, a), 'IN_SERVICE');
+}));
+
+test('claimAppointment refuses another day, a finished/cancelled booking, or another customer', () => inTx(async (db) => {
+  const c = await customer(db); const other = await customer(db, '0990000202'); const sv = await service(db);
+  const tomorrow = await appt(db, c, sv, { dayOffset: 1 });
+  const done = await appt(db, c, sv, { status: 'DONE' });
+  const cancelled = await appt(db, c, sv, { status: 'CANCELLED' });
+  const theirs = await appt(db, other, sv);
+  await assert.rejects(claimAppointment(db, tomorrow, c), /วันนี้/);
+  await assert.rejects(claimAppointment(db, done, c), /เริ่ม|ยกเลิก|เสร็จ/);
+  await assert.rejects(claimAppointment(db, cancelled, c), /เริ่ม|ยกเลิก|เสร็จ/);
+  await assert.rejects(claimAppointment(db, theirs, c), /ลูกค้า/);
+  await assert.rejects(claimAppointment(db, 999999999, c), /ไม่พบ/);
+  assert.deepEqual(await Promise.all([tomorrow, done, cancelled, theirs].map((id) => statusOf(db, id))), ['CONFIRMED', 'DONE', 'CANCELLED', 'CONFIRMED']);
 }));

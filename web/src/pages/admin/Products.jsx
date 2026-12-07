@@ -33,7 +33,7 @@ export default function Products() {
       <PageHeader title="สินค้า & Threshold" subtitle="กำหนดหน่วยย่อยและเกณฑ์แจ้งเตือนของแต่ละสินค้า" actions={<button className="btn-primary" onClick={() => { setErr(null); setF({ ...blank }); }}>+ เพิ่มสินค้า</button>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
-        <table className="table">
+        <table className="table table-actions">
           <thead><tr><th scope="col">สินค้า</th><th scope="col">หมวด</th><th scope="col">หน่วย</th><th scope="col" className="text-right">คงเหลือ</th><th scope="col" className="text-right">Threshold</th><th scope="col" className="text-right">ราคาขาย</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
           <tbody>{data?.map((p) => (
             <tr key={p.product_id}>

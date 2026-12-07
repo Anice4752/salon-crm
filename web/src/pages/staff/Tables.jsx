@@ -5,7 +5,8 @@ import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { minutes } from '../../lib/format.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
-import { AllergyTag, BirthdayTag, ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { firstMissing } from '../../lib/missing.js';
+import { AllergyTag, BirthdayTag, ErrorText, Field, FieldGroup, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 const STYLE = {
   FREE: 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100',
@@ -80,14 +81,17 @@ function OpenSessionModal({ table, onClose, onChanged }) {
   return (
     <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close}>
       <div className="space-y-4">
-        <Field label="ลูกค้า"><CustomerPicker value={customer} onChange={setCustomer} /></Field>
+        <FieldGroup label="ลูกค้า"><CustomerPicker value={customer} onChange={setCustomer} /></FieldGroup>
         <Field label="ช่างผู้รับผิดชอบ">
           <select className="input" value={staffId || user.sub} onChange={(e) => setStaffId(e.target.value)}>
             {staff.data?.map((s) => <option key={s.staff_id} value={s.staff_id}>{s.staff_name}</option>)}
           </select>
         </Field>
         <ErrorText error={err} />
-        <button className="btn-primary btn-lg w-full" disabled={busy || !customer} onClick={() => run(open)}>{busy ? 'กำลังบันทึก…' : 'เปิด Session บริการ'}</button>
+        <div>
+          <button className="btn-primary btn-lg w-full" disabled={busy || !customer} onClick={() => run(open)}>{busy ? 'กำลังบันทึก…' : 'เปิด Session บริการ'}</button>
+          <WhyDisabled reason={firstMissing([[customer, 'ค้นหาแล้วแตะชื่อลูกค้าในรายการก่อน จึงจะเปิด Session ได้']])} />
+        </div>
         <div className="border-t border-stone-100 pt-3">
           {table?.status === 'RESERVED' ? (
             <button className="btn-secondary w-full" onClick={() => reserve(false)}>ยกเลิกการจองโต๊ะ</button>

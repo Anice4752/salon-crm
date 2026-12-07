@@ -26,9 +26,21 @@ export const authStore = {
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 };
 
+const STATUS_MESSAGE = {
+  0: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้',
+  401: 'กรุณาเข้าสู่ระบบใหม่',
+  403: 'ไม่มีสิทธิ์ทำรายการนี้',
+  404: 'ไม่พบข้อมูลที่ต้องการ',
+  413: 'ไฟล์ใหญ่เกินไป',
+  429: 'ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่',
+};
+/** ข้อความภาษาไทยเมื่อเซิร์ฟเวอร์ไม่ได้ส่งข้อความมา (ห้ามโชว์ "HTTP 429" ให้ผู้ใช้) */
+export const statusMessage = (status) => STATUS_MESSAGE[status]
+  || (status >= 500 ? 'เซิร์ฟเวอร์ขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง' : `ทำรายการไม่สำเร็จ (${status})`);
+
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.error?.message || (status === 0 ? 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้' : `HTTP ${status}`));
+    super(body?.error?.message || statusMessage(status));
     this.status = status; this.code = body?.error?.code; this.details = body?.error?.details;
   }
 }
@@ -40,7 +52,8 @@ async function refresh() {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: auth?.refreshToken }),
   }).then(async (r) => {
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) { await authStore.set(null); throw new ApiError(r.status, body); }
+    // ออกจากระบบเฉพาะเมื่อ token ใช้ไม่ได้จริง — เซิร์ฟเวอร์ยุ่ง (429/5xx) ให้ลองใหม่ได้โดยไม่ต้อง login ใหม่
+    if (!r.ok) { if (r.status === 401 || r.status === 403) await authStore.set(null); throw new ApiError(r.status, body); }
     await authStore.set(body);
     return body;
   }).finally(() => { refreshing = null; });

@@ -65,9 +65,10 @@ export default function CustomerPicker({ value, onChange }) {
       {notice && <div className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800" role="status">{notice}</div>}
       <input className="input" autoFocus aria-label="ค้นหาลูกค้า" placeholder="ค้นหาด้วยเบอร์โทรหรือชื่อ…" inputMode="search" value={q} onChange={(e) => { setQ(e.target.value); setNotice(''); }} />
       <div className="max-h-64 space-y-1 overflow-y-auto">
+        {state === 'results' && <div className="px-1 text-xs text-stone-600">แตะชื่อเพื่อเลือกลูกค้า</div>}
         {state === 'results' && list.map((c) => (
-          <button type="button" key={c.customer_id} onClick={() => onChange(c)}
-            className="flex w-full items-center justify-between rounded-lg border border-stone-200 p-2 text-left hover:bg-stone-50">
+          <button type="button" key={c.customer_id} onClick={() => { document.activeElement?.blur?.(); onChange(c); }}
+            className="flex min-h-11 w-full items-center justify-between rounded-lg border border-stone-200 p-2 text-left hover:bg-stone-50">
             <span><b>{c.customer_name}</b> <span className="text-sm text-stone-500">{c.phone}</span></span>
             {c.has_allergy && <span className="badge bg-red-100 text-red-700">⚠️ แพ้สาร</span>}
           </button>

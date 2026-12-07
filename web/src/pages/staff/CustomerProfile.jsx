@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { firstMissing } from '../../lib/missing.js';
 import { useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
-import { AllergyBanner, BirthdayTag, Empty, ErrorText, Field, Modal, PageHeader, PhotoThumb, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { AllergyBanner, BirthdayTag, Empty, ErrorText, Field, Modal, PageHeader, PhotoThumb, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 export default function CustomerProfile() {
   const { id } = useParams();
@@ -124,7 +125,10 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
           </select>
         </Field>
         <ErrorText error={err} />
-        <button type="submit" className="btn-primary w-full" disabled={busy || !v}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}</button>
+        <div>
+          <button type="submit" className="btn-primary w-full" disabled={busy || !v}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}</button>
+          <WhyDisabled reason={firstMissing([[v, 'เลือกแพ็กเกจ Voucher ก่อน']])} />
+        </div>
       </form>
     </Modal>
   );
