@@ -143,6 +143,13 @@ async function main() {
         await pool.query('UPDATE service_history SET hair_condition=$2 WHERE history_id=$1', [hid, pick(HAIR)]);
       } else blocked += 1;
     }
+    // โต๊ะ "กำลังบริการ" ต้องมีรายการเสมอ: ถ้า Preset ที่สุ่มได้ติดสต๊อกไม่พอ ลองตัวอื่นจนกว่าจะผ่าน
+    if (!finish && !ok) {
+      for (const p of new Set(presetWeights)) {
+        const r = await request(app).post(`/api/sessions/${sid}/presets`).set(as(user)).send({ preset_id: p });
+        if (r.status === 201) { ok = 1; break; }
+      }
+    }
     // แก้สูตรระหว่างทำ (~12%): เพิ่มตัวแรกของสูตร 5 หน่วย → ตัดสต๊อกเพิ่มเฉพาะส่วนต่าง + audit EDIT_FORMULA
     if (ok && chance(0.12)) {
       const cur = (await request(app).get(`/api/sessions/${sid}`).set(as(user))).body;
@@ -176,6 +183,12 @@ async function main() {
     }
     await backdate(sid, open.body.order_id, at, ok * 60 + int(10, 60));
   }
+
+  // คิววันนี้จาก seed (#2 ยืดผมเคราติน 18:00) — ยกออกก่อนจำลองวันย้อนหลัง แล้วใส่คืนทีหลัง
+  // ไม่งั้นการเปิดโต๊ะย้อนหลังผ่าน API จะผูกคิว "วันนี้" ตามนาฬิกาจริง แล้วปิดบิลกลายเป็น DONE
+  const { rows: todaysSeedAppts } = await pool.query(
+    `DELETE FROM appointments WHERE appointment_time::date = CURRENT_DATE
+     RETURNING customer_id, service_id, staff_id, appointment_time, status`);
 
   const now = new Date();
   for (let d = DAYS; d >= 1; d -= 1) {
@@ -235,6 +248,10 @@ async function main() {
   //   #2 จอง ยืดผมเคราติน (มี Preset B) 18:00 จาก seed, #3 จอง ตัดผม + สระไดร์ (ไม่มี Preset) 19:00
   await pool.query(`INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status)
     VALUES (3, 4, 4, CURRENT_DATE + time '19:00', 'PENDING')`);
+  for (const a of todaysSeedAppts) {
+    await pool.query(`INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,$5)`,
+      [a.customer_id, a.service_id, a.staff_id, a.appointment_time, a.status]);
+  }
 
   // รูป Before/After ให้ประวัติล่าสุด 12 รายการ (ไว้ทดสอบกดดูรูปใหญ่)
   const sharp = (await import('sharp')).default;
