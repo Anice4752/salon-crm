@@ -11,14 +11,14 @@ export default function AuthShell({ badge, title, subtitle, children, wide = fal
           <p className="text-xs tracking-[0.2em] text-gold">YOUR SALON. BEAUTIFULLY MANAGED.</p>
           <h2 className="mt-3 text-4xl font-semibold leading-snug">ทุกวันของร้าน<br />จัดการได้อย่างลงตัว</h2>
           <p className="mt-3 text-stone-400">เชื่อมต่อทีม นัดหมาย และรายได้ของร้าน<br />ในพื้นที่ทำงานเดียวสำหรับ MY88 SALON</p>
-          <img src="/my88-hero.png" alt="" className="mt-8 w-full max-w-md rounded-2xl object-cover opacity-90" />
+          <img src="/my88-hero.png" alt="" aria-hidden="true" loading="lazy" className="mt-8 w-full max-w-md rounded-2xl object-cover opacity-90" />
           <ul className="mt-6 flex gap-6 text-sm text-stone-300">
             {['ตารางคิวงาน', 'ทีมและบริการ', 'รายงานรายได้'].map((t) => (
               <li key={t} className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-gold" />{t}</li>
             ))}
           </ul>
         </div>
-        <div className="text-xs text-stone-500">© 2026 MY88 SALON. All rights reserved.</div>
+        <div className="text-xs text-stone-400">© 2026 MY88 SALON. All rights reserved.</div>
       </aside>
       <main className="relative flex flex-1 items-center justify-center overflow-y-auto bg-paper px-6 py-16 lg:rounded-l-[2rem]">
         {badge && (

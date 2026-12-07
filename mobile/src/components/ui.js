@@ -1,19 +1,28 @@
 import { useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-export const C = {
-  brand: '#7c3aed', brandDark: '#6d28d9', brandLight: '#ede9fe', bg: '#f8fafc', text: '#1e293b', muted: '#64748b',
-  border: '#e2e8f0', red: '#dc2626', redBg: '#fef2f2', amber: '#b45309', amberBg: '#fffbeb', green: '#059669', greenBg: '#ecfdf5', white: '#fff',
-};
+import { C } from '../lib/palette';
 
-export function Button({ title, onPress, variant = 'primary', disabled, loading, style }) {
+export { C };
+
+export function Button({ title, onPress, variant = 'primary', disabled, loading, style, accessibilityLabel }) {
   const v = { primary: [C.brand, C.white], secondary: [C.white, C.text], danger: [C.red, C.white] }[variant];
   return (
-    <Pressable onPress={onPress} disabled={disabled || loading}
+    <Pressable onPress={onPress} disabled={disabled || loading} accessibilityRole="button" accessibilityLabel={accessibilityLabel || title}
+      accessibilityState={{ disabled: Boolean(disabled || loading), busy: Boolean(loading) }}
       style={({ pressed }) => [s.btn, { backgroundColor: v[0], opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, variant === 'secondary' && s.btnOutline, style]}>
       {loading ? <ActivityIndicator color={v[1]} /> : <Text style={[s.btnText, { color: v[1] }]}>{title}</Text>}
     </Pressable>
+  );
+}
+
+/** หน้าที่มีช่องกรอก: แป้นพิมพ์ไม่บังช่อง (iOS) และแตะปุ่มได้ทันทีขณะแป้นพิมพ์เปิด */
+export function KeyboardScroll({ style, contentContainerStyle, children, ...props }) {
+  return (
+    <KeyboardAvoidingView style={[{ flex: 1 }, style]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" {...props}>{children}</ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -22,9 +31,11 @@ export const Card = ({ children, style }) => <View style={[s.card, style]}>{chil
 export function Input({ label, hint, style, ...props }) {
   return (
     <View style={{ marginBottom: 12 }}>
-      {label && <Text style={s.label}>{label}</Text>}
-      <TextInput placeholderTextColor="#94a3b8" style={[s.input, props.multiline && { minHeight: 70, textAlignVertical: 'top' }, style]} {...props} />
-      {hint && <Text style={{ color: '#475569', fontSize: 12, marginTop: 4 }}>{hint}</Text>}
+      {label && <Text style={s.label} importantForAccessibility="no" accessibilityElementsHidden>{label}</Text>}
+      {/* ชื่อช่องผูกกับช่องกรอก: screen reader อ่าน "ชื่อช่อง" + คำแนะนำ เมื่อแตะช่อง */}
+      <TextInput placeholderTextColor={C.placeholder} accessibilityLabel={label} accessibilityHint={hint}
+        style={[s.input, props.multiline && { minHeight: 70, textAlignVertical: 'top' }, style]} {...props} />
+      {hint && <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }} importantForAccessibility="no" accessibilityElementsHidden>{hint}</Text>}
     </View>
   );
 }
@@ -100,11 +111,11 @@ export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   pad: { padding: 16, gap: 12 },
   btn: { borderRadius: 12, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
-  btnOutline: { borderWidth: 1, borderColor: C.border },
+  btnOutline: { borderWidth: 1, borderColor: C.field },
   btnText: { fontSize: 16, fontWeight: '600' },
   card: { backgroundColor: C.white, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 14 },
   label: { fontSize: 13, color: C.muted, marginBottom: 4, fontWeight: '500' },
-  input: { borderWidth: 1, borderColor: C.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, backgroundColor: C.white, color: C.text },
+  input: { borderWidth: 1, borderColor: C.field, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, backgroundColor: C.white, color: C.text },
   allergy: { backgroundColor: C.redBg, borderColor: '#f87171', borderWidth: 2, borderRadius: 12, padding: 12 },
   error: { color: C.red, backgroundColor: C.redBg, padding: 10, borderRadius: 8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

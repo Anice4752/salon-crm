@@ -16,7 +16,7 @@ export default function Receipt() {
       <div className="mx-auto max-w-sm bg-white p-5 font-mono text-sm shadow print:shadow-none">
         <div className="text-center">
           <div className="text-lg font-bold">{r.shop_name}</div>
-          <div>ใบเสร็จรับเงิน {r.receipt_no}</div>
+          <h1>ใบเสร็จรับเงิน {r.receipt_no}</h1>
           <div className="text-xs">{dateTime(r.order_date)}</div>
         </div>
         {r.status === 'VOIDED' && <div className="my-2 border-2 border-red-600 p-1 text-center font-bold text-red-600">ยกเลิกแล้ว: {r.void_reason}</div>}

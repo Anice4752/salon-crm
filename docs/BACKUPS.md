@@ -22,6 +22,8 @@
 | 8 | 7 ธ.ค. 2026 | `backup/before-photo-zoom` | `1f00ab7` | `salon-crm-before-photo-zoom-1f00ab7.zip` | UX ระดับ 1 + บริการที่จอง (ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "กดดูรูปขยาย" |
 | 9 | 7 ธ.ค. 2026 | `backup/before-edit-formula` | `4a8497b` | `salon-crm-before-edit-formula-4a8497b.zip` | เฟส 1–3 (ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "แก้สูตรระหว่างทำ" |
 | 10 | 7 ธ.ค. 2026 | `backup/before-birthdays` | `d9bf008` | `salon-crm-before-birthdays-d9bf008.zip` | เฟส 1–4 (ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "วันเกิดลูกค้า" |
+| 11 | 7 ธ.ค. 2026 | `backup/before-ux-levels-2-3` | `72725c9` | `salon-crm-before-ux-levels-2-3-72725c9.zip` | เฟส 1–5 + ป้ายนับถอยหลังวันเกิด (ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "UX ระดับ 2–3" |
+| 12 | 7 ธ.ค. 2026 | (ข้อมูล Neon) | — | `neon-service_categories-6-before-delete-2026-12-07.json` | แถว `service_categories` #6 "บริการทดสอบคีย์บอร์ด" ที่สคริปต์ตรวจสร้างโดยไม่ตั้งใจ สำรองแล้วลบ (ไม่มีบริการอ้างถึง ไม่มีแถว audit) |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 

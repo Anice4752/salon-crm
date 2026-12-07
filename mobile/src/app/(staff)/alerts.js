@@ -29,10 +29,10 @@ export default function Alerts() {
       )}
       ListEmptyComponent={<Empty>ไม่มีการแจ้งเตือน</Empty>}
       renderItem={({ item: a }) => (
-        <Card style={[{ borderColor: a.level === 'CRITICAL' ? '#f87171' : '#fcd34d' }, a.is_read && { opacity: 0.5 }]}>
+        <Card style={[{ borderColor: a.level === 'CRITICAL' ? '#f87171' : '#fcd34d' }, a.is_read && { backgroundColor: '#f1f5f9' }]}>
           <Text style={{ fontWeight: '700', color: a.level === 'CRITICAL' ? C.red : C.amber }}>{a.level === 'CRITICAL' ? '⛔ สต๊อกหมด' : '⚠️ ใกล้หมด'}: {a.product_name}</Text>
           <Muted>เหลือ {qty(a.stock_at, a.unit)} (เกณฑ์ {qty(a.threshold, a.unit)}) · ตอนนี้ {qty(a.current_stock, a.unit)}</Muted>
-          <Muted>{dateTime(a.created_at)}</Muted>
+          <Muted>{dateTime(a.created_at)}{a.is_read ? ' · อ่านแล้ว' : ''}</Muted>
         </Card>
       )}
     />

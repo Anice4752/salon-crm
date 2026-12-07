@@ -8,7 +8,7 @@ import { useApi, useBusy } from '../../lib/hooks';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format';
 import { orderPresetsForBooking } from '../../lib/presets';
 import { formulaChanges, formulaError } from '../../lib/formula';
-import { AllergyBanner, BirthdayTag, Button, C, Card, ErrorText, H, Input, LoadError, Loading, Muted, PhotoViewer, s } from '../../components/ui';
+import { AllergyBanner, BirthdayTag, Button, C, Card, ErrorText, H, Input, KeyboardScroll, LoadError, Loading, Muted, PhotoViewer, s } from '../../components/ui';
 
 export default function SessionScreen() {
   const { id } = useLocalSearchParams();
@@ -24,7 +24,7 @@ export default function SessionScreen() {
   return (
     <View style={s.screen}>
       <Stack.Screen options={{ title: `โต๊ะ ${ses.table_number}` }} />
-      <ScrollView contentContainerStyle={[s.pad, { paddingBottom: 110 + insets.bottom }]}>
+      <ScrollView contentContainerStyle={[s.pad, { paddingBottom: 110 + insets.bottom }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Card>
           <Text style={{ fontSize: 20, fontWeight: '700' }} onPress={() => router.push(`/customer/${ses.customer_id}`)}>{ses.customer_name}</Text>
           <BirthdayTag today={ses.birthday_today} month={ses.birthday_month} />
@@ -43,7 +43,7 @@ export default function SessionScreen() {
             ) : null}
             {orderPresetsForBooking(presets.data, ses.booked_service_id).map((p) => (
               <Pressable key={p.preset_id} disabled={p.availability === 'BLOCKED'} onPress={() => setPick(p)} accessibilityLabel={p.matchesBooking ? `${p.preset_name} ตรงกับที่จอง` : undefined}>
-                <Card style={[p.matchesBooking && { borderColor: C.brand, borderWidth: 2 }, p.availability === 'LOW' && { borderColor: '#fcd34d', backgroundColor: C.amberBg }, p.availability === 'BLOCKED' && { opacity: 0.5, borderColor: '#fca5a5' }]}>
+                <Card style={[p.matchesBooking && { borderColor: C.brand, borderWidth: 2 }, p.availability === 'LOW' && { borderColor: '#fcd34d', backgroundColor: C.amberBg }, p.availability === 'BLOCKED' && { opacity: 0.6, borderColor: '#fca5a5' }]}>
                   {p.matchesBooking && <Text style={{ alignSelf: 'flex-start', backgroundColor: C.brand, color: C.white, fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden', marginBottom: 4 }}>ตรงกับที่จอง</Text>}
                   <View style={s.row}><Text style={{ fontWeight: '700', flex: 1 }}>{p.preset_name}</Text><Text>{baht(p.service_price)}</Text></View>
                   <Muted>{p.items.map((i) => `${i.product_name} ${qty(i.quantity_used, i.unit)}`).join(' · ')}</Muted>
@@ -63,7 +63,7 @@ export default function SessionScreen() {
               <View style={s.row}><Text style={{ flex: 1 }}>{l.preset_name || l.service_name || l.product_name}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</Text><Text>{baht(l.subtotal)}</Text></View>
               {l.formula?.length > 0 && <Muted>{l.formula.map((f) => `${f.product_name} ${qty(f.quantity_used, f.unit)}`).join(' · ')}</Muted>}
               {open && l.formula?.length > 0 && (
-                <Pressable onPress={() => setFormulaLine(l)} accessibilityRole="button" hitSlop={8} style={{ paddingVertical: 6, alignSelf: 'flex-start' }}>
+                <Pressable onPress={() => setFormulaLine(l)} accessibilityRole="button" accessibilityLabel={`แก้ไขสูตร ${l.preset_name || l.service_name || ''}`} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
                   <Text style={{ color: C.brand, fontWeight: '700' }}>แก้ไขสูตร</Text>
                 </Pressable>
               )}
@@ -133,7 +133,7 @@ function FormulaEditor({ line, sessionId, onClose, onSaved }) {
   return (
     <Modal visible={Boolean(line)} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
+      <KeyboardScroll contentContainerStyle={s.pad}>
         <H>แก้ไขสูตร: {line?.preset_name || line?.service_name}</H>
         <Card style={{ backgroundColor: C.brandLight, borderColor: C.brand }}>
           <Text>ปรับปริมาณที่ใช้จริง ระบบตัดหรือคืนสต๊อกตามส่วนต่าง <Text style={{ fontWeight: '700' }}>ยอดบิลไม่เปลี่ยน</Text> (ถ้าลูกค้าเพิ่มบริการอื่น ให้เลือก Preset เพิ่ม)</Text>
@@ -165,7 +165,7 @@ function FormulaEditor({ line, sessionId, onClose, onSaved }) {
         <Input label="+ เพิ่มสินค้าอื่น" placeholder="พิมพ์ชื่อสินค้า" value={search} onChangeText={setSearch} />
         {candidates.map((p) => (
           <Pressable key={p.product_id} accessibilityRole="button" onPress={() => { setRows((rs) => [...rs, { product_id: p.product_id, product_name: p.product_name, unit: p.unit, quantity: '1' }]); setSearch(''); }}
-            style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: C.border }}>
+            style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 12, borderBottomWidth: 1, borderColor: C.border }}>
             <Text>+ {p.product_name} <Text style={{ color: C.muted }}>(เหลือ {qty(p.current_stock, p.unit)})</Text></Text>
           </Pressable>
         ))}
@@ -174,7 +174,7 @@ function FormulaEditor({ line, sessionId, onClose, onSaved }) {
         <Button title={changes.length === 0 ? 'ยังไม่มีการเปลี่ยนแปลง' : invalid === 'เพิ่มสินค้าอย่างน้อย 1 รายการ' ? invalid : 'บันทึกสูตร'}
           disabled={Boolean(invalid) || changes.length === 0} loading={busy} onPress={() => run(save)} style={{ marginTop: 12 }} />
         <Button title="ยกเลิก" variant="secondary" onPress={onClose} style={{ marginTop: 8 }} />
-      </ScrollView>
+      </KeyboardScroll>
       </SafeAreaView>
     </Modal>
   );
@@ -197,7 +197,7 @@ function ConfirmPreset({ preset, sessionId, onClose, onDone }) {
   return (
     <Modal visible={Boolean(preset)} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.pad}>
+      <ScrollView contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
         <H>{preset?.preset_name}</H>
         {!check && !err && <Loading />}
         {check?.items.map((i) => (
@@ -298,13 +298,13 @@ function Checkout({ visible, ses, onClose }) {
   };
 
   const Chip = ({ active, label, onPress }) => (
-    <Pressable onPress={onPress} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: active ? C.brand : C.border, backgroundColor: active ? C.brandLight : C.white }}><Text>{label}</Text></Pressable>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: active ? C.brand : C.border, backgroundColor: active ? C.brandLight : C.white }}><Text>{label}</Text></Pressable>
   );
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.pad}>
+      <ScrollView contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
         <H>เช็คบิล · โต๊ะ {ses.table_number}</H>
         <Muted>Voucher / Package</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

@@ -30,12 +30,12 @@ export default function Alerts() {
       <div className="space-y-2">
         {data?.length === 0 && <Empty>ไม่มีการแจ้งเตือน</Empty>}
         {data?.map((a) => (
-          <div key={a.alert_id} className={`card flex items-center justify-between ${a.is_read ? 'opacity-60' : ''} ${a.level === 'CRITICAL' ? 'border-red-300' : 'border-amber-300'}`}>
+          <div key={a.alert_id} className={`card flex items-center justify-between ${a.is_read ? 'bg-stone-50' : ''} ${a.level === 'CRITICAL' ? 'border-red-300' : 'border-amber-300'}`}>
             <div>
-              <div className="font-semibold">{a.level === 'CRITICAL' ? '⛔ สต๊อกหมด' : '⚠️ สต๊อกใกล้หมด'}: {a.product_name}</div>
+              <div className="font-semibold">{a.level === 'CRITICAL' ? '⛔ สต๊อกหมด' : '⚠️ สต๊อกใกล้หมด'}: {a.product_name} {a.is_read && <span className="badge ml-1 bg-stone-200 font-normal text-stone-700">อ่านแล้ว</span>}</div>
               <div className="text-sm text-stone-500">ตอนแจ้ง {qty(a.stock_at, a.unit)} (เกณฑ์ {qty(a.threshold, a.unit)}) · ตอนนี้ {qty(a.current_stock, a.unit)} {a.line_sent && '· ส่ง LINE แล้ว'}</div>
             </div>
-            <div className="text-xs text-stone-400">{dateTime(a.created_at)}</div>
+            <div className="text-xs text-stone-600">{dateTime(a.created_at)}</div>
           </div>
         ))}
       </div>

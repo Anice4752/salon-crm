@@ -26,12 +26,12 @@ export default function Services() {
       <PageHeader title="บริการ & ราคา" actions={<><button className="btn-secondary" onClick={addCat}>+ หมวด</button><button className="btn-primary" onClick={() => setF({ service_name: '', category_id: '', price: '', duration_minutes: 60 })}>+ เพิ่มบริการ</button></>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
-        <table className="table"><thead><tr><th>บริการ</th><th>หมวด</th><th className="text-right">ราคา</th><th className="text-right">เวลา (นาที)</th><th /></tr></thead>
-          <tbody>{data?.map((s) => <tr key={s.service_id}><td className="font-medium">{s.service_name}</td><td>{s.category_name || '-'}</td><td className="text-right">{baht(s.price)}</td><td className="text-right">{s.duration_minutes}</td><td><button className="text-sm text-brand-600" onClick={() => setF({ ...s, category_id: s.category_id ? String(s.category_id) : '' })}>แก้ไข</button></td></tr>)}</tbody></table>
+        <table className="table"><thead><tr><th scope="col">บริการ</th><th scope="col">หมวด</th><th scope="col" className="text-right">ราคา</th><th scope="col" className="text-right">เวลา (นาที)</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
+          <tbody>{data?.map((s) => <tr key={s.service_id}><td className="font-medium">{s.service_name}</td><td>{s.category_name || '-'}</td><td className="text-right">{baht(s.price)}</td><td className="text-right">{s.duration_minutes}</td><td><button className="btn-link" onClick={() => setF({ ...s, category_id: s.category_id ? String(s.category_id) : '' })}>แก้ไข</button></td></tr>)}</tbody></table>
       </div>
       <Modal open={Boolean(f)} title="บริการ" onClose={() => setF(null)}>
         {f && (
-          <div className="space-y-3">
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <Field label="ชื่อบริการ"><input className="input" value={f.service_name} onChange={(e) => setF({ ...f, service_name: e.target.value })} /></Field>
             <Field label="หมวด"><select className="input" value={f.category_id} onChange={(e) => setF({ ...f, category_id: e.target.value })}><option value="">-</option>{cats.data?.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}</select></Field>
             <div className="grid grid-cols-2 gap-3">
@@ -39,8 +39,8 @@ export default function Services() {
               <Field label="เวลามาตรฐาน (นาที)"><input className="input" type="number" value={f.duration_minutes} onChange={(e) => setF({ ...f, duration_minutes: e.target.value })} /></Field>
             </div>
             <ErrorText error={err} />
-            <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
-          </div>
+            <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+          </form>
         )}
       </Modal>
     </>

@@ -11,10 +11,10 @@ export default function ShopQr() {
     <>
       <PageHeader title="QR Code ลงทะเบียนลูกค้า" subtitle="พิมพ์ติดหน้าร้าน ลูกค้าสแกนเพื่อลงทะเบียน หรือเข้าดูประวัติและ Voucher คงเหลือ" actions={<button className="btn-primary print:hidden" onClick={() => window.print()}>พิมพ์</button>} />
       <div className="card mx-auto max-w-sm text-center">
-        {img && <img alt="QR ลงทะเบียน" src={img} className="mx-auto w-72" />}
+        {img && <img alt="QR Code สำหรับลูกค้าสแกนลงทะเบียนสมาชิก" src={img} width={288} height={288} loading="lazy" className="mx-auto w-72" />}
         <div className="mt-2 text-lg font-semibold">สแกนเพื่อลงทะเบียนสมาชิก</div>
         <div className="text-sm text-stone-500">ดูประวัติทำผม และ Voucher/Package คงเหลือได้เอง</div>
-        <div className="mt-2 break-all text-xs text-stone-400">{url}</div>
+        <div className="mt-2 break-all text-xs text-stone-600">{url}</div>
       </div>
     </>
   );

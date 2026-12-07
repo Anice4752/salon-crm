@@ -5,7 +5,7 @@ import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { minutes } from '../../lib/format.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
-import { AllergyTag, BirthdayTag, ErrorText, Field, Modal, PageHeader, Spinner, useToast } from '../../components/ui.jsx';
+import { AllergyTag, BirthdayTag, ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const STYLE = {
   FREE: 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100',
@@ -71,7 +71,9 @@ function OpenSessionModal({ table, onClose, onChanged }) {
       close(); nav(`/sessions/${s.session_id}`);
     } catch (e) { setErr(e); }
   };
+  const { confirm } = useDialog();
   const reserve = async (is_reserved) => {
+    if (!is_reserved && !(await confirm({ title: `ยกเลิกการจองโต๊ะ ${table.table_number}?`, message: table.reserved_note ? `การจอง: ${table.reserved_note}` : 'โต๊ะจะกลับเป็นว่าง', okText: 'ยกเลิกการจอง', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
     try { await api(`/tables/${table.table_number}/reserve`, { method: 'PUT', body: { is_reserved, reserved_note: note } }); onChanged(); close(); } catch (e) { setErr(e); }
   };
 
@@ -90,10 +92,10 @@ function OpenSessionModal({ table, onClose, onChanged }) {
           {table?.status === 'RESERVED' ? (
             <button className="btn-secondary w-full" onClick={() => reserve(false)}>ยกเลิกการจองโต๊ะ</button>
           ) : (
-            <div className="flex gap-2">
-              <input className="input" placeholder="หมายเหตุการจอง เช่น คุณเอ 14:00" value={note} onChange={(e) => setNote(e.target.value)} />
-              <button className="btn-secondary shrink-0" onClick={() => reserve(true)}>จองโต๊ะ</button>
-            </div>
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); reserve(true); }}>
+              <input className="input" aria-label="หมายเหตุการจอง" placeholder="หมายเหตุการจอง เช่น คุณเอ 14:00" value={note} onChange={(e) => setNote(e.target.value)} />
+              <button type="submit" className="btn-secondary shrink-0">จองโต๊ะ</button>
+            </form>
           )}
         </div>
       </div>

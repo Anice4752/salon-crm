@@ -26,7 +26,7 @@ export default function PurchaseOrders() {
           <div key={po.po_id} className="card">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div><b>{po.po_number}</b> · {po.supplier_name || 'ไม่ระบุซัพพลายเออร์'} <span className={`badge ${STATUS[po.status][1]}`}>{STATUS[po.status][0]}</span>
-                <div className="text-xs text-stone-400">{dateTime(po.ordered_date)} · โดย {po.created_by_name}</div></div>
+                <div className="text-xs text-stone-600">{dateTime(po.ordered_date)} · โดย {po.created_by_name}</div></div>
               <div className="flex items-center gap-2"><b>{baht(po.total_cost)}</b>
                 {po.status === 'ORDERED' && <><button className="btn-primary" onClick={() => act(po, 'receive')}>รับของ</button><button className="btn-secondary" onClick={() => act(po, 'cancel')}>ยกเลิก</button></>}</div>
             </div>
@@ -61,28 +61,28 @@ function CreatePo({ open, onClose, onSaved }) {
   };
   return (
     <Modal open={open} title="สร้างใบสั่งซื้อ" onClose={onClose} wide>
-      <div className="space-y-3">
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="ซัพพลายเออร์"><select className="input" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}><option value="">-</option>{suppliers.data?.map((s) => <option key={s.supplier_id} value={s.supplier_id}>{s.supplier_name}</option>)}</select></Field>
           <Field label="หรือเพิ่มซัพพลายเออร์ใหม่"><input className="input" value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} /></Field>
         </div>
-        {low.length > 0 && <button className="btn-secondary" onClick={addLow}>⚡ เติมสินค้าที่ต่ำกว่า Threshold ({low.length})</button>}
+        {low.length > 0 && <button type="button" className="btn-secondary" onClick={addLow}>⚡ เติมสินค้าที่ต่ำกว่า Threshold ({low.length})</button>}
         {items.map((it, i) => {
           const p = products.data?.find((x) => x.product_id === Number(it.product_id));
           return (
-            <div key={i} className="grid grid-cols-12 items-end gap-2">
-              <div className="col-span-5"><select className="input" value={it.product_id} onChange={(e) => upd(i, 'product_id', e.target.value)}><option value="">สินค้า</option>{products.data?.map((x) => <option key={x.product_id} value={x.product_id}>{x.product_name}</option>)}</select></div>
-              <div className="col-span-2"><select className="input" value={it.unit_type} onChange={(e) => upd(i, 'unit_type', e.target.value)}><option value="PACK">{p?.pack_unit || 'แพ็ก'}</option><option value="BASE">{p?.unit || 'หน่วย'}</option></select></div>
-              <div className="col-span-2"><input className="input" type="number" min={1} value={it.quantity_ordered} onChange={(e) => upd(i, 'quantity_ordered', e.target.value)} /></div>
-              <div className="col-span-2"><input className="input" type="number" placeholder="ราคา/หน่วย" value={it.unit_cost} onChange={(e) => upd(i, 'unit_cost', e.target.value)} /></div>
-              <button className="col-span-1 text-red-600" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
+            <div key={i} className="flex flex-wrap items-end gap-2 border-b border-stone-100 pb-2 sm:flex-nowrap sm:border-0 sm:pb-0">
+              <div className="min-w-0 basis-full sm:basis-auto sm:flex-1"><select aria-label={`สินค้ารายการที่ ${i + 1}`} className="input" value={it.product_id} onChange={(e) => upd(i, 'product_id', e.target.value)}><option value="">สินค้า</option>{products.data?.map((x) => <option key={x.product_id} value={x.product_id}>{x.product_name}</option>)}</select></div>
+              <div className="w-28 shrink-0"><select aria-label={`หน่วยรายการที่ ${i + 1}`} className="input" value={it.unit_type} onChange={(e) => upd(i, 'unit_type', e.target.value)}><option value="PACK">{p?.pack_unit || 'แพ็ก'}</option><option value="BASE">{p?.unit || 'หน่วย'}</option></select></div>
+              <div className="w-20 shrink-0"><input aria-label={`จำนวนรายการที่ ${i + 1}`} className="input" type="number" min={1} value={it.quantity_ordered} onChange={(e) => upd(i, 'quantity_ordered', e.target.value)} /></div>
+              <div className="w-28 shrink-0"><input aria-label={`ราคาต่อหน่วยรายการที่ ${i + 1}`} className="input" type="number" placeholder="ราคา/หน่วย" value={it.unit_cost} onChange={(e) => upd(i, 'unit_cost', e.target.value)} /></div>
+              <button type="button" aria-label={`ลบรายการที่ ${i + 1}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-red-700 hover:bg-red-50" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
             </div>
           );
         })}
-        <button className="text-sm text-brand-600 underline" onClick={() => setItems([...items, { product_id: '', unit_type: 'PACK', quantity_ordered: 1, unit_cost: 0 }])}>+ เพิ่มรายการ</button>
+        <button type="button" className="btn-link underline" onClick={() => setItems([...items, { product_id: '', unit_type: 'PACK', quantity_ordered: 1, unit_cost: 0 }])}>+ เพิ่มรายการ</button>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={busy || items.length === 0} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'บันทึก PO'}</button>
-      </div>
+        <button type="submit" className="btn-primary w-full" disabled={busy || items.length === 0}>{busy ? 'กำลังบันทึก…' : 'บันทึก PO'}</button>
+      </form>
     </Modal>
   );
 }

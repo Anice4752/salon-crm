@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useApi, useBusy } from '../../lib/hooks';
-import { Button, Card, ErrorText, Input, LoadError, Loading, Muted, s } from '../../components/ui';
+import { Button, Card, ErrorText, Input, KeyboardScroll, LoadError, Loading, Muted, s } from '../../components/ui';
 
 export default function Profile() {
   const { logout } = useAuth();
@@ -16,7 +16,7 @@ export default function Profile() {
   if (!f) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   const save = async () => { setErr(null); try { await api('/me', { method: 'PUT', body: { ...f, dob: f.dob || null } }); Alert.alert('บันทึกแล้ว'); } catch (e) { setErr(e); } };
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
+    <KeyboardScroll style={s.screen} contentContainerStyle={s.pad}>
       <Card>
         <Muted style={{ marginBottom: 8 }}>{me.phone}</Muted>
         <Input label="ชื่อ" value={f.customer_name} onChangeText={(v) => setF({ ...f, customer_name: v })} />
@@ -27,6 +27,6 @@ export default function Profile() {
         <Button title="บันทึก" loading={busy} onPress={() => run(save)} />
       </Card>
       <Button title="ออกจากระบบ" variant="secondary" onPress={async () => { await logout(); router.replace('/login'); }} />
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

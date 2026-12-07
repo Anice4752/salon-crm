@@ -3,7 +3,8 @@ import { groupByDay, monthGrid, shiftMonth, visibleChips } from '../lib/calendar
 import { time, today } from '../lib/format.js';
 
 const DOW = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
-const CHIP = { PENDING: 'bg-amber-100 text-amber-800', CONFIRMED: 'bg-sky-100 text-sky-800', IN_SERVICE: 'bg-brand-100 text-brand-700', DONE: 'bg-emerald-100 text-emerald-700', CANCELLED: 'bg-stone-100 text-stone-400 line-through' };
+const DOW_FULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const CHIP = { PENDING: 'bg-amber-100 text-amber-800', CONFIRMED: 'bg-sky-100 text-sky-800', IN_SERVICE: 'bg-brand-100 text-brand-700', DONE: 'bg-emerald-100 text-emerald-700', CANCELLED: 'bg-stone-100 text-stone-600 line-through' };
 
 export default function MonthCalendar({ year, month, appointments, selected, onSelect, onMonthChange }) {
   const grid = useMemo(() => monthGrid(year, month), [year, month]);
@@ -33,8 +34,9 @@ export default function MonthCalendar({ year, month, appointments, selected, onS
                 const { shown, more } = visibleChips(dayAppts, 3);
                 return (
                   <button key={d} type="button" onClick={() => onSelect(d)} aria-pressed={d === selected}
-                    aria-label={`${Number(d.slice(8))} ${title}${active ? ` มี ${active} นัด` : ' ไม่มีนัด'}`}
-                    className={`flex min-h-14 flex-col items-center border-b border-r border-line p-1 text-left hover:bg-stone-50 sm:min-h-24 sm:items-stretch ${inMonth ? '' : 'bg-stone-50/60 text-stone-300'} ${d === selected ? 'ring-2 ring-inset ring-brand-500' : ''}`}>
+                    aria-current={d === now ? 'date' : undefined}
+                    aria-label={`วัน${DOW_FULL[new Date(`${d}T00:00:00Z`).getUTCDay()]}ที่ ${Number(d.slice(8))} ${new Date(`${d}T00:00:00Z`).toLocaleDateString('th-TH', { month: 'long', year: 'numeric', timeZone: 'UTC' })}${d === now ? ' (วันนี้)' : ''}${active ? ` มี ${active} นัด` : ' ไม่มีนัด'}`}
+                    className={`flex min-h-14 flex-col items-center border-b border-r border-line p-1 text-left hover:bg-stone-50 sm:min-h-24 sm:items-stretch ${inMonth ? '' : 'bg-stone-50/60 text-stone-500'} ${d === selected ? 'ring-2 ring-inset ring-brand-500' : ''}`}>
                     <span className={`inline-block h-6 w-6 rounded-full text-center text-sm leading-6 ${d === now ? 'bg-brand-600 text-white' : ''}`}>{Number(d.slice(8))}</span>
                     {active > 0 && <span className={`mt-1 rounded-full bg-brand-100 px-1.5 text-[11px] font-semibold text-brand-700 sm:hidden ${inMonth ? '' : 'opacity-50'}`}>{active}</span>}
                     <span className="mt-1 hidden space-y-0.5 sm:block">
@@ -50,7 +52,7 @@ export default function MonthCalendar({ year, month, appointments, selected, onS
           ))}
         </div>
       </div>
-      <p className="mt-2 text-xs text-stone-400 sm:hidden">ตัวเลขใต้วันที่ = จำนวนนัด แตะวันเพื่อดูรายละเอียดด้านล่าง</p>
+      <p className="mt-2 text-xs text-stone-600 sm:hidden">ตัวเลขใต้วันที่ = จำนวนนัด แตะวันเพื่อดูรายละเอียดด้านล่าง</p>
     </div>
   );
 }

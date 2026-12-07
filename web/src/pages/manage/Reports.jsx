@@ -16,23 +16,23 @@ export default function Reports() {
 
   return (
     <>
-      <PageHeader title="รายงาน" actions={<><input type="date" className="input w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" className="input w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></>} />
+      <PageHeader title="รายงาน" actions={<><input type="date" aria-label="ตั้งแต่วันที่" className="input w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" aria-label="ถึงวันที่" className="input w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></>} />
       <div className="mb-4 flex gap-2">
-        {[['usage', 'การเบิกสินค้า (FR-07)'], ['sales', 'ยอดขาย']].map(([k, l]) => <button key={k} className={tab === k ? 'btn-primary' : 'btn-secondary'} onClick={() => setTab(k)}>{l}</button>)}
+        {[['usage', 'การเบิกสินค้า (FR-07)'], ['sales', 'ยอดขาย']].map(([k, l]) => <button key={k} aria-pressed={tab === k} className={tab === k ? 'btn-primary' : 'btn-secondary'} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {!cur.data && <Spinner error={cur.error} onRetry={cur.reload} />}
 
       {tab === 'usage' && (
         <>
-          <div className="mb-3 flex gap-2 text-sm">
-            แยกตาม {[['staff', 'พนักงาน'], ['preset', 'Preset'], ['product', 'สินค้า'], ['day', 'วัน']].map(([k, l]) => (
-              <button key={k} className={`badge ${groupBy === k ? 'bg-brand-600 text-white' : 'bg-stone-200'}`} onClick={() => setGroupBy(k)}>{l}</button>
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" role="group" aria-labelledby="group-by-label">
+            <span id="group-by-label">แยกตาม</span> {[['staff', 'พนักงาน'], ['preset', 'Preset'], ['product', 'สินค้า'], ['day', 'วัน']].map(([k, l]) => (
+              <button key={k} aria-pressed={groupBy === k} className={`min-h-8 rounded-full px-3 text-sm font-medium ${groupBy === k ? 'bg-brand-600 text-white' : 'bg-stone-200 text-ink hover:bg-stone-300'}`} onClick={() => setGroupBy(k)}>{l}</button>
             ))}
           </div>
           <div className="card overflow-x-auto p-0">
             {usage.data?.length === 0 ? <Empty>ไม่มีข้อมูล</Empty> : (
               <table className="table">
-                <thead><tr>{groupBy !== 'product' && <th>{{ staff: 'พนักงาน', preset: 'Preset', day: 'วันที่' }[groupBy]}</th>}<th>สินค้า</th><th className="text-right">ปริมาณที่ใช้</th><th className="text-right">จำนวนครั้ง</th></tr></thead>
+                <thead><tr>{groupBy !== 'product' && <th scope="col">{{ staff: 'พนักงาน', preset: 'Preset', day: 'วันที่' }[groupBy]}</th>}<th scope="col">สินค้า</th><th scope="col" className="text-right">ปริมาณที่ใช้</th><th scope="col" className="text-right">จำนวนครั้ง</th></tr></thead>
                 <tbody>{usage.data?.map((r, i) => (
                   <tr key={i}>{groupBy !== 'product' && <td className="font-medium">{groupBy === 'day' ? date(r.label) : r.label}</td>}<td>{r.product_name}</td><td className="text-right">{qty(r.total_used, r.unit)}</td><td className="text-right">{r.times}</td></tr>
                 ))}</tbody>
@@ -45,7 +45,7 @@ export default function Reports() {
       {tab === 'sales' && sales.data && (
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="card overflow-x-auto p-0 lg:col-span-2">
-            <table className="table"><thead><tr><th>วันที่</th><th className="text-right">บิล</th><th className="text-right">ยอดสุทธิ</th></tr></thead>
+            <table className="table"><thead><tr><th scope="col">วันที่</th><th scope="col" className="text-right">บิล</th><th scope="col" className="text-right">ยอดสุทธิ</th></tr></thead>
               <tbody>{sales.data.by_day.map((d) => <tr key={d.day}><td>{date(d.day)}</td><td className="text-right">{d.bills}</td><td className="text-right">{baht(d.net)}</td></tr>)}</tbody></table>
           </section>
           <section className="card"><h3 className="mb-2 font-semibold">แยกตามช่องทางชำระ</h3>

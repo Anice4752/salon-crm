@@ -63,7 +63,7 @@ export default function SessionPage() {
         <div className="space-y-4 lg:col-span-3">
           {open && (
             <section className="card">
-              <h2 className="mb-3 font-semibold">เลือก Preset บริการ <span className="text-sm font-normal text-stone-400">(ระบบตัดสต๊อกอัตโนมัติเมื่อยืนยัน)</span></h2>
+              <h2 className="mb-3 font-semibold">เลือก Preset บริการ <span className="text-sm font-normal text-stone-600">(ระบบตัดสต๊อกอัตโนมัติเมื่อยืนยัน)</span></h2>
               {s.booked_service_name && (
                 <div className="mb-3 rounded-xl border border-brand-300 bg-brand-50 p-3 text-sm" role="status">
                   <span aria-hidden="true">📅 </span><b>ลูกค้าจอง: {s.booked_service_name}</b>
@@ -77,7 +77,7 @@ export default function SessionPage() {
                     {p.matchesBooking && <span className="badge mb-1 bg-brand-600 text-white">ตรงกับที่จอง</span>}
                     <div className="font-semibold">{p.preset_name}</div>
                     <div className="text-sm text-stone-500">{p.service_name} · {baht(p.service_price)}</div>
-                    <div className="mt-1 text-xs text-stone-400">{p.items.map((i) => `${i.product_name} ${qty(i.quantity_used, i.unit)}`).join(' · ')}</div>
+                    <div className="mt-1 text-xs text-stone-600">{p.items.map((i) => `${i.product_name} ${qty(i.quantity_used, i.unit)}`).join(' · ')}</div>
                     {p.availability === 'LOW' && <div className="mt-1 text-xs font-medium text-amber-700">⚠️ มีสินค้าใกล้หมด</div>}
                     {p.availability === 'BLOCKED' && <div className="mt-1 text-xs font-medium text-red-700">⛔ สต๊อกไม่พอ</div>}
                   </button>
@@ -89,14 +89,14 @@ export default function SessionPage() {
 
           <section className="card">
             <h2 className="mb-3 font-semibold">ประวัติบริการใน Session นี้ (บันทึกโน้ต + รูป Before/After)</h2>
-            {s.history.length === 0 && <div className="text-sm text-stone-400">ยังไม่มีรายการ</div>}
+            {s.history.length === 0 && <div className="text-sm text-stone-600">ยังไม่มีรายการ</div>}
             <div className="space-y-3">{s.history.map((h) => <HistoryEditor key={h.history_id} h={h} onSaved={reload} />)}</div>
           </section>
         </div>
 
         <section className="card h-fit lg:col-span-2">
           <h2 className="mb-3 font-semibold">รายการในบิล</h2>
-          {s.lines.length === 0 && <div className="text-sm text-stone-400">ยังไม่มีรายการ</div>}
+          {s.lines.length === 0 && <div className="text-sm text-stone-600">ยังไม่มีรายการ</div>}
           <ul className="divide-y divide-stone-100">
             {s.lines.map((l) => (
               <li key={l.order_detail_id} className="flex items-center justify-between py-2 text-sm">
@@ -108,7 +108,7 @@ export default function SessionPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span>{baht(l.subtotal)}</span>
-                  {open && can('manager') && <button className="text-xs text-red-600" onClick={() => removeLine(l)}>ยกเลิก</button>}
+                  {open && can('manager') && <button className="btn-link-danger" onClick={() => removeLine(l)}>ยกเลิก</button>}
                 </div>
               </li>
             ))}
@@ -153,7 +153,7 @@ function ConfirmPreset({ preset, sessionId, onClose, onDone }) {
       {!check && !err && <Spinner />}
       {check && (
         <table className="table mb-4">
-          <thead><tr><th>สินค้า</th><th className="text-right">ใช้</th><th className="text-right">คงเหลือหลังตัด</th></tr></thead>
+          <thead><tr><th scope="col">สินค้า</th><th scope="col" className="text-right">ใช้</th><th scope="col" className="text-right">คงเหลือหลังตัด</th></tr></thead>
           <tbody>
             {check.items.map((i) => (
               <tr key={i.product_id} className={i.status === 'ERROR' ? 'bg-red-50' : i.status === 'WARNING' ? 'bg-amber-50' : ''}>
@@ -321,12 +321,12 @@ function HistoryEditor({ h, onSaved }) {
       <div className="mt-2 grid grid-cols-2 gap-3">
         {[['Before', 'รูปก่อนทำ', h.before_photo_url, setBefore, before], ['After', 'รูปหลังทำ', h.after_photo_url, setAfter, after]].map(([label, th, url, set, file]) => (
           <div key={label}>
-          <label className="block cursor-pointer rounded-lg border border-dashed border-stone-300 p-2 text-center text-xs text-stone-500">
-            {file ? <img alt="" className="mx-auto h-28 object-cover" src={URL.createObjectURL(file)} /> : url ? <img alt={th} className="mx-auto h-28 object-cover" src={assetUrl(url)} /> : <div className="py-8">📷 รูป {label}</div>}
-            <div>{label}</div>
-            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => set(e.target.files[0])} />
+          <label className="block cursor-pointer rounded-lg border border-dashed border-field p-2 text-center text-xs text-stone-600 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600">
+            {file ? <img alt={`${th} (ยังไม่บันทึก)`} loading="lazy" width={112} height={112} className="mx-auto h-28 object-cover" src={URL.createObjectURL(file)} /> : url ? <img alt={th} loading="lazy" width={112} height={112} className="mx-auto h-28 object-cover" src={assetUrl(url)} /> : <div className="py-8">📷 รูป {label}</div>}
+            <div>{file || url ? `เปลี่ยน${th}` : `เพิ่ม${th}`}</div>
+            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => set(e.target.files[0])} />
           </label>
-          {(file || url) && <button type="button" className="mt-1 text-xs text-brand-600 underline" aria-label={`ดู${th}ขนาดใหญ่`} onClick={() => openZoom(file, url, th)}>🔍 ดูรูปใหญ่</button>}
+          {(file || url) && <button type="button" className="btn-link mt-1 text-xs underline" aria-label={`ดู${th}ขนาดใหญ่`} onClick={() => openZoom(file, url, th)}>🔍 ดูรูปใหญ่</button>}
           </div>
         ))}
       </div>
@@ -426,7 +426,7 @@ function Checkout({ open, session, onClose }) {
           <button className="btn-primary btn-lg w-full" disabled={!quote || busy} onClick={pay}>
             {busy ? 'กำลังบันทึก…' : !quote ? (err ? 'คำนวณยอดไม่สำเร็จ' : 'กำลังคำนวณยอด…') : quote.net === 0 ? 'ยืนยัน (ชำระด้วย Voucher)' : `ยืนยันรับเงิน ${baht(quote.net)}`}
           </button>
-          <p className="text-xs text-stone-400">เมื่อยืนยัน ระบบจะออกใบเสร็จ ปิด Session และเปลี่ยนโต๊ะเป็นว่าง ชื่อผู้ยืนยันรับเงินจะถูกบันทึกไว้</p>
+          <p className="text-xs text-stone-600">เมื่อยืนยัน ระบบจะออกใบเสร็จ ปิด Session และเปลี่ยนโต๊ะเป็นว่าง ชื่อผู้ยืนยันรับเงินจะถูกบันทึกไว้</p>
         </div>
       </div>
     </Modal>

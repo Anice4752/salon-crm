@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useApi, useBusy } from '../lib/hooks';
-import { AllergyBanner, AllergyTag, Button, C, Card, ErrorText, H, Input, Muted, s } from '../components/ui';
+import { AllergyBanner, AllergyTag, Button, C, Card, ErrorText, H, Input, KeyboardScroll, Muted, s } from '../components/ui';
 
 /** P3: เปิด Session — เลือกลูกค้า (เห็นประวัติแพ้ทันที) และช่าง */
 export default function OpenSession() {
@@ -41,12 +41,12 @@ export default function OpenSession() {
   const unreserve = async () => { await api(`/tables/${table}/reserve`, { method: 'PUT', body: { is_reserved: false } }); router.back(); };
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
+    <KeyboardScroll style={s.screen} contentContainerStyle={s.pad}>
       <H>โต๊ะ {table}</H>
       {cust ? (
         <Card>
           <View style={s.row}><View><Text style={{ fontWeight: '700', fontSize: 16 }}>{cust.customer_name}</Text><Muted>{cust.phone}</Muted></View>
-            <Pressable onPress={() => setCust(null)}><Text style={{ color: C.brand }}>เปลี่ยน</Text></Pressable></View>
+            <Pressable onPress={() => setCust(null)} accessibilityRole="button" accessibilityLabel="เปลี่ยนลูกค้า" hitSlop={12} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }}><Text style={{ color: C.brand, fontWeight: '600' }}>เปลี่ยน</Text></Pressable></View>
           <View style={{ marginTop: 8 }}><AllergyBanner allergies={cust.allergies} /></View>
         </Card>
       ) : newC ? (
@@ -65,15 +65,15 @@ export default function OpenSession() {
               <Text style={{ fontWeight: '600' }}>{c.customer_name}</Text>{c.has_allergy && <AllergyTag />}<Muted>{c.phone}</Muted>
             </Pressable>
           ))}
-          <Pressable onPress={() => setNewC({ customer_name: '', phone: /^\d+$/.test(q) ? q : '', allergies: '' })}><Text style={{ color: C.brand, marginTop: 8 }}>+ ลูกค้าใหม่</Text></Pressable>
+          <Pressable onPress={() => setNewC({ customer_name: '', phone: /^\d+$/.test(q) ? q : '', allergies: '' })} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginTop: 4 }}><Text style={{ color: C.brand, fontWeight: '600' }}>+ ลูกค้าใหม่</Text></Pressable>
         </Card>
       )}
       <Card>
         <H>ช่างผู้รับผิดชอบ</H>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {staff.data?.map((st) => (
-            <Pressable key={st.staff_id} onPress={() => setStaffId(st.staff_id)}
-              style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: staffId === st.staff_id ? C.brand : C.border, backgroundColor: staffId === st.staff_id ? C.brandLight : C.white }}>
+            <Pressable key={st.staff_id} onPress={() => setStaffId(st.staff_id)} accessibilityRole="radio" accessibilityState={{ checked: staffId === st.staff_id }}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: staffId === st.staff_id ? C.brand : C.border, backgroundColor: staffId === st.staff_id ? C.brandLight : C.white }}>
               <Text>{st.staff_name}</Text>
             </Pressable>
           ))}
@@ -82,6 +82,6 @@ export default function OpenSession() {
       <ErrorText error={err} />
       <Button title="เปิด Session บริการ" disabled={!cust} loading={busy} onPress={open} />
       {reserved === '1' && <Button title="ยกเลิกการจองโต๊ะ" variant="secondary" loading={unreserving} onPress={() => runUnreserve(unreserve)} />}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

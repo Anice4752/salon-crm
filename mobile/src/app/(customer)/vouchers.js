@@ -13,9 +13,9 @@ export default function Vouchers() {
       {me.vouchers.length === 0 && <Empty>ยังไม่มี Voucher/Package</Empty>}
       {me.vouchers.map((v) => (
         <ScrollView key={v.customer_voucher_id} scrollEnabled={false} style={{ borderRadius: 18, padding: 18, backgroundColor: v.usable ? C.brand : '#e2e8f0' }}>
-          <Text style={{ color: v.usable ? '#ddd6fe' : C.muted }}>{v.voucher_name} · ตัวเลือก {v.option_selected}</Text>
+          <Text style={{ color: v.usable ? C.onBrandMuted : C.muted }}>{v.voucher_name} · ตัวเลือก {v.option_selected}</Text>
           <Text style={{ color: v.usable ? C.white : C.muted, fontSize: 30, fontWeight: '800' }}>{v.option_selected === 'C' ? `${v.remaining_treatments} ครั้ง` : baht(v.remaining_credit)}</Text>
-          <Text style={{ color: v.usable ? '#ddd6fe' : C.muted }}>ใช้ได้ถึง {date(v.expired_at)}</Text>
+          <Text style={{ color: v.usable ? C.onBrandMuted : C.muted }}>ใช้ได้ถึง {date(v.expired_at)}</Text>
         </ScrollView>
       ))}
     </ScrollView>

@@ -20,11 +20,11 @@ export default function Register() {
   return (
     <AuthShell wide badge="สำหรับลูกค้าใหม่" title="ลงทะเบียนสมาชิก" subtitle="สมัครครั้งเดียว ดูประวัติและ Voucher ได้ตลอด">
       <form onSubmit={(e) => { e.preventDefault(); run(() => submit(e)); }} className="space-y-3">
-        <Field label="ชื่อ-นามสกุล *"><input className="input" value={f.customer_name} onChange={set('customer_name')} required /></Field>
-        <Field label="เบอร์โทร *"><input className="input" inputMode="tel" value={f.phone} onChange={set('phone')} required /></Field>
-        <Field label="ตั้งรหัสผ่าน * (อย่างน้อย 6 ตัว)"><input className="input" type="password" value={f.password} onChange={set('password')} required /></Field>
-        <Field label="วันเกิด"><input className="input" type="date" value={f.dob} onChange={set('dob')} /></Field>
-        <Field label="ที่อยู่"><textarea className="input" rows={2} value={f.address} onChange={set('address')} /></Field>
+        <Field label="ชื่อ-นามสกุล *"><input className="input" autoComplete="name" value={f.customer_name} onChange={set('customer_name')} required /></Field>
+        <Field label="เบอร์โทร *"><input className="input" type="tel" inputMode="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} required /></Field>
+        <Field label="ตั้งรหัสผ่าน * (อย่างน้อย 6 ตัว)"><input className="input" type="password" autoComplete="new-password" value={f.password} onChange={set('password')} required /></Field>
+        <Field label="วันเกิด"><input className="input" type="date" autoComplete="bday" value={f.dob} onChange={set('dob')} /></Field>
+        <Field label="ที่อยู่"><textarea className="input" rows={2} autoComplete="street-address" value={f.address} onChange={set('address')} /></Field>
         <Field label="ประวัติแพ้สารเคมี / ข้อควรระวัง" hint="ถ้าไม่แพ้ ไม่ต้องกรอก · ถ้าแพ้ เช่น แพ้สีย้อมผม PPD, หนังศีรษะแพ้ง่าย — ช่างจะเห็นทุกครั้งก่อนให้บริการ">
           <textarea className="input" rows={3} value={f.allergies} onChange={set('allergies')} />
         </Field>

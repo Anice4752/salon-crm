@@ -22,20 +22,20 @@ export default function Orders() {
   return (
     <>
       <PageHeader title={can('manager') ? 'บิลขาย' : 'บิลวันนี้'} subtitle={`ยอดสุทธิ ${baht(total)}`}
-        actions={can('manager') && <><input type="date" className="input w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" className="input w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></>} />
+        actions={can('manager') && <><input type="date" aria-label="ตั้งแต่วันที่" className="input w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" aria-label="ถึงวันที่" className="input w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         {data?.length === 0 && <Empty>ยังไม่มีบิล</Empty>}
         {data?.length > 0 && (
           <table className="table">
-            <thead><tr><th>เลขที่</th><th>เวลา</th><th>ลูกค้า</th><th>โต๊ะ</th><th className="text-right">สุทธิ</th><th>ชำระ</th><th>ผู้รับเงิน</th><th /></tr></thead>
+            <thead><tr><th scope="col">เลขที่</th><th scope="col">เวลา</th><th scope="col">ลูกค้า</th><th scope="col">โต๊ะ</th><th scope="col" className="text-right">สุทธิ</th><th scope="col">ชำระ</th><th scope="col">ผู้รับเงิน</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
             <tbody>
               {data.map((o) => (
-                <tr key={o.order_id} className={o.status === 'VOIDED' ? 'text-stone-400 line-through' : ''}>
+                <tr key={o.order_id} className={o.status === 'VOIDED' ? 'text-stone-600 line-through' : ''}>
                   <td><Link className="text-brand-600" to={`/receipt/${o.order_id}`}>R{String(o.order_id).padStart(6, '0')}</Link></td>
                   <td>{dateTime(o.order_date)}</td><td>{o.customer_name || '-'}</td><td>{o.table_number || '-'}</td>
                   <td className="text-right">{baht(o.net_amount)}</td><td>{PAYMENT_LABEL[o.payment_method] || o.payment_method}</td><td>{o.cashier_name || '-'}</td>
-                  <td className="text-right">{o.status === 'COMPLETED' && can('manager') && <button className="text-sm text-red-600 no-underline" onClick={() => voidOrder(o)}>ถอยบิล</button>}{o.status === 'VOIDED' && <span className="badge bg-red-100 text-red-700 no-underline">ถอยแล้ว</span>}</td>
+                  <td className="text-right">{o.status === 'COMPLETED' && can('manager') && <button className="btn-link-danger" onClick={() => voidOrder(o)}>ถอยบิล</button>}{o.status === 'VOIDED' && <span className="badge bg-red-100 text-red-700 no-underline">ถอยแล้ว</span>}</td>
                 </tr>
               ))}
             </tbody>

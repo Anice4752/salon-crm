@@ -34,22 +34,22 @@ export default function Products() {
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         <table className="table">
-          <thead><tr><th>สินค้า</th><th>หมวด</th><th>หน่วย</th><th className="text-right">คงเหลือ</th><th className="text-right">Threshold</th><th className="text-right">ราคาขาย</th><th>สถานะ</th><th /></tr></thead>
+          <thead><tr><th scope="col">สินค้า</th><th scope="col">หมวด</th><th scope="col">หน่วย</th><th scope="col" className="text-right">คงเหลือ</th><th scope="col" className="text-right">Threshold</th><th scope="col" className="text-right">ราคาขาย</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
           <tbody>{data?.map((p) => (
             <tr key={p.product_id}>
-              <td className="font-medium">{p.product_name}{p.barcode && <div className="text-xs text-stone-400">{p.barcode}</div>}</td>
+              <td className="font-medium">{p.product_name}{p.barcode && <div className="text-xs text-stone-600">{p.barcode}</div>}</td>
               <td>{p.category_name || '-'}</td><td>{p.unit}{p.pack_unit && ` (${p.pack_unit}=${p.pack_size})`}</td>
               <td className="text-right">{qty(p.current_stock, p.unit)}</td><td className="text-right">{qty(p.min_stock_level, p.unit)}</td>
-              <td className="text-right">{p.price > 0 ? baht(p.price) : <span className="text-stone-400">ใช้ในร้าน</span>}</td>
+              <td className="text-right">{p.price > 0 ? baht(p.price) : <span className="text-stone-600">ใช้ในร้าน</span>}</td>
               <td><StockBadge status={p.stock_status} /></td>
-              <td><button className="text-sm text-brand-600" onClick={() => { setErr(null); setF({ ...p, category_id: p.category_id ? String(p.category_id) : '', barcode: p.barcode || '', pack_unit: p.pack_unit || '', cost_price: p.cost_price ?? '' }); }}>แก้ไข</button></td>
+              <td><button className="btn-link" onClick={() => { setErr(null); setF({ ...p, category_id: p.category_id ? String(p.category_id) : '', barcode: p.barcode || '', pack_unit: p.pack_unit || '', cost_price: p.cost_price ?? '' }); }}>แก้ไข</button></td>
             </tr>
           ))}</tbody>
         </table>
       </div>
       <Modal open={Boolean(f)} title={f?.product_id ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'} onClose={() => setF(null)}>
         {f && (
-          <div className="space-y-3">
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <Field label="ชื่อสินค้า"><input className="input" value={f.product_name} onChange={set('product_name')} /></Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="หมวด"><div className="flex gap-1"><select className="input" value={f.category_id} onChange={set('category_id')}><option value="">-</option>{cats.data?.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}</select><button type="button" className="btn-secondary px-2" onClick={addCat}>+</button></div></Field>
@@ -68,10 +68,10 @@ export default function Products() {
               <Field label="ราคาขาย (0 = ใช้ในร้านเท่านั้น)"><input className="input" type="number" value={f.price} onChange={set('price')} /></Field>
               <Field label="ราคาทุน/แพ็ก"><input className="input" type="number" value={f.cost_price} onChange={set('cost_price')} /></Field>
             </div>
-            {f.product_id && <p className="text-xs text-stone-400">การเปลี่ยนจำนวนสต๊อกให้ทำที่หน้า "สต๊อกสินค้า" เพื่อบันทึกเหตุผลลง Log</p>}
+            {f.product_id && <p className="text-xs text-stone-600">การเปลี่ยนจำนวนสต๊อกให้ทำที่หน้า "สต๊อกสินค้า" เพื่อบันทึกเหตุผลลง Log</p>}
             <ErrorText error={err} />
-            <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
-          </div>
+            <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+          </form>
         )}
       </Modal>
     </>

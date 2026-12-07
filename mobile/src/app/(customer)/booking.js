@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { api } from '../../lib/api';
 import { useApi, useBusy } from '../../lib/hooks';
 import { baht, dateTime, today } from '../../lib/format';
-import { Button, C, Card, ErrorText, H, Input, Muted, s } from '../../components/ui';
+import { Button, C, Card, ErrorText, H, Input, KeyboardScroll, Muted, s } from '../../components/ui';
 
 const ST = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ยืนยันแล้ว', IN_SERVICE: 'กำลังบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิก' };
 
@@ -22,12 +22,12 @@ export default function Booking() {
   };
   const cancel = (a) => Alert.alert('ยกเลิกนัด?', dateTime(a.appointment_time), [{ text: 'ไม่' }, { text: 'ยกเลิกนัด', style: 'destructive', onPress: async () => { await api(`/me/appointments/${a.appointment_id}/cancel`, { method: 'POST' }); appts.reload(); } }]);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
+    <KeyboardScroll style={s.screen} contentContainerStyle={s.pad}>
       <Card>
         <H>จองคิวใหม่</H>
         <View style={{ gap: 6, marginBottom: 10 }}>
           {services.data?.map((sv) => (
-            <Pressable key={sv.service_id} onPress={() => setSid(sv.service_id)} style={{ padding: 10, borderRadius: 10, borderWidth: 1, borderColor: sid === sv.service_id ? C.brand : C.border, backgroundColor: sid === sv.service_id ? C.brandLight : C.white }}>
+            <Pressable key={sv.service_id} onPress={() => setSid(sv.service_id)} accessibilityRole="radio" accessibilityState={{ checked: sid === sv.service_id }} style={{ minHeight: 44, justifyContent: 'center', padding: 10, borderRadius: 10, borderWidth: 1, borderColor: sid === sv.service_id ? C.brand : C.border, backgroundColor: sid === sv.service_id ? C.brandLight : C.white }}>
               <Text>{sv.service_name} · {baht(sv.price)}</Text>
             </Pressable>
           ))}
@@ -48,6 +48,6 @@ export default function Booking() {
           </View>
         </Card>
       ))}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

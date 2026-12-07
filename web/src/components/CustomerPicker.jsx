@@ -31,7 +31,7 @@ export default function CustomerPicker({ value, onChange }) {
       <div className="space-y-2">
         <div className="flex items-center justify-between rounded-lg border border-brand-200 bg-brand-50 p-3">
           <div><div className="font-semibold">{value.customer_name}</div><div className="text-sm text-stone-500">{value.phone}</div></div>
-          <button type="button" className="text-sm text-brand-600 underline" onClick={() => onChange(null)}>เปลี่ยน</button>
+          <button type="button" className="btn-link underline" onClick={() => onChange(null)}>เปลี่ยน</button>
         </div>
         <AllergyBanner allergies={value.allergies} />
       </div>
@@ -72,12 +72,12 @@ export default function CustomerPicker({ value, onChange }) {
             {c.has_allergy && <span className="badge bg-red-100 text-red-700">⚠️ แพ้สาร</span>}
           </button>
         ))}
-        {state === 'idle' && q.trim().length > 0 && <div className="p-2 text-sm text-stone-400">พิมพ์อย่างน้อย 2 ตัวอักษร</div>}
-        {state === 'searching' && <div className="p-2 text-sm text-stone-400" role="status">กำลังค้นหา…</div>}
+        {state === 'idle' && q.trim().length > 0 && <div className="p-2 text-sm text-stone-600">พิมพ์อย่างน้อย 2 ตัวอักษร</div>}
+        {state === 'searching' && <div className="p-2 text-sm text-stone-600" role="status">กำลังค้นหา…</div>}
         {state === 'empty' && <div className="p-2 text-sm text-stone-500">ไม่พบลูกค้า “{q.trim()}” — ตรวจสอบตัวสะกด/เบอร์อีกครั้ง หรือเพิ่มเป็นลูกค้าใหม่</div>}
         {state === 'error' && <div className="p-2 text-sm text-red-600" role="alert">ค้นหาไม่สำเร็จ: {searchErr?.message} — ยังไม่ควรสร้างลูกค้าใหม่จนกว่าจะค้นหาได้ เพื่อกันข้อมูลซ้ำ</div>}
       </div>
-      <button type="button" className="text-sm text-brand-600 underline disabled:cursor-not-allowed disabled:text-stone-300 disabled:no-underline" disabled={state === 'searching' || state === 'error'}
+      <button type="button" className="btn-link underline" disabled={state === 'searching' || state === 'error'}
         onClick={() => { const t = q.trim(); setCreating(true); setF({ ...f, phone: /^\d+$/.test(t) ? t : '', customer_name: /^\d+$/.test(t) ? '' : t }); }}>+ ลูกค้าใหม่</button>
     </div>
   );

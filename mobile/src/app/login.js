@@ -30,7 +30,7 @@ export default function Login() {
         <Card>
           <View style={{ flexDirection: 'row', marginBottom: 16, backgroundColor: C.bg, borderRadius: 10, padding: 4 }}>
             {[['staff', 'พนักงาน'], ['customer', 'ลูกค้า']].map(([k, l]) => (
-              <Pressable key={k} onPress={() => { setMode(k); setErr(null); }} style={{ flex: 1, padding: 10, borderRadius: 8, backgroundColor: mode === k ? C.white : 'transparent' }}>
+              <Pressable key={k} onPress={() => { setMode(k); setErr(null); }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={{ flex: 1, minHeight: 44, justifyContent: 'center', padding: 10, borderRadius: 8, backgroundColor: mode === k ? C.white : 'transparent' }}>
                 <Text style={{ textAlign: 'center', fontWeight: mode === k ? '700' : '400', color: mode === k ? C.brand : C.muted }}>{l}</Text>
               </Pressable>
             ))}

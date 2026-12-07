@@ -25,21 +25,21 @@ export default function Promotions() {
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         <table className="table">
-          <thead><tr><th>ชื่อ</th><th>ส่วนลด</th><th>ขั้นต่ำ</th><th>ช่วงเวลา</th><th>สถานะ</th><th /></tr></thead>
+          <thead><tr><th scope="col">ชื่อ</th><th scope="col">ส่วนลด</th><th scope="col">ขั้นต่ำ</th><th scope="col">ช่วงเวลา</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
           <tbody>{data?.map((p) => (
             <tr key={p.promo_id}>
               <td className="font-medium">{p.promo_name}</td>
               <td>{p.discount_type === 'PERCENT' ? `${p.discount_value}%` : baht(p.discount_value)}</td>
               <td>{baht(p.min_spend)}</td><td>{date(p.start_date)} – {date(p.end_date)}</td>
               <td>{p.is_current ? <span className="badge bg-emerald-100 text-emerald-700">ใช้งานอยู่</span> : <span className="badge bg-stone-100">ไม่อยู่ในช่วง</span>}</td>
-              <td><button className="text-sm text-brand-600" onClick={() => setF({ ...p, start_date: p.start_date.slice(0, 10), end_date: new Date(p.end_date).toLocaleDateString('sv-SE') })}>แก้ไข</button></td>
+              <td><button className="btn-link" onClick={() => setF({ ...p, start_date: p.start_date.slice(0, 10), end_date: new Date(p.end_date).toLocaleDateString('sv-SE') })}>แก้ไข</button></td>
             </tr>
           ))}</tbody>
         </table>
       </div>
       <Modal open={Boolean(f)} title={f?.promo_id ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชัน'} onClose={() => setF(null)}>
         {f && (
-          <div className="space-y-3">
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <Field label="ชื่อโปรโมชัน"><input className="input" value={f.promo_name} onChange={(e) => setF({ ...f, promo_name: e.target.value })} /></Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="ประเภท"><select className="input" value={f.discount_type} onChange={(e) => setF({ ...f, discount_type: e.target.value })}><option value="PERCENT">เปอร์เซ็นต์</option><option value="FIXED">จำนวนเงิน</option></select></Field>
@@ -51,8 +51,8 @@ export default function Promotions() {
               <Field label="สิ้นสุด"><input className="input" type="date" value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></Field>
             </div>
             <ErrorText error={err} />
-            <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
-          </div>
+            <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+          </form>
         )}
       </Modal>
     </>

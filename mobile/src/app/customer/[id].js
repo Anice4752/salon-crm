@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { baht, date, dateTime, qty } from '../../lib/format';
-import { AllergyBanner, BirthdayTag, Card, H, LoadError, Loading, Muted, PhotoThumb, s } from '../../components/ui';
+import { AllergyBanner, BirthdayTag, C, Card, H, LoadError, Loading, Muted, PhotoThumb, s } from '../../components/ui';
 
 export default function CustomerDetail() {
   const { id } = useLocalSearchParams();
@@ -16,7 +16,7 @@ export default function CustomerDetail() {
       <Card>
         <H>Voucher / Package</H>
         {c.vouchers.length === 0 && <Muted>ไม่มี</Muted>}
-        {c.vouchers.map((v) => <Text key={v.customer_voucher_id} style={!v.usable && { opacity: 0.4 }}>• {v.voucher_name}: {v.option_selected === 'C' ? `${v.remaining_treatments} ครั้ง` : baht(v.remaining_credit)} (ถึง {date(v.expired_at)})</Text>)}
+        {c.vouchers.map((v) => <Text key={v.customer_voucher_id} style={!v.usable && { color: C.muted }}>• {!v.usable ? '(ใช้ไม่ได้แล้ว) ' : ''}{v.voucher_name}: {v.option_selected === 'C' ? `${v.remaining_treatments} ครั้ง` : baht(v.remaining_credit)} (ถึง {date(v.expired_at)})</Text>)}
       </Card>
       <H>ประวัติทำผม</H>
       {c.history.map((h) => (

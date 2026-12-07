@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi } from '../lib/hooks.js';
@@ -33,6 +33,13 @@ export default function Layout() {
   const unread = (alerts.data?.length || 0) + (birthdays.data?.filter((b) => b.birthday_today).length || 0);
 
   const loc = useLocation();
+  const mainRef = useRef(null);
+  const firstPath = useRef(true);
+  // เปลี่ยนหน้าแล้ว: ชื่อแท็บตามหน้า และย้ายโฟกัสไปที่เนื้อหา (screen reader อ่านหน้าใหม่ ไม่ค้างที่เมนู) — ไม่ย้ายตอนโหลดครั้งแรก
+  useEffect(() => {
+    if (firstPath.current) { firstPath.current = false; return; }
+    if (!document.querySelector('[role=dialog][aria-modal=true]')) mainRef.current?.focus({ preventScroll: true });
+  }, [loc.pathname]);
   const current = MENU.flatMap((g) => g.items.map(([to, label]) => ({ to, label, group: g.group }))).find((i) => loc.pathname.startsWith(i.to));
 
   // เมนูข้างแบบ MY88: พื้นดำ ชื่อร้านตัว serif สีทอง เมนูที่เลือกมีแถบทองด้านซ้าย
@@ -40,12 +47,12 @@ export default function Layout() {
     <div className="flex h-full flex-col bg-ink text-stone-300">
       <div className="px-6 pb-6 pt-7">
         <div className="brand-serif text-2xl tracking-wide text-gold">MY88 SALON</div>
-        <div className="mt-1 text-xs tracking-[0.2em] text-stone-500">ระบบจัดการร้านซาลอน</div>
+        <div className="mt-1 text-xs tracking-[0.2em] text-stone-400">ระบบจัดการร้านซาลอน</div>
       </div>
       <nav className="min-h-0 flex-1 overflow-y-auto pb-4">
         {MENU.filter((g) => can(g.role)).map((g) => (
           <div key={g.group} className="mb-4">
-            <div className="mb-1 px-6 text-xs font-semibold text-stone-500">{g.group}</div>
+            <div className="mb-1 px-6 text-xs font-semibold text-stone-400">{g.group}</div>
             {g.items.map(([to, label]) => (
               <NavLink key={to} to={to} onClick={() => setOpen(false)}
                 className={({ isActive }) => `flex items-center gap-3 border-l-4 px-5 py-2.5 text-[15px] transition ${isActive ? 'border-gold bg-brand-700 font-semibold text-white' : 'border-transparent hover:bg-white/5 hover:text-white'}`}>
@@ -74,7 +81,7 @@ export default function Layout() {
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3.5 lg:px-6">
           <div className="flex items-center gap-3">
             <button className="btn-secondary px-3 lg:hidden" onClick={() => setOpen(true)} aria-label="เมนู">☰ เมนู</button>
-            <div className="hidden text-sm sm:block"><span className="text-stone-500">{current?.group || 'งานหน้าร้าน'}</span><span className="mx-2 text-stone-300">›</span><span className="font-medium">{current?.label.replace(/^\S+\s/, '') || (loc.pathname.startsWith('/sessions') ? 'Session บริการ' : loc.pathname.startsWith('/receipt') ? 'ใบเสร็จ' : 'รายละเอียด')}</span></div>
+            <div className="hidden text-sm sm:block"><span className="text-stone-500">{current?.group || 'งานหน้าร้าน'}</span><span className="mx-2 text-stone-500" aria-hidden="true">›</span><span className="font-medium">{current?.label.replace(/^\S+\s/, '') || (loc.pathname.startsWith('/sessions') ? 'Session บริการ' : loc.pathname.startsWith('/receipt') ? 'ใบเสร็จ' : 'รายละเอียด')}</span></div>
           </div>
           <div className="flex items-center gap-2">
             <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-line hover:bg-brand-50" onClick={() => nav('/alerts')} aria-label={unread ? `แจ้งเตือน ${unread} รายการ` : 'แจ้งเตือน'}>
@@ -83,7 +90,7 @@ export default function Layout() {
             <button className="rounded-full bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-600 hover:bg-brand-100" onClick={async () => { await logout(); nav('/login'); }}>ออกจากระบบ</button>
           </div>
         </header>
-        <main className="mx-auto max-w-7xl p-4 lg:p-8"><Outlet /></main>
+        <main ref={mainRef} id="main" tabIndex={-1} className="mx-auto max-w-7xl p-4 lg:p-8"><Outlet /></main>
       </div>
     </div>
   );

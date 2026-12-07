@@ -28,24 +28,24 @@ export default function CustomerHome() {
   return (
     <div className="mx-auto min-h-screen max-w-md bg-white">
       <header className="bg-brand-600 p-5 text-white">
-        <div className="flex justify-between"><div className="text-sm opacity-80">สวัสดี</div><button className="text-sm underline" onClick={async () => { await logout(); nav('/c/login'); }}>ออก</button></div>
-        <div className="text-xl font-bold">{me.customer_name}</div>
+        <div className="flex justify-between"><div className="text-sm opacity-80">สวัสดี</div><button className="min-h-8 rounded px-2 text-sm underline" onClick={async () => { await logout(); nav('/c/login'); }}>ออกจากระบบ</button></div>
+        <h1 className="text-xl font-bold">{me.customer_name}</h1>
         <div className="text-sm opacity-80">{me.phone}</div>
       </header>
-      <div className="flex border-b">{[['voucher', 'Voucher'], ['history', 'ประวัติทำผม'], ['appt', 'จองคิว'], ['profile', 'ข้อมูลของฉัน']].map(([k, l]) => (
-        <button key={k} className={`flex-1 py-3 text-sm ${tab === k ? 'border-b-2 border-brand-600 font-semibold text-brand-700' : 'text-stone-500'}`} onClick={() => setTab(k)}>{l}</button>
+      <div className="flex border-b" role="tablist" aria-label="ข้อมูลสมาชิก">{[['voucher', 'Voucher'], ['history', 'ประวัติทำผม'], ['appt', 'จองคิว'], ['profile', 'ข้อมูลของฉัน']].map(([k, l]) => (
+        <button key={k} role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="tab-panel" className={`flex-1 py-3 text-sm ${tab === k ? 'border-b-2 border-brand-600 font-semibold text-brand-700' : 'text-stone-600'}`} onClick={() => setTab(k)}>{l}</button>
       ))}</div>
-      <div className="space-y-3 p-4">
+      <div className="space-y-3 p-4" role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
         {tab === 'voucher' && (me.vouchers.length === 0 ? <Empty>ยังไม่มี Voucher/Package</Empty> : me.vouchers.map((v) => (
-          <div key={v.customer_voucher_id} className={`rounded-2xl p-4 ${v.usable ? 'bg-gradient-to-br from-brand-500 to-brand-700 text-white' : 'bg-stone-100 text-stone-400'}`}>
-            <div className="text-sm opacity-80">{v.voucher_name}</div>
+          <div key={v.customer_voucher_id} className={`rounded-2xl p-4 ${v.usable ? 'bg-gradient-to-br from-brand-600 to-brand-700 text-white' : 'bg-stone-100 text-stone-600'}`}>
+            <div className="text-sm text-white/90">{v.voucher_name}</div>
             <div className="text-2xl font-bold">{v.option_selected === 'C' ? `${v.remaining_treatments} ครั้ง` : baht(v.remaining_credit)}</div>
-            <div className="text-xs opacity-80">ใช้ได้ถึง {date(v.expired_at)}</div>
+            <div className="text-xs text-white/90">ใช้ได้ถึง {date(v.expired_at)}</div>
           </div>
         )))}
         {tab === 'history' && (me.history.length === 0 ? <Empty>ยังไม่มีประวัติ</Empty> : me.history.map((h) => (
           <div key={h.history_id} className="card text-sm">
-            <div className="flex justify-between"><b>{h.preset_name || 'บริการ'}</b><span className="text-xs text-stone-400">{dateTime(h.created_at)}</span></div>
+            <div className="flex justify-between"><b>{h.preset_name || 'บริการ'}</b><span className="text-xs text-stone-600">{dateTime(h.created_at)}</span></div>
             <div className="text-stone-500">ช่าง {h.staff_name}</div>
             {h.hair_condition && <div className="mt-1">สภาพผม: {h.hair_condition}</div>}
             <div className="mt-2 flex gap-2">{h.before_photo_url && <PhotoThumb src={assetUrl(h.before_photo_url)} label="รูปก่อนทำ" className="h-24" />}{h.after_photo_url && <PhotoThumb src={assetUrl(h.after_photo_url)} label="รูปหลังทำ" className="h-24" />}</div>

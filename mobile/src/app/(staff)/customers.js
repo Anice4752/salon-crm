@@ -16,10 +16,10 @@ export default function Customers() {
   return (
     <View style={s.screen}>
       <View style={{ padding: 12, paddingBottom: 0 }}><Input placeholder="ค้นหาเบอร์โทรหรือชื่อ…" value={q} onChangeText={setQ} autoFocus /></View>
-      <FlatList contentContainerStyle={{ padding: 12, gap: 8 }} data={list} keyExtractor={(c) => String(c.customer_id)}
+      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ padding: 12, gap: 8 }} data={list} keyExtractor={(c) => String(c.customer_id)}
         ListEmptyComponent={q.length >= 2 ? <Empty>ไม่พบลูกค้า</Empty> : null}
         renderItem={({ item: c }) => (
-          <Pressable onPress={() => router.push(`/customer/${c.customer_id}`)}>
+          <Pressable onPress={() => router.push(`/customer/${c.customer_id}`)} accessibilityRole="button" accessibilityHint="เปิดโปรไฟล์ลูกค้า">
             <Card style={c.has_allergy && { borderColor: '#f87171' }}>
               <View style={s.row}><Text style={{ fontWeight: '700', fontSize: 16 }}>{c.customer_name}</Text>{c.has_allergy && <Badge text="⚠️ แพ้สาร" color={C.red} bg={C.redBg} />}</View>
               <Muted>{c.phone}</Muted>

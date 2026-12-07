@@ -77,16 +77,16 @@ function EditCustomer({ open, c, onClose, onSaved }) {
   };
   return (
     <Modal open={open} title="แก้ไขข้อมูลลูกค้า" onClose={onClose}>
-      <div className="space-y-3">
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
         <Field label="ชื่อ-นามสกุล"><input className="input" value={v.customer_name} onChange={set('customer_name')} /></Field>
         <Field label="เบอร์โทร"><input className="input" value={v.phone} onChange={set('phone')} /></Field>
         <Field label="วันเกิด"><input className="input" type="date" value={v.dob} onChange={set('dob')} /></Field>
         <Field label="ที่อยู่"><textarea className="input" rows={2} value={v.address} onChange={set('address')} /></Field>
-        <Field label="ประวัติแพ้สารเคมี" hint="ถ้าไม่แพ้ ไม่ต้องกรอก"><textarea className="input border-red-300" rows={2} value={v.allergies} onChange={set('allergies')} /></Field>
+        <Field label="ประวัติแพ้สารเคมี" hint="ถ้าไม่แพ้ ไม่ต้องกรอก"><textarea className="input border-red-500" rows={2} value={v.allergies} onChange={set('allergies')} /></Field>
         <Field label="บันทึกส่วนตัว"><textarea className="input" rows={2} value={v.notes} onChange={set('notes')} /></Field>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
-      </div>
+        <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+      </form>
     </Modal>
   );
 }
@@ -103,7 +103,7 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
   };
   return (
     <Modal open={open} title="ขาย Voucher / Package" onClose={onClose}>
-      <div className="space-y-3">
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
         <Field label="Voucher">
           <select className="input" value={f.voucher_id} onChange={(e) => setF({ ...f, voucher_id: e.target.value })}>
             <option value="">— เลือก —</option>
@@ -124,8 +124,8 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
           </select>
         </Field>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={busy || !v} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}</button>
-      </div>
+        <button type="submit" className="btn-primary w-full" disabled={busy || !v}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}</button>
+      </form>
     </Modal>
   );
 }

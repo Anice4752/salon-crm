@@ -16,10 +16,15 @@
   --color-ink: #191919;
   --color-paper: #fcfbf9;
   --color-line: #e2deda;
+  /* ขอบช่องกรอก: ต่างจากพื้นขาว ≥ 3:1 (line เดิม 1.3:1 มองแทบไม่เห็น) */
+  --color-field: #8c837c;
 }
 
 @layer base {
   body { @apply bg-paper text-ink antialiased; }
+  /* วงโฟกัสเมื่อใช้คีย์บอร์ด เห็นชัดทุกปุ่ม/ลิงก์ (brand-600 ต่างจากพื้นขาว ~8:1) */
+  :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+  main:focus { outline: none; }
 }
 
 @layer components {
@@ -27,7 +32,10 @@
   .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed border border-line bg-white text-ink hover:bg-brand-50; }
   .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed bg-red-700 text-white hover:bg-red-800; }
   .btn-lg { @apply px-6 py-3 text-base; }
-  .input { @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100; }
+  .input { @apply w-full rounded-xl border border-field bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone-500 focus:border-brand-600 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600; }
+  /* ปุ่มตัวหนังสือในตาราง/การ์ด: สูงอย่างน้อย 24px (เดิม 20px กดยากบนจอสัมผัส) */
+  .btn-link { @apply inline-flex min-h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-sm font-medium text-brand-600 hover:bg-brand-50 hover:underline disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-link-danger { @apply inline-flex min-h-7 items-center justify-center rounded-md px-1.5 text-sm font-medium text-red-700 hover:bg-red-50 hover:underline; }
   .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
   .card { @apply rounded-2xl border border-line bg-white p-5; }
   .table { @apply w-full text-left text-sm; }

@@ -1,4 +1,6 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { pageTitle } from './lib/a11y.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { DialogProvider, OfflineBanner, ToastProvider } from './components/ui.jsx';
 import Layout from './components/Layout.jsx';
@@ -47,6 +49,13 @@ function Home() {
   return <Navigate to="/login" replace />;
 }
 
+/** ชื่อแท็บเบราว์เซอร์ตามหน้า (เดิมทุกหน้าชื่อ "Salon CRM" เหมือนกัน) */
+function TitleSync() {
+  const { pathname } = useLocation();
+  useEffect(() => { document.title = pageTitle(pathname); }, [pathname]);
+  return null;
+}
+
 const m = (role, el) => <RequireStaff role={role}>{el}</RequireStaff>;
 
 export default function App() {
@@ -56,6 +65,7 @@ export default function App() {
         <DialogProvider>
         <OfflineBanner />
         <BrowserRouter>
+          <TitleSync />
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />

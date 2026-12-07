@@ -47,7 +47,7 @@ export function Modal({ open, title, onClose, children, wide }) {
         onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-          <button className="rounded-full p-1 text-stone-400 hover:bg-stone-100" onClick={onClose} aria-label="ปิด">✕</button>
+          <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-600 hover:bg-stone-100" onClick={onClose} aria-label="ปิด">✕</button>
         </div>
         {children}
       </div>
@@ -116,7 +116,7 @@ export function ErrorText({ error }) {
 
 /** แสดงระหว่างโหลด; ถ้าโหลดไม่สำเร็จจะบอกเหตุผล พร้อมปุ่มลองใหม่ (และลิงก์ย้อนกลับเมื่อไม่พบข้อมูล) */
 export function Spinner({ error, onRetry, backTo, backLabel = '← ย้อนกลับ' }) {
-  if (!error) return <div className="py-10 text-center text-stone-400" role="status">กำลังโหลด…</div>;
+  if (!error) return <div className="py-10 text-center text-stone-600" role="status">กำลังโหลด…</div>;
   const notFound = error.status === 404;
   return (
     <div role="alert" className="card mx-auto my-6 max-w-md text-center">
@@ -130,7 +130,7 @@ export function Spinner({ error, onRetry, backTo, backLabel = '← ย้อน�
     </div>
   );
 }
-export const Empty = ({ children }) => <div className="py-10 text-center text-sm text-stone-400">{children}</div>;
+export const Empty = ({ children }) => <div className="py-10 text-center text-sm text-stone-600">{children}</div>;
 
 /** แถบบนสุดเมื่อเชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ข้อมูลบนจออาจไม่เป็นปัจจุบัน */
 export function OfflineBanner() {

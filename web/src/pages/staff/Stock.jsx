@@ -16,19 +16,19 @@ export default function Stock() {
 
   return (
     <>
-      <PageHeader title="สต๊อกสินค้า" subtitle="หน่วยย่อย ml / g / หลอด — สีแดง/เหลือง = ต่ำกว่า Threshold" actions={<input className="input w-56" placeholder="ค้นหา…" value={q} onChange={(e) => setQ(e.target.value)} />} />
+      <PageHeader title="สต๊อกสินค้า" subtitle="หน่วยย่อย ml / g / หลอด — สีแดง/เหลือง = ต่ำกว่า Threshold" actions={<input aria-label="ค้นหาสินค้า" className="input w-56" placeholder="ค้นหา…" value={q} onChange={(e) => setQ(e.target.value)} />} />
       <div className="card overflow-x-auto p-0">
         <table className="table">
-          <thead><tr><th>สินค้า</th><th>หมวด</th><th className="text-right">คงเหลือ</th><th className="text-right">Threshold</th><th>สถานะ</th><th /></tr></thead>
+          <thead><tr><th scope="col">สินค้า</th><th scope="col">หมวด</th><th scope="col" className="text-right">คงเหลือ</th><th scope="col" className="text-right">Threshold</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
           <tbody>
             {list.map((p) => (
               <tr key={p.product_id}>
-                <td className="font-medium">{p.product_name}{p.pack_unit && <div className="text-xs text-stone-400">1 {p.pack_unit} = {p.pack_size} {p.unit}</div>}</td>
+                <td className="font-medium">{p.product_name}{p.pack_unit && <div className="text-xs text-stone-600">1 {p.pack_unit} = {p.pack_size} {p.unit}</div>}</td>
                 <td>{p.category_name || '-'}</td>
                 <td className="text-right font-semibold">{qty(p.current_stock, p.unit)}</td>
                 <td className="text-right text-stone-500">{qty(p.min_stock_level, p.unit)}</td>
                 <td><StockBadge status={p.stock_status} /></td>
-                <td className="text-right"><button className="text-sm text-brand-600" onClick={() => setAdj(p)}>รับเข้า/ปรับ</button></td>
+                <td className="text-right"><button className="btn-link" onClick={() => setAdj(p)}>รับเข้า/ปรับ</button></td>
               </tr>
             ))}
           </tbody>
@@ -58,7 +58,7 @@ function AdjustModal({ product, onClose, onSaved }) {
   };
   return (
     <Modal open title={`ปรับสต๊อก: ${product.product_name}`} onClose={onClose}>
-      <div className="space-y-3">
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
         <div className="text-sm text-stone-500">คงเหลือปัจจุบัน {qty(product.current_stock, product.unit)}</div>
         <Field label="ประเภท">
           <select className="input" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
@@ -75,8 +75,8 @@ function AdjustModal({ product, onClose, onSaved }) {
         )}
         <Field label="เหตุผล (บังคับ)"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="เช่น รับของจากซัพพลายเออร์ / ขวดแตก" /></Field>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={busy || !f.quantity || !f.reason} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
-      </div>
+        <button type="submit" className="btn-primary w-full" disabled={busy || !f.quantity || !f.reason}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+      </form>
     </Modal>
   );
 }
