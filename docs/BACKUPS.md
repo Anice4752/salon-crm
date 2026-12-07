@@ -26,7 +26,7 @@
 | 12 | 7 ธ.ค. 2026 | (ข้อมูล Neon) | — | `neon-service_categories-6-before-delete-2026-12-07.json` | แถว `service_categories` #6 "บริการทดสอบคีย์บอร์ด" ที่สคริปต์ตรวจสร้างโดยไม่ตั้งใจ สำรองแล้วลบ (ไม่มีบริการอ้างถึง ไม่มีแถว audit) |
 | 13 | 7 ธ.ค. 2026 | `release/ux-and-salon-features` | (commit ที่มีไฟล์นี้) | `salon-crm-after-ux-and-salon-features.zip` | เฟส 1–6 ครบ (UX ระดับ 1–3, แพ้สาร, บริการที่จอง, รูปใหญ่, แก้สูตร, วันเกิด) — **เวอร์ชันที่ขึ้น deploy อยู่ตอนนี้** สรุปใน `docs/RELEASE-2026-12-07.md` |
 | 14 | 7 ธ.ค. 2026 | `backup/before-demo-reseed` | `fd5d61e` | `salon-crm-before-demo-reseed-fd5d61e.zip` + `neon-data-before-demo-reseed-2026-12-07.json` | เหมือนข้อ 13 (push แล้ว) ก่อนล้างข้อมูลและแก้ปุ่มบนมือถือ — ไฟล์ JSON คือข้อมูล Neon ทั้งหมดก่อนล้าง |
-| 15 | 7 ธ.ค. 2026 | `release/demo-data-and-mobile-fixes` | (commit ที่มีไฟล์นี้) | `salon-crm-after-demo-data-and-mobile-fixes.zip` | ข้อมูลทดสอบชุดใหม่ + ปุ่มบนมือถือ + ไม่เตะออกเมื่อเซิร์ฟเวอร์ยุ่ง (`CHANGES-2026-12.md` ข้อ 16) — อยู่ใน `main` ในเครื่อง ยังไม่ push |
+| 15 | 7 ธ.ค. 2026 | `release/demo-data-and-mobile-fixes` | (commit ที่มีไฟล์นี้) | `salon-crm-after-demo-data-and-mobile-fixes.zip` | ข้อมูลทดสอบชุดใหม่ + ปุ่มบนมือถือ + ไม่เตะออกเมื่อเซิร์ฟเวอร์ยุ่ง (`CHANGES-2026-12.md` ข้อ 16) — push ขึ้น `main` แล้ว 7 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
