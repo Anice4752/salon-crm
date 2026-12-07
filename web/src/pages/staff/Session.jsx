@@ -4,6 +4,7 @@ import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
+import { orderPresetsForBooking } from '../../lib/presets.js';
 import { AllergyBanner, ErrorText, Field, Modal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const AVAIL = {
@@ -61,10 +62,17 @@ export default function SessionPage() {
           {open && (
             <section className="card">
               <h2 className="mb-3 font-semibold">เลือก Preset บริการ <span className="text-sm font-normal text-stone-400">(ระบบตัดสต๊อกอัตโนมัติเมื่อยืนยัน)</span></h2>
+              {s.booked_service_name && (
+                <div className="mb-3 rounded-xl border border-brand-300 bg-brand-50 p-3 text-sm" role="status">
+                  <span aria-hidden="true">📅 </span><b>ลูกค้าจอง: {s.booked_service_name}</b>
+                  {!presets.data?.some((p) => p.service_id === s.booked_service_id) && <div className="mt-1 text-stone-600">ยังไม่มี Preset ของบริการนี้ เลือกเองได้</div>}
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {presets.data?.map((p) => (
+                {orderPresetsForBooking(presets.data, s.booked_service_id).map((p) => (
                   <button key={p.preset_id} disabled={p.availability === 'BLOCKED'} onClick={() => setConfirm(p)}
-                    className={`rounded-xl border-2 p-3 text-left transition ${AVAIL[p.availability]}`}>
+                    className={`rounded-xl border-2 p-3 text-left transition ${AVAIL[p.availability]} ${p.matchesBooking ? 'ring-2 ring-brand-500 ring-offset-1' : ''}`}>
+                    {p.matchesBooking && <span className="badge mb-1 bg-brand-600 text-white">ตรงกับที่จอง</span>}
                     <div className="font-semibold">{p.preset_name}</div>
                     <div className="text-sm text-stone-500">{p.service_name} · {baht(p.service_price)}</div>
                     <div className="mt-1 text-xs text-stone-400">{p.items.map((i) => `${i.product_name} ${qty(i.quantity_used, i.unit)}`).join(' · ')}</div>

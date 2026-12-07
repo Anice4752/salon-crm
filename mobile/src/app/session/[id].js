@@ -6,6 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { api, assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format';
+import { orderPresetsForBooking } from '../../lib/presets';
 import { AllergyBanner, Button, C, Card, ErrorText, H, Input, LoadError, Loading, Muted, s } from '../../components/ui';
 
 export default function SessionScreen() {
@@ -31,9 +32,16 @@ export default function SessionScreen() {
         {open && (
           <>
             <H style={{ marginTop: 4 }}>เลือก Preset (ตัดสต๊อกอัตโนมัติ)</H>
-            {presets.data?.map((p) => (
-              <Pressable key={p.preset_id} disabled={p.availability === 'BLOCKED'} onPress={() => setPick(p)}>
-                <Card style={[p.availability === 'LOW' && { borderColor: '#fcd34d', backgroundColor: C.amberBg }, p.availability === 'BLOCKED' && { opacity: 0.5, borderColor: '#fca5a5' }]}>
+            {ses.booked_service_name ? (
+              <Card style={{ borderColor: C.brand, backgroundColor: C.brandLight }}>
+                <Text style={{ fontWeight: '700', color: C.brandDark }} accessibilityRole="text">📅 ลูกค้าจอง: {ses.booked_service_name}</Text>
+                {!presets.data?.some((p) => p.service_id === ses.booked_service_id) && <Muted>ยังไม่มี Preset ของบริการนี้ เลือกเองได้</Muted>}
+              </Card>
+            ) : null}
+            {orderPresetsForBooking(presets.data, ses.booked_service_id).map((p) => (
+              <Pressable key={p.preset_id} disabled={p.availability === 'BLOCKED'} onPress={() => setPick(p)} accessibilityLabel={p.matchesBooking ? `${p.preset_name} ตรงกับที่จอง` : undefined}>
+                <Card style={[p.matchesBooking && { borderColor: C.brand, borderWidth: 2 }, p.availability === 'LOW' && { borderColor: '#fcd34d', backgroundColor: C.amberBg }, p.availability === 'BLOCKED' && { opacity: 0.5, borderColor: '#fca5a5' }]}>
+                  {p.matchesBooking && <Text style={{ alignSelf: 'flex-start', backgroundColor: C.brand, color: C.white, fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden', marginBottom: 4 }}>ตรงกับที่จอง</Text>}
                   <View style={s.row}><Text style={{ fontWeight: '700', flex: 1 }}>{p.preset_name}</Text><Text>{baht(p.service_price)}</Text></View>
                   <Muted>{p.items.map((i) => `${i.product_name} ${qty(i.quantity_used, i.unit)}`).join(' · ')}</Muted>
                   {p.availability === 'LOW' && <Text style={{ color: C.amber, fontSize: 12, marginTop: 2 }}>⚠️ มีสินค้าใกล้หมด</Text>}
