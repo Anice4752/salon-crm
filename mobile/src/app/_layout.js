@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../lib/auth';
 import { C } from '../components/ui';
 
 export default function RootLayout() {
   return (
+    <SafeAreaProvider>
     <AuthProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerTintColor: C.brand, contentStyle: { backgroundColor: C.bg }, headerBackTitle: 'กลับ' }}>
@@ -18,5 +20,6 @@ export default function RootLayout() {
         <Stack.Screen name="open-session" options={{ title: 'เปิด Session', presentation: 'modal' }} />
       </Stack>
     </AuthProvider>
+    </SafeAreaProvider>
   );
 }

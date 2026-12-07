@@ -71,7 +71,7 @@ export const Field = ({ label, children, hint }) => (
   <label className="block">
     <span className="label">{label}</span>
     {children}
-    {hint && <span className="mt-1 block text-xs text-stone-400">{hint}</span>}
+    {hint && <span className="mt-1 block text-xs text-stone-600">{hint}</span>}
   </label>
 );
 
@@ -137,6 +137,9 @@ export function AllergyBanner({ allergies, compact }) {
     </div>
   );
 }
+
+/** ป้ายแพ้สารแบบมีตัวหนังสือ (ไม่ใช้ ⚠️ อย่างเดียว ซึ่งช่างและ screen reader อาจไม่เข้าใจ) */
+export const AllergyTag = () => <span className="badge gap-1 bg-red-100 font-semibold text-red-700"><span aria-hidden="true">⚠️</span>แพ้สาร</span>;
 
 const STOCK_STYLE = { OK: 'bg-emerald-100 text-emerald-700', WARNING: 'bg-amber-100 text-amber-800', CRITICAL: 'bg-red-100 text-red-700' };
 const STOCK_TEXT = { OK: 'ปกติ', WARNING: 'ใกล้หมด', CRITICAL: 'หมด' };

@@ -2,24 +2,26 @@ import { useEffect, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format';
-import { AllergyBanner, Button, C, Card, ErrorText, H, Input, Loading, Muted, s } from '../../components/ui';
+import { AllergyBanner, Button, C, Card, ErrorText, H, Input, LoadError, Loading, Muted, s } from '../../components/ui';
 
 export default function SessionScreen() {
   const { id } = useLocalSearchParams();
-  const { data: ses, reload } = useApi(`/sessions/${id}`, { intervalMs: 15000 });
+  const { data: ses, error, reload } = useApi(`/sessions/${id}`, { intervalMs: 15000 });
   const presets = useApi('/presets');
   const [pick, setPick] = useState(null);
   const [checkout, setCheckout] = useState(false);
-  if (!ses) return <Loading />;
+  const insets = useSafeAreaInsets();
+  if (!ses) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   const open = ses.status === 'OPEN';
 
   return (
     <View style={s.screen}>
       <Stack.Screen options={{ title: `โต๊ะ ${ses.table_number}` }} />
-      <ScrollView contentContainerStyle={[s.pad, { paddingBottom: 110 }]}>
+      <ScrollView contentContainerStyle={[s.pad, { paddingBottom: 110 + insets.bottom }]}>
         <Card>
           <Text style={{ fontSize: 20, fontWeight: '700' }} onPress={() => router.push(`/customer/${ses.customer_id}`)}>{ses.customer_name}</Text>
           <Muted>ช่าง {ses.staff_name} · ⏱ {minutes(ses.elapsed_minutes)}{!open ? ` · ${ses.status}` : ''}</Muted>
@@ -56,7 +58,7 @@ export default function SessionScreen() {
       </ScrollView>
 
       {open && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: C.white, borderTopWidth: 1, borderColor: C.border }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: 16 + insets.bottom, backgroundColor: C.white, borderTopWidth: 1, borderColor: C.border }}>
           <Button title={`เช็คบิล ${baht(ses.total_amount)}`} disabled={ses.lines.length === 0} onPress={() => setCheckout(true)} />
         </View>
       )}
@@ -84,19 +86,21 @@ function ConfirmPreset({ preset, sessionId, onClose, onDone }) {
   };
   return (
     <Modal visible={Boolean(preset)} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.pad}>
         <H>{preset?.preset_name}</H>
         {!check && !err && <Loading />}
         {check?.items.map((i) => (
           <View key={i.product_id} style={[s.row, { padding: 10, borderRadius: 8, backgroundColor: i.status === 'ERROR' ? C.redBg : i.status === 'WARNING' ? C.amberBg : C.white }]}>
             <Text style={{ flex: 1 }}>{i.product_name}</Text>
-            <Text>−{qty(i.quantity_used, i.unit)} → {i.status === 'ERROR' ? 'ไม่พอ' : qty(i.stock_after, i.unit)}{i.status === 'WARNING' ? ' ⚠️' : ''}</Text>
+            <Text>−{qty(i.quantity_used, i.unit)} → {i.status === 'ERROR' ? 'ไม่พอ' : qty(i.stock_after, i.unit)}{i.status === 'WARNING' ? ' ⚠️ ใกล้หมด' : ''}</Text>
           </View>
         ))}
         <ErrorText error={err} />
         <Button title={check && !check.can_apply ? 'สต๊อกไม่พอ ยืนยันไม่ได้' : 'ยืนยันและตัดสต๊อก'} disabled={!check?.can_apply} loading={busy} onPress={apply} />
         <Button title="ยกเลิก" variant="secondary" onPress={onClose} />
       </ScrollView>
+      </SafeAreaView>
     </Modal>
   );
 }
@@ -150,10 +154,16 @@ function Checkout({ visible, ses, onClose }) {
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  // ทุกครั้งที่เปลี่ยน Voucher/โปรฯ: ล้างยอดเก่าก่อน (ปุ่มรับเงินกดไม่ได้จนกว่ายอดใหม่มา) และไม่เอาผลของคำขอเก่ามาทับ
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) return undefined;
+    let alive = true;
     setErr(null);
-    api(`/sessions/${ses.session_id}/quote`, { method: 'POST', body: { customer_voucher_id: voucherId, promo_id: promoId } }).then(setQuote).catch((e) => { setErr(e); setQuote(null); });
+    setQuote(null);
+    api(`/sessions/${ses.session_id}/quote`, { method: 'POST', body: { customer_voucher_id: voucherId, promo_id: promoId } })
+      .then((q) => { if (alive) setQuote(q); })
+      .catch((e) => { if (alive) { setErr(e); setQuote(null); } });
+    return () => { alive = false; };
   }, [visible, voucherId, promoId, ses.session_id, ses.total_amount]);
 
   const pay = async () => {
@@ -171,6 +181,7 @@ function Checkout({ visible, ses, onClose }) {
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.pad}>
         <H>เช็คบิล · โต๊ะ {ses.table_number}</H>
         <Muted>Voucher / Package</Muted>
@@ -208,9 +219,10 @@ function Checkout({ visible, ses, onClose }) {
           </>
         )}
         <ErrorText error={err} />
-        <Button title={quote?.net === 0 ? 'ยืนยัน (ชำระด้วย Voucher)' : `ยืนยันรับเงิน ${quote ? baht(quote.net) : ''}`} disabled={!quote} loading={busy} onPress={pay} />
+        <Button title={!quote ? (err ? 'คำนวณยอดไม่สำเร็จ' : 'กำลังคำนวณยอด…') : quote.net === 0 ? 'ยืนยัน (ชำระด้วย Voucher)' : `ยืนยันรับเงิน ${baht(quote.net)}`} disabled={!quote} loading={busy} onPress={pay} />
         <Button title="ปิด" variant="secondary" onPress={onClose} />
       </ScrollView>
+      </SafeAreaView>
     </Modal>
   );
 }

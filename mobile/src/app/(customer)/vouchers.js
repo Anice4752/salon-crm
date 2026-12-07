@@ -1,12 +1,12 @@
 import { RefreshControl, ScrollView, Text } from 'react-native';
 import { useApi } from '../../lib/hooks';
 import { baht, date } from '../../lib/format';
-import { C, Empty, Loading, s } from '../../components/ui';
+import { C, Empty, LoadError, Loading, s } from '../../components/ui';
 
 /** FR-12: ลูกค้าเช็ค Voucher/Package คงเหลือได้เอง */
 export default function Vouchers() {
-  const { data: me, reload } = useApi('/me');
-  if (!me) return <Loading />;
+  const { data: me, error, reload } = useApi('/me');
+  if (!me) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.pad} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />}>
       <Text style={{ fontSize: 20, fontWeight: '700' }}>สวัสดี {me.customer_name}</Text>

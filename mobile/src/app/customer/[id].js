@@ -3,12 +3,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { baht, date, dateTime, qty } from '../../lib/format';
-import { AllergyBanner, Card, H, Loading, Muted, s } from '../../components/ui';
+import { AllergyBanner, Card, H, LoadError, Loading, Muted, s } from '../../components/ui';
 
 export default function CustomerDetail() {
   const { id } = useLocalSearchParams();
-  const { data: c } = useApi(`/customers/${id}`);
-  if (!c) return <Loading />;
+  const { data: c, error, reload } = useApi(`/customers/${id}`);
+  if (!c) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.pad}>
       <Card><Text style={{ fontSize: 20, fontWeight: '700' }}>{c.customer_name}</Text><Muted>{c.phone} · วันเกิด {date(c.dob)}</Muted>{c.notes ? <Text style={{ marginTop: 4 }}>📝 {c.notes}</Text> : null}</Card>

@@ -23,7 +23,7 @@ export default function Register() {
       <Input label="ตั้งรหัสผ่าน * (อย่างน้อย 6 ตัว)" value={f.password} onChangeText={set('password')} secureTextEntry />
       <Input label="วันเกิด (ปปปป-ดด-วว)" value={f.dob} onChangeText={set('dob')} placeholder="1995-04-30" />
       <Input label="ที่อยู่" value={f.address} onChangeText={set('address')} multiline />
-      <Input label="ประวัติแพ้สารเคมี / ข้อควรระวัง" value={f.allergies} onChangeText={set('allergies')} multiline placeholder="เช่น แพ้สีย้อมผม PPD" />
+      <Input label="ประวัติแพ้สารเคมี / ข้อควรระวัง" hint="ถ้าไม่แพ้ ไม่ต้องกรอก" value={f.allergies} onChangeText={set('allergies')} multiline placeholder="เช่น แพ้สีย้อมผม PPD" />
       <Pressable onPress={() => setConsent(!consent)} style={{ flexDirection: 'row', gap: 10, backgroundColor: C.white, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.border, marginBottom: 12 }}>
         <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: C.brand, backgroundColor: consent ? C.brand : C.white, alignItems: 'center', justifyContent: 'center' }}>{consent && <Text style={{ color: C.white }}>✓</Text>}</View>
         <Text style={{ flex: 1, fontSize: 13, color: C.text }}>ยินยอมให้ร้านเก็บและใช้ข้อมูลส่วนบุคคล รวมถึงข้อมูลการแพ้สารเคมีและรูปภาพก่อน/หลังทำผม เพื่อความปลอดภัยและการให้บริการ ตาม PDPA</Text>

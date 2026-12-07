@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { minutes } from '../../lib/format.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
-import { ErrorText, Field, Modal, PageHeader, Spinner, useToast } from '../../components/ui.jsx';
+import { AllergyTag, ErrorText, Field, Modal, PageHeader, Spinner, useToast } from '../../components/ui.jsx';
 
 const STYLE = {
   FREE: 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100',
@@ -36,7 +36,7 @@ export default function Tables() {
             </div>
             {t.status === 'BUSY' && (
               <div className="mt-3 space-y-1 text-sm">
-                <div className="font-semibold">{t.customer_name} {t.has_allergy && <span title="มีประวัติแพ้">⚠️</span>}</div>
+                <div className="font-semibold">{t.customer_name} {t.has_allergy && <AllergyTag />}</div>
                 <div className="text-stone-600">ช่าง: {t.staff_name}</div>
                 <div className="text-stone-600">⏱ {minutes(t.elapsed_minutes)}</div>
               </div>
@@ -62,6 +62,7 @@ function OpenSessionModal({ table, onClose, onChanged }) {
   const toast = useToast();
 
   const close = () => { setCustomer(null); setErr(null); setNote(''); onClose(); };
+  const [busy, run] = useBusy();
   const open = async () => {
     setErr(null);
     try {
@@ -84,7 +85,7 @@ function OpenSessionModal({ table, onClose, onChanged }) {
           </select>
         </Field>
         <ErrorText error={err} />
-        <button className="btn-primary btn-lg w-full" disabled={!customer} onClick={open}>เปิด Session บริการ</button>
+        <button className="btn-primary btn-lg w-full" disabled={busy || !customer} onClick={() => run(open)}>{busy ? 'กำลังบันทึก…' : 'เปิด Session บริการ'}</button>
         <div className="border-t border-stone-100 pt-3">
           {table?.status === 'RESERVED' ? (
             <button className="btn-secondary w-full" onClick={() => reserve(false)}>ยกเลิกการจองโต๊ะ</button>

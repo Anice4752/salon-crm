@@ -17,11 +17,12 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading,
 
 export const Card = ({ children, style }) => <View style={[s.card, style]}>{children}</View>;
 
-export function Input({ label, style, ...props }) {
+export function Input({ label, hint, style, ...props }) {
   return (
     <View style={{ marginBottom: 12 }}>
       {label && <Text style={s.label}>{label}</Text>}
       <TextInput placeholderTextColor="#94a3b8" style={[s.input, props.multiline && { minHeight: 70, textAlignVertical: 'top' }, style]} {...props} />
+      {hint && <Text style={{ color: '#475569', fontSize: 12, marginTop: 4 }}>{hint}</Text>}
     </View>
   );
 }
@@ -36,7 +37,22 @@ export function AllergyBanner({ allergies }) {
   );
 }
 
+/** ป้ายแพ้สารแบบมีตัวหนังสือ (ไม่ใช้ ⚠️ อย่างเดียว) */
+export const AllergyTag = () => (
+  <Text accessibilityLabel="มีประวัติแพ้สารเคมี" style={{ alignSelf: 'flex-start', backgroundColor: '#fee2e2', color: '#b91c1c', fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' }}>⚠️ แพ้สาร</Text>
+);
+
 export const ErrorText = ({ error }) => (error ? <Text style={s.error}>{error.message}{Array.isArray(error.details) ? `\n${error.details.map((d) => d.product_name ? `• ${d.product_name}: เหลือ ${d.current_stock} ${d.unit || ''}` : `• ${d.message}`).join('\n')}` : ''}</Text> : null);
+/** โหลดไม่สำเร็จ: บอกเหตุผลและให้กดลองใหม่ (แทนการหมุนค้างหรือจอว่าง) */
+export const LoadError = ({ error, onRetry }) => (
+  <View style={[s.pad, { marginTop: 24 }]} accessibilityRole="alert">
+    <View style={[s.card, { borderColor: '#fca5a5', backgroundColor: C.redBg, gap: 8 }]}>
+      <Text style={{ color: '#991b1b', fontWeight: '700' }}>โหลดข้อมูลไม่สำเร็จ</Text>
+      <Text style={{ color: '#991b1b' }}>{error?.message || 'ลองใหม่อีกครั้ง'}</Text>
+      {onRetry && <Button title="ลองใหม่" onPress={onRetry} />}
+    </View>
+  </View>
+);
 export const Loading = () => <ActivityIndicator style={{ marginTop: 40 }} color={C.brand} />;
 export const Empty = ({ children }) => <Text style={{ textAlign: 'center', color: C.muted, padding: 24 }}>{children}</Text>;
 export const H = ({ children, style }) => <Text style={[{ fontSize: 17, fontWeight: '700', color: C.text, marginBottom: 8 }, style]}>{children}</Text>;

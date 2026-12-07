@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApi } from '../../lib/hooks.js';
 import { baht, date, PAYMENT_LABEL, qty, today } from '../../lib/format.js';
-import { Empty, PageHeader } from '../../components/ui.jsx';
+import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 const firstOfMonth = () => `${today().slice(0, 8)}01`;
 
@@ -12,6 +12,7 @@ export default function Reports() {
   const [groupBy, setGroupBy] = useState('staff');
   const sales = useApi(tab === 'sales' ? `/reports/sales?from=${from}&to=${to}` : null);
   const usage = useApi(tab === 'usage' ? `/reports/usage?from=${from}&to=${to}&group_by=${groupBy}` : null);
+  const cur = tab === 'sales' ? sales : usage;
 
   return (
     <>
@@ -19,6 +20,7 @@ export default function Reports() {
       <div className="mb-4 flex gap-2">
         {[['usage', 'การเบิกสินค้า (FR-07)'], ['sales', 'ยอดขาย']].map(([k, l]) => <button key={k} className={tab === k ? 'btn-primary' : 'btn-secondary'} onClick={() => setTab(k)}>{l}</button>)}
       </div>
+      {!cur.data && <Spinner error={cur.error} onRetry={cur.reload} />}
 
       {tab === 'usage' && (
         <>

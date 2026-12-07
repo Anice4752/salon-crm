@@ -15,7 +15,9 @@
 | 1 | 6 ธ.ค. 2026 | `backup/before-ux-audit` | `cb0147f` | `salon-crm-before-ux-audit-cb0147f.zip` | มีปฏิทินรายเดือน + แก้เวลาเพี้ยน 7 ชม. แล้ว แต่ยังไม่แก้ UX/QA |
 | 2 | 6 ธ.ค. 2026 | `release/ux-audit` | `e8e4c76` | `salon-crm-after-ux-audit-e8e4c76.zip` | แก้ UX/QA ครบ (C1–C2, M1–M6, Minor) |
 | 3 | 7 ธ.ค. 2026 | `backup/before-db-photos` | `79fb13d` | `salon-crm-before-db-photos-79fb13d.zip` | เหมือนข้อ 2 + เอกสารสรุป `CHANGES-2026-12.md` รูปยังเก็บบนดิสก์ (`server/uploads`) |
-| 4 | 7 ธ.ค. 2026 | `release/db-photos` | (commit ที่มีไฟล์นี้) | `salon-crm-after-db-photos.zip` | รูป Before/After เก็บในฐานข้อมูล (ตาราง `photos`) — **เวอร์ชันปัจจุบัน** |
+| 4 | 7 ธ.ค. 2026 | `release/db-photos` | (commit ที่มีไฟล์นี้) | `salon-crm-after-db-photos.zip` | รูป Before/After เก็บในฐานข้อมูล (ตาราง `photos`) — **เวอร์ชันที่ขึ้น deploy อยู่ตอนนี้** |
+| 5 | 7 ธ.ค. 2026 | `backup/before-ux-level1` | `6ec6764` | `salon-crm-before-ux-level1-6ec6764.zip` | เหมือนข้อ 4 ก่อนเริ่มแก้ UX ระดับ 1 + ช่องแพ้สาร |
+| 6 | (รอทดสอบในเครื่อง) | `release/ux-level1` (ยังไม่สร้าง) | — | `salon-crm-after-ux-level1.zip` (ยังไม่สร้าง) | UX ระดับ 1 + ช่องแพ้สาร — merge เข้า `main` ในเครื่องแล้ว **ยังไม่ push/deploy** |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
@@ -23,8 +25,9 @@
 |---|---|---|
 | `salon-crm-full-history.bundle` | อัปเดตล่าสุด 7 ธ.ค. 2026 (หลังข้อ 4) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
 | `neon-data-2026-12-07.json` | 7 ธ.ค. 2026 (ก่อน commit ข้อ 4) | ข้อมูลทุกตารางบน Neon แบบ JSON (29 ตาราง ~44 KB) เป็นข้อมูลจำลองทั้งหมด |
+| `neon-data-before-ux-level1.json` | 7 ธ.ค. 2026 (ก่อนรัน `fix-allergies.js`) | ข้อมูลทุกตารางบน Neon รวมรูปในตาราง `photos` (~1.5 MB) มีค่า `allergies` เดิมของลูกค้า #4, #5, #6, #13 |
 
-> ⚠️ `neon-data-2026-12-07.json` มี password hash ของพนักงาน/ลูกค้า และ refresh token ห้ามอัปโหลดขึ้น GitHub หรือส่งต่อ
+> ⚠️ ไฟล์ `neon-data-*.json` มี password hash ของพนักงาน/ลูกค้า และ refresh token ห้ามอัปโหลดขึ้น GitHub หรือส่งต่อ
 > ไฟล์ zip ไม่มี `server/.env` (รหัสฐานข้อมูล, JWT secret) ต้องสำรองแยกเอง
 
 ---
@@ -65,6 +68,8 @@ git ย้อนได้แค่โค้ด ฐานข้อมูลบน
 | 6 ธ.ค. 2026 | ซ่อมเวลาที่เพี้ยน 17 แถว | ไม่ต้องย้อน |
 | 7 ธ.ค. 2026 | สร้างตาราง `photos` (`server/src/db/migrations/2026-12-07-photos.sql`) | `DROP TABLE photos;` (โค้ดเวอร์ชันเก่าไม่ใช้ตารางนี้ ปล่อยไว้ก็ได้) |
 | 7 ธ.ค. 2026 | ล้างลิงก์รูปทดสอบใน `service_history` #1, #3, #5 (ข้อมูลจำลอง) | ไฟล์รูปเดิมถูกลบแล้ว ไม่มีอะไรให้กู้ |
+| 7 ธ.ค. 2026 | ล้างช่อง `allergies` ที่เขียนว่าไม่แพ้ (ไม่มี / ไม่มีแพ้อะไร / None) ของลูกค้า #4, #5, #6, #13 เป็นค่าว่าง (`server/src/db/fix-allergies.js`, audit #48–#51) | ค่าเดิมอยู่ใน `oldValue` ของ audit #48–#51 และใน `neon-data-before-ux-level1.json` ไม่จำเป็นต้องย้อน |
+| 7 ธ.ค. 2026 | แถว audit ที่ลบไม่ได้จากการทดสอบ: #46–#47 `CREATE_CUSTOMER` (ลูกค้าทดสอบที่ลบแล้ว), #52–#58 `LOGIN` ของ admin | ไม่ต้องย้อน ไม่กระทบข้อมูลร้าน |
 
 ถ้าต้องการย้อนฐานข้อมูลทั้งก้อน ใช้ฟีเจอร์ Restore (point-in-time) ในหน้า Neon Console ได้ภายในช่วงเวลาที่แผนของคุณเก็บประวัติไว้
 

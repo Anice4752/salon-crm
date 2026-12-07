@@ -8,6 +8,7 @@ import { ah, badRequest, conflict, unauthorized } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { authenticate, signAccessToken } from '../middleware/auth.js';
+import { normalizeAllergies } from '../lib/allergy.js';
 
 export const router = Router();
 
@@ -79,12 +80,12 @@ router.post('/customer/register', ah(async (req, res) => {
       ({ rows: [c] } = await db.query(
         `UPDATE customers SET customer_name=$1, dob=$2, address=$3, allergies=COALESCE($4, allergies), password_hash=$5, pdpa_consent_at=NOW()
           WHERE customer_id=$6 RETURNING customer_id, customer_name`,
-        [d.customer_name, d.dob || null, d.address || null, d.allergies || null, hash, existing.rows[0].customer_id]));
+        [d.customer_name, d.dob || null, d.address || null, normalizeAllergies(d.allergies), hash, existing.rows[0].customer_id]));
     } else {
       ({ rows: [c] } = await db.query(
         `INSERT INTO customers (customer_name, phone, dob, address, allergies, password_hash, pdpa_consent_at)
          VALUES ($1,$2,$3,$4,$5,$6,NOW()) RETURNING customer_id, customer_name`,
-        [d.customer_name, d.phone, d.dob || null, d.address || null, d.allergies || null, hash]));
+        [d.customer_name, d.phone, d.dob || null, d.address || null, normalizeAllergies(d.allergies), hash]));
     }
     const tokens = await issueTokens(db, { customerId: c.customer_id }, customerClaims(c));
     return { ...tokens, user: customerClaims(c) };

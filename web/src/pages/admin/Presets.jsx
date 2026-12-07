@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, qty } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner } from '../../components/ui.jsx';
 
 /** FR-02: สร้าง Preset (สูตรบริการ) — เลือกสินค้าและปริมาณต่อการบริการ 1 ครั้ง */
 export default function Presets() {
-  const { data, reload } = useApi('/presets?all=1');
+  const { data, error, reload } = useApi('/presets?all=1');
   const products = useApi('/products');
   const services = useApi('/services');
   const [f, setF] = useState(null);
@@ -14,6 +14,7 @@ export default function Presets() {
 
   const edit = (p) => { setErr(null); setF(p ? { ...p, service_id: p.service_id ? String(p.service_id) : '', items: p.items.map((i) => ({ product_id: String(i.product_id), quantity_used: i.quantity_used })) } : { preset_name: '', service_id: '', description: '', is_active: true, items: [{ product_id: '', quantity_used: '' }] }); };
   const upd = (i, k, v) => setF({ ...f, items: f.items.map((x, j) => (j === i ? { ...x, [k]: v } : x)) });
+  const [busy, run] = useBusy();
   const save = async () => {
     setErr(null);
     const body = { preset_name: f.preset_name, service_id: f.service_id ? Number(f.service_id) : null, description: f.description, is_active: f.is_active,
@@ -24,6 +25,7 @@ export default function Presets() {
   return (
     <>
       <PageHeader title="Preset สูตรบริการ" subtitle="เมื่อช่างเลือก Preset ระบบจะตัดสต๊อกทุกรายการตามปริมาณนี้อัตโนมัติ" actions={<button className="btn-primary" onClick={() => edit(null)}>+ สร้าง Preset</button>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="grid gap-3 md:grid-cols-2">
         {data?.map((p) => (
           <div key={p.preset_id} className={`card ${p.is_active ? '' : 'opacity-50'}`}>
@@ -57,7 +59,7 @@ export default function Presets() {
             <button className="text-sm text-brand-600 underline" onClick={() => setF({ ...f, items: [...f.items, { product_id: '', quantity_used: '' }] })}>+ เพิ่มสินค้า</button>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} /> เปิดใช้งาน</label>
             <ErrorText error={err} />
-            <button className="btn-primary w-full" onClick={save}>บันทึก Preset</button>
+            <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก Preset'}</button>
           </div>
         )}
       </Modal>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { searchState } from '../lib/search.js';
+import { useBusy } from '../lib/hooks.js';
 import { AllergyBanner, ErrorText, Field } from './ui.jsx';
 
 /** ค้นหาลูกค้าด้วยเบอร์โทร/ชื่อ (FR-10) และแสดงประวัติแพ้ทันที — ถ้าไม่พบ สร้างใหม่ได้ */
@@ -10,6 +11,7 @@ export default function CustomerPicker({ value, onChange }) {
   const [resultFor, setResultFor] = useState(null);
   const [searchErr, setSearchErr] = useState(null);
   const [notice, setNotice] = useState('');
+  const [busy, run] = useBusy();
   const [creating, setCreating] = useState(false);
   const [f, setF] = useState({ customer_name: '', phone: '', allergies: '' });
   const [err, setErr] = useState(null);
@@ -50,9 +52,9 @@ export default function CustomerPicker({ value, onChange }) {
         <div className="font-medium">ลงทะเบียนลูกค้าใหม่</div>
         <Field label="ชื่อ-นามสกุล"><input className="input" value={f.customer_name} onChange={(e) => setF({ ...f, customer_name: e.target.value })} /></Field>
         <Field label="เบอร์โทร"><input className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-        <Field label="ประวัติแพ้สารเคมี (ถ้ามี)"><textarea className="input" rows={2} value={f.allergies} onChange={(e) => setF({ ...f, allergies: e.target.value })} /></Field>
+        <Field label="ประวัติแพ้สารเคมี" hint="ถ้าไม่แพ้ ไม่ต้องกรอก"><textarea className="input" rows={2} value={f.allergies} onChange={(e) => setF({ ...f, allergies: e.target.value })} /></Field>
         <ErrorText error={err} />
-        <div className="flex gap-2"><button type="button" className="btn-primary" onClick={save}>บันทึก</button><button type="button" className="btn-secondary" onClick={() => setCreating(false)}>ยกเลิก</button></div>
+        <div className="flex gap-2"><button type="button" className="btn-primary" disabled={busy} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button><button type="button" className="btn-secondary" onClick={() => setCreating(false)}>ยกเลิก</button></div>
       </div>
     );
   }

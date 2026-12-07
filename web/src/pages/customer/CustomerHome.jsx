@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, date, dateTime, today } from '../../lib/format.js';
 import { Empty, ErrorText, Field, Modal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
@@ -84,6 +84,7 @@ function BookModal({ open, onClose, onSaved }) {
   const shop = useApi(open ? '/shop-info' : null);
   const [f, setF] = useState({ service_id: '', date: today(), time: '10:00' });
   const [err, setErr] = useState(null);
+  const [busy, run] = useBusy();
   const save = async () => {
     setErr(null);
     try { await api('/me/appointments', { method: 'POST', body: { service_id: Number(f.service_id), appointment_time: `${f.date}T${f.time}:00` } }); onSaved(); onClose(); setErr(null); } catch (e) { setErr(e); }
@@ -97,7 +98,7 @@ function BookModal({ open, onClose, onSaved }) {
           <Field label="เวลา" hint={shop.data && `ร้านเปิด ${shop.data.shop_open}–${shop.data.shop_close} น.`}><input className="input" type="time" min={shop.data?.shop_open} max={shop.data?.shop_close} value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
         </div>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={!f.service_id} onClick={save}>ยืนยันการจอง</button>
+        <button className="btn-primary w-full" disabled={busy || !f.service_id} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการจอง'}</button>
       </div>
     </Modal>
   );
@@ -107,6 +108,7 @@ function EditMe({ open, me, onClose, onSaved }) {
   const [f, setF] = useState(null);
   const v = f || { customer_name: me.customer_name, dob: me.dob || '', address: me.address || '', allergies: me.allergies || '' };
   const [err, setErr] = useState(null);
+  const [busy, run] = useBusy();
   const save = async () => { try { await api('/me', { method: 'PUT', body: { ...v, dob: v.dob || null } }); onSaved(); onClose(); setF(null); } catch (e) { setErr(e); } };
   return (
     <Modal open={open} title="แก้ไขข้อมูลของฉัน" onClose={onClose}>
@@ -114,9 +116,9 @@ function EditMe({ open, me, onClose, onSaved }) {
         <Field label="ชื่อ"><input className="input" value={v.customer_name} onChange={(e) => setF({ ...v, customer_name: e.target.value })} /></Field>
         <Field label="วันเกิด"><input className="input" type="date" value={v.dob} onChange={(e) => setF({ ...v, dob: e.target.value })} /></Field>
         <Field label="ที่อยู่"><textarea className="input" value={v.address} onChange={(e) => setF({ ...v, address: e.target.value })} /></Field>
-        <Field label="ประวัติแพ้สารเคมี"><textarea className="input" value={v.allergies} onChange={(e) => setF({ ...v, allergies: e.target.value })} /></Field>
+        <Field label="ประวัติแพ้สารเคมี" hint="ถ้าไม่แพ้ ไม่ต้องกรอก"><textarea className="input" value={v.allergies} onChange={(e) => setF({ ...v, allergies: e.target.value })} /></Field>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+        <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
       </div>
     </Modal>
   );

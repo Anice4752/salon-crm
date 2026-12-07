@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApi } from '../../lib/hooks.js';
 import { dateTime, qty, today } from '../../lib/format.js';
-import { Empty, PageHeader } from '../../components/ui.jsx';
+import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 const TYPE = { USAGE: 'เบิกใช้', PURCHASE: 'รับเข้า', DAMAGE: 'ของเสีย', ADJUST: 'ปรับยอด', RETURN: 'คืนสต๊อก' };
 
@@ -9,12 +9,13 @@ export default function InventoryLogs() {
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
   const [type, setType] = useState('');
-  const { data } = useApi(`/inventory-logs?from=${from}&to=${to}${type ? `&type=${type}` : ''}`);
+  const { data, error, reload } = useApi(`/inventory-logs?from=${from}&to=${to}${type ? `&type=${type}` : ''}`);
   return (
     <>
       <PageHeader title="Log การเบิกสินค้า" subtitle="บันทึกถาวร แก้ไข/ลบไม่ได้ (Immutable)"
         actions={<><select className="input w-auto" value={type} onChange={(e) => setType(e.target.value)}><option value="">ทุกประเภท</option>{Object.entries(TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <input type="date" className="input w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" className="input w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         {data?.length === 0 ? <Empty>ไม่มีรายการ</Empty> : (
           <table className="table">

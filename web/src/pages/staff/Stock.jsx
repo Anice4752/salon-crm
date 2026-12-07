@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { qty } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useToast } from '../../components/ui.jsx';
@@ -45,6 +45,7 @@ function AdjustModal({ product, onClose, onSaved }) {
   const [f, setF] = useState({ type: 'PURCHASE', quantity: '', reason: '', packs: true });
   const [err, setErr] = useState(null);
   const toast = useToast();
+  const [busy, run] = useBusy();
   if (!product) return null;
   const usePack = f.type === 'PURCHASE' && product.pack_size > 1 && f.packs;
   const base = Number(f.quantity || 0) * (usePack ? product.pack_size : 1);
@@ -74,7 +75,7 @@ function AdjustModal({ product, onClose, onSaved }) {
         )}
         <Field label="เหตุผล (บังคับ)"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="เช่น รับของจากซัพพลายเออร์ / ขวดแตก" /></Field>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={!f.quantity || !f.reason} onClick={save}>บันทึก</button>
+        <button className="btn-primary w-full" disabled={busy || !f.quantity || !f.reason} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
       </div>
     </Modal>
   );

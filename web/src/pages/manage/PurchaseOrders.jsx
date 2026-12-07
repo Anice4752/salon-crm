@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, dateTime } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader, useDialog, useToast } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const STATUS = { ORDERED: ['สั่งแล้ว', 'bg-sky-100 text-sky-700'], RECEIVED: ['รับของแล้ว', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100'] };
 
 export default function PurchaseOrders() {
-  const { data, reload } = useApi('/purchase-orders');
+  const { data, error, reload } = useApi('/purchase-orders');
   const [open, setOpen] = useState(false);
   const toast = useToast();
   const { confirm } = useDialog();
@@ -20,6 +20,7 @@ export default function PurchaseOrders() {
   return (
     <>
       <PageHeader title="ใบสั่งซื้อสินค้า (PO)" actions={<button className="btn-primary" onClick={() => setOpen(true)}>+ สร้าง PO</button>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="space-y-3">
         {data?.map((po) => (
           <div key={po.po_id} className="card">
@@ -48,6 +49,7 @@ function CreatePo({ open, onClose, onSaved }) {
   const low = products.data?.filter((p) => p.stock_status !== 'OK') || [];
   const addLow = () => setItems(low.map((p) => ({ product_id: p.product_id, unit_type: p.pack_size > 1 ? 'PACK' : 'BASE', quantity_ordered: 1, unit_cost: p.cost_price || 0 })));
   const upd = (i, k, v) => setItems(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const [busy, run] = useBusy();
   const save = async () => {
     setErr(null);
     try {
@@ -79,7 +81,7 @@ function CreatePo({ open, onClose, onSaved }) {
         })}
         <button className="text-sm text-brand-600 underline" onClick={() => setItems([...items, { product_id: '', unit_type: 'PACK', quantity_ordered: 1, unit_cost: 0 }])}>+ เพิ่มรายการ</button>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={items.length === 0} onClick={save}>บันทึก PO</button>
+        <button className="btn-primary w-full" disabled={busy || items.length === 0} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'บันทึก PO'}</button>
       </div>
     </Modal>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { api } from '../../lib/api';
-import { useApi } from '../../lib/hooks';
+import { useApi, useBusy } from '../../lib/hooks';
 import { baht, dateTime, today } from '../../lib/format';
 import { Button, C, Card, ErrorText, H, Input, Muted, s } from '../../components/ui';
 
@@ -15,6 +15,7 @@ export default function Booking() {
   const [d, setD] = useState(today());
   const [t, setT] = useState('10:00');
   const [err, setErr] = useState(null);
+  const [busy, run] = useBusy();
   const book = async () => {
     setErr(null);
     try { await api('/me/appointments', { method: 'POST', body: { service_id: sid, appointment_time: `${d}T${t}:00` } }); appts.reload(); Alert.alert('จองคิวแล้ว', 'รอร้านยืนยัน'); } catch (e) { setErr(e); }
@@ -36,7 +37,7 @@ export default function Booking() {
           <View style={{ width: 110 }}><Input label="เวลา" value={t} onChangeText={setT} /></View>
         </View>
         <ErrorText error={err} />
-        <Button title="ยืนยันการจอง" disabled={!sid} onPress={book} />
+        <Button title="ยืนยันการจอง" disabled={!sid} loading={busy} onPress={() => run(book)} />
       </Card>
       <H>นัดของฉัน</H>
       {appts.data?.map((a) => (

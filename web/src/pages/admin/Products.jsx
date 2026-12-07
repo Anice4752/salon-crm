@@ -1,21 +1,22 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, qty } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader, StockBadge, useDialog } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useDialog } from '../../components/ui.jsx';
 
 const UNITS = ['ml', 'g', 'หลอด', 'ขวด', 'ชิ้น', 'ซอง'];
 const blank = { product_name: '', barcode: '', category_id: '', unit: 'ml', pack_unit: '', pack_size: 1, price: 0, cost_price: '', min_stock_level: 0, initial_stock: 0 };
 
 /** FR-01: เพิ่มสินค้าพร้อมหน่วยวัดและ Threshold */
 export default function Products() {
-  const { data, reload } = useApi('/products');
+  const { data, error, reload } = useApi('/products');
   const cats = useApi('/product-categories');
   const [f, setF] = useState(null);
   const [err, setErr] = useState(null);
   const { ask } = useDialog();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
+  const [busy, run] = useBusy();
   const save = async () => {
     setErr(null);
     const body = { ...f, category_id: f.category_id ? Number(f.category_id) : null, cost_price: f.cost_price === '' ? null : f.cost_price, pack_unit: f.pack_unit || null };
@@ -30,6 +31,7 @@ export default function Products() {
   return (
     <>
       <PageHeader title="สินค้า & Threshold" subtitle="กำหนดหน่วยย่อยและเกณฑ์แจ้งเตือนของแต่ละสินค้า" actions={<button className="btn-primary" onClick={() => { setErr(null); setF({ ...blank }); }}>+ เพิ่มสินค้า</button>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         <table className="table">
           <thead><tr><th>สินค้า</th><th>หมวด</th><th>หน่วย</th><th className="text-right">คงเหลือ</th><th className="text-right">Threshold</th><th className="text-right">ราคาขาย</th><th>สถานะ</th><th /></tr></thead>
@@ -68,7 +70,7 @@ export default function Products() {
             </div>
             {f.product_id && <p className="text-xs text-stone-400">การเปลี่ยนจำนวนสต๊อกให้ทำที่หน้า "สต๊อกสินค้า" เพื่อบันทึกเหตุผลลง Log</p>}
             <ErrorText error={err} />
-            <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+            <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
           </div>
         )}
       </Modal>

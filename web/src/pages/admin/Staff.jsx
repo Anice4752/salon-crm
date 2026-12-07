@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { dateTime, ROLE_LABEL } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner } from '../../components/ui.jsx';
 
 export default function StaffAdmin() {
-  const { data, reload } = useApi('/staff');
+  const { data, error, reload } = useApi('/staff');
   const [f, setF] = useState(null);
   const [err, setErr] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const [busy, run] = useBusy();
   const save = async () => {
     setErr(null);
     const body = { staff_name: f.staff_name, phone: f.phone, role: f.role_name, is_active: f.is_active, line_user_id: f.line_user_id, username: f.username, unlock: f.unlock };
@@ -18,6 +19,7 @@ export default function StaffAdmin() {
   return (
     <>
       <PageHeader title="พนักงาน & สิทธิ์" subtitle="Admin ⊇ Manager ⊇ Staff" actions={<button className="btn-primary" onClick={() => { setErr(null); setF({ staff_name: '', phone: '', role_name: 'staff', is_active: true, line_user_id: '', username: '', password: '' }); }}>+ เพิ่มพนักงาน</button>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         <table className="table"><thead><tr><th>ชื่อ</th><th>ชื่อผู้ใช้</th><th>สิทธิ์</th><th>เข้าระบบล่าสุด</th><th>สถานะ</th><th /></tr></thead>
           <tbody>{data?.map((s) => (
@@ -37,14 +39,14 @@ export default function StaffAdmin() {
               <Field label="สิทธิ์"><select className="input" value={f.role_name} onChange={set('role_name')}>{Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="ชื่อผู้ใช้"><input className="input" value={f.username} onChange={set('username')} /></Field>
-              <Field label={f.staff_id ? 'รหัสผ่านใหม่ (เว้นว่างได้)' : 'รหัสผ่าน (≥ 8 ตัว)'}><input className="input" type="password" value={f.password} onChange={set('password')} /></Field>
+              <Field label="ชื่อผู้ใช้"><input className="input" autoComplete="off" value={f.username} onChange={set('username')} /></Field>
+              <Field label={f.staff_id ? 'รหัสผ่านใหม่ (เว้นว่างได้)' : 'รหัสผ่าน (≥ 8 ตัว)'}><input className="input" type="password" autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
             </div>
             <Field label="LINE userId (รับแจ้งเตือนสต๊อก)" hint="สำหรับ Admin: ได้จาก webhook ของ LINE OA หลังเพิ่มเพื่อน"><input className="input" value={f.line_user_id} onChange={set('line_user_id')} /></Field>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.is_active} onChange={set('is_active')} /> เปิดใช้งาน (ปิด = ยกเลิกการเข้าระบบทันที)</label>
             {f.is_locked && <label className="flex items-center gap-2 text-sm text-red-700"><input type="checkbox" checked={Boolean(f.unlock)} onChange={set('unlock')} /> ปลดล็อกบัญชี</label>}
             <ErrorText error={err} />
-            <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+            <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
           </div>
         )}
       </Modal>

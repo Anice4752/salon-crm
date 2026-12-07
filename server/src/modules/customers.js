@@ -10,6 +10,7 @@ import { shopHoursText, withinShopHours } from '../lib/hours.js';
 import { audit } from '../lib/audit.js';
 import { requireCustomer, requireStaff } from '../middleware/auth.js';
 import { deletePhotos, savePhoto } from '../lib/photos.js';
+import { normalizeAllergies } from '../lib/allergy.js';
 
 export const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
@@ -70,7 +71,7 @@ router.post('/', requireStaff(), ah(async (req, res) => {
   try {
     const { rows: [c] } = await query(
       `INSERT INTO customers (customer_name, phone, dob, address, allergies, notes) VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${PUBLIC_COLS}`,
-      [d.customer_name, d.phone, d.dob || null, d.address ?? null, d.allergies ?? null, d.notes ?? null]);
+      [d.customer_name, d.phone, d.dob || null, d.address ?? null, normalizeAllergies(d.allergies), d.notes ?? null]);
     await audit({ query }, { staffId: req.user.sub, action: 'CREATE_CUSTOMER', targetType: 'customers', targetId: c.customer_id, ip: req.ip });
     res.status(201).json(c);
   } catch (e) {
@@ -103,7 +104,7 @@ router.put('/:id', requireStaff(), ah(async (req, res) => {
     if (!old) throw notFound();
     const { rows: [row] } = await db.query(
       `UPDATE customers SET customer_name=$1, phone=$2, dob=$3, address=$4, allergies=$5, notes=$6 WHERE customer_id=$7 RETURNING ${PUBLIC_COLS}`,
-      [d.customer_name, d.phone, d.dob || null, d.address ?? null, d.allergies ?? null, d.notes ?? null, old.customer_id]);
+      [d.customer_name, d.phone, d.dob || null, d.address ?? null, normalizeAllergies(d.allergies), d.notes ?? null, old.customer_id]);
     // การแก้ข้อมูลแพ้สารเคมีเป็นข้อมูลสำคัญ จึงเก็บ audit ทุกครั้ง
     await audit(db, { staffId: req.user.sub, action: 'UPDATE_CUSTOMER', targetType: 'customers', targetId: old.customer_id, oldValue: old, newValue: row, ip: req.ip });
     return row;
@@ -180,7 +181,7 @@ meRouter.put('/', ah(async (req, res) => {
   }), req.body);
   const { rows: [c] } = await query(
     `UPDATE customers SET customer_name=$1, dob=$2, address=$3, allergies=$4 WHERE customer_id=$5 RETURNING ${PUBLIC_COLS}`,
-    [d.customer_name, d.dob || null, d.address ?? null, d.allergies ?? null, req.user.sub]);
+    [d.customer_name, d.dob || null, d.address ?? null, normalizeAllergies(d.allergies), req.user.sub]);
   res.json(c);
 }));
 

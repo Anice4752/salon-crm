@@ -27,3 +27,22 @@ export function useApi(path, { intervalMs } = {}) {
 
   return { data, error, loading, reload };
 }
+
+/** const [busy, run] = useBusy(); <Button loading={busy} onPress={() => run(save)} />
+ *  กันกดซ้ำ: ระหว่างที่ยังทำงานไม่เสร็จ การเรียก run ซ้ำจะถูกข้าม */
+export function useBusy() {
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const run = useCallback(async (fn) => {
+    if (pending.current) return undefined;
+    pending.current = true;
+    setBusy(true);
+    try {
+      return await fn();
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }, []);
+  return [busy, run];
+}

@@ -3,17 +3,18 @@ import { router } from 'expo-router';
 import { useAuth } from '../../lib/auth';
 import { useApi } from '../../lib/hooks';
 import { baht, date } from '../../lib/format';
-import { Button, C, Card, H, Muted, s } from '../../components/ui';
+import { Button, C, Card, H, LoadError, Loading, Muted, s } from '../../components/ui';
 
 const ROLE = { admin: 'ผู้ดูแลระบบ', manager: 'ผู้จัดการ', staff: 'พนักงาน' };
 
 /** ยอดงานและค่าคอมมิชชันของช่าง (Use Case: Staff) */
 export default function Me() {
   const { user, logout } = useAuth();
-  const { data } = useApi('/my-work', { intervalMs: 60000 });
+  const { data, error, reload } = useApi('/my-work', { intervalMs: 60000 });
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.pad}>
       <Card><Text style={{ fontSize: 18, fontWeight: '700' }}>{user?.name}</Text><Muted>{ROLE[user?.role]}</Muted></Card>
+      {!data && (error ? <LoadError error={error} onRetry={reload} /> : <Loading />)}
       {data && (
         <>
           <View style={{ flexDirection: 'row', gap: 12 }}>

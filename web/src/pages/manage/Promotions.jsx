@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, date, today } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner } from '../../components/ui.jsx';
 
 const blank = () => ({ promo_name: '', discount_type: 'PERCENT', discount_value: '', min_spend: 0, start_date: today(), end_date: today() });
 
 export default function Promotions() {
-  const { data, reload } = useApi('/promotions');
+  const { data, error, reload } = useApi('/promotions');
   const [f, setF] = useState(null);
   const [err, setErr] = useState(null);
+  const [busy, run] = useBusy();
   const save = async () => {
     setErr(null);
     const body = { ...f, start_date: `${f.start_date}T00:00:00`, end_date: `${f.end_date}T23:59:59` };
@@ -21,6 +22,7 @@ export default function Promotions() {
   return (
     <>
       <PageHeader title="โปรโมชัน" actions={<button className="btn-primary" onClick={() => setF(blank())}>+ สร้างโปรโมชัน</button>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         <table className="table">
           <thead><tr><th>ชื่อ</th><th>ส่วนลด</th><th>ขั้นต่ำ</th><th>ช่วงเวลา</th><th>สถานะ</th><th /></tr></thead>
@@ -49,7 +51,7 @@ export default function Promotions() {
               <Field label="สิ้นสุด"><input className="input" type="date" value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></Field>
             </div>
             <ErrorText error={err} />
-            <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+            <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
           </div>
         )}
       </Modal>

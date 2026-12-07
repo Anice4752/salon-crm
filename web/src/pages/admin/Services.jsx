@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader, useDialog, useToast } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 export default function Services() {
-  const { data, reload } = useApi('/services');
+  const { data, error, reload } = useApi('/services');
   const cats = useApi('/service-categories');
   const [f, setF] = useState(null);
   const [err, setErr] = useState(null);
   const { ask } = useDialog();
   const toast = useToast();
+  const [busy, run] = useBusy();
   const save = async () => {
     setErr(null);
     try { await api(f.service_id ? `/services/${f.service_id}` : '/services', { method: f.service_id ? 'PUT' : 'POST', body: { ...f, category_id: f.category_id ? Number(f.category_id) : null } }); setF(null); reload(); } catch (e) { setErr(e); }
@@ -23,6 +24,7 @@ export default function Services() {
   return (
     <>
       <PageHeader title="บริการ & ราคา" actions={<><button className="btn-secondary" onClick={addCat}>+ หมวด</button><button className="btn-primary" onClick={() => setF({ service_name: '', category_id: '', price: '', duration_minutes: 60 })}>+ เพิ่มบริการ</button></>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         <table className="table"><thead><tr><th>บริการ</th><th>หมวด</th><th className="text-right">ราคา</th><th className="text-right">เวลา (นาที)</th><th /></tr></thead>
           <tbody>{data?.map((s) => <tr key={s.service_id}><td className="font-medium">{s.service_name}</td><td>{s.category_name || '-'}</td><td className="text-right">{baht(s.price)}</td><td className="text-right">{s.duration_minutes}</td><td><button className="text-sm text-brand-600" onClick={() => setF({ ...s, category_id: s.category_id ? String(s.category_id) : '' })}>แก้ไข</button></td></tr>)}</tbody></table>
@@ -37,7 +39,7 @@ export default function Services() {
               <Field label="เวลามาตรฐาน (นาที)"><input className="input" type="number" value={f.duration_minutes} onChange={(e) => setF({ ...f, duration_minutes: e.target.value })} /></Field>
             </div>
             <ErrorText error={err} />
-            <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+            <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
           </div>
         )}
       </Modal>

@@ -2,11 +2,11 @@ import { Image, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { dateTime } from '../../lib/format';
-import { Card, Empty, Loading, Muted, s } from '../../components/ui';
+import { Card, Empty, LoadError, Loading, Muted, s } from '../../components/ui';
 
 export default function History() {
-  const { data: me, reload } = useApi('/me');
-  if (!me) return <Loading />;
+  const { data: me, error, reload } = useApi('/me');
+  if (!me) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.pad} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />}>
       {me.history.length === 0 && <Empty>ยังไม่มีประวัติ</Empty>}

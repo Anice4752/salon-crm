@@ -1,15 +1,17 @@
 import { FlatList, RefreshControl, Text } from 'react-native';
 import { api } from '../../lib/api';
-import { useApi } from '../../lib/hooks';
+import { useApi, useBusy } from '../../lib/hooks';
 import { dateTime, qty } from '../../lib/format';
-import { Button, C, Card, Empty, Muted, s } from '../../components/ui';
+import { Button, C, Card, Empty, LoadError, Loading, Muted, s } from '../../components/ui';
 
 export default function Alerts() {
-  const { data, reload } = useApi('/alerts?all=1', { intervalMs: 30000 });
+  const { data, error, reload } = useApi('/alerts?all=1', { intervalMs: 30000 });
+  const [busy, run] = useBusy();
+  if (!data) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   return (
     <FlatList style={s.screen} contentContainerStyle={{ padding: 12, gap: 8 }} data={data || []} keyExtractor={(a) => String(a.alert_id)}
       refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />}
-      ListHeaderComponent={<Button title="อ่านทั้งหมดแล้ว" variant="secondary" onPress={async () => { await api('/alerts/read', { method: 'POST', body: {} }); reload(); }} />}
+      ListHeaderComponent={<Button title="อ่านทั้งหมดแล้ว" variant="secondary" loading={busy} onPress={() => run(async () => { await api('/alerts/read', { method: 'POST', body: {} }); reload(); })} />}
       ListEmptyComponent={<Empty>ไม่มีการแจ้งเตือน</Empty>}
       renderItem={({ item: a }) => (
         <Card style={[{ borderColor: a.level === 'CRITICAL' ? '#f87171' : '#fcd34d' }, a.is_read && { opacity: 0.5 }]}>

@@ -2,7 +2,7 @@ import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApi } from '../../lib/hooks';
 import { minutes } from '../../lib/format';
-import { C, Loading, Muted, s } from '../../components/ui';
+import { AllergyTag, C, Empty, LoadError, Loading, Muted, s } from '../../components/ui';
 
 const ST = {
   FREE: { bg: C.greenBg, border: '#6ee7b7', label: 'ว่าง' },
@@ -12,11 +12,12 @@ const ST = {
 
 /** FR-13: สถานะโต๊ะ Real-time (Polling ทุก 5 วินาที) */
 export default function Tables() {
-  const { data, loading, reload } = useApi('/tables', { intervalMs: 5000 });
-  if (loading && !data) return <Loading />;
+  const { data, error, reload } = useApi('/tables', { intervalMs: 5000 });
+  if (!data) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   return (
     <FlatList style={s.screen} contentContainerStyle={{ padding: 12, gap: 12 }} data={data || []} numColumns={2} columnWrapperStyle={{ gap: 12 }}
       keyExtractor={(t) => t.table_number} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />}
+      ListEmptyComponent={<Empty>ยังไม่มีโต๊ะ ให้ Admin เพิ่มโต๊ะในเว็บ</Empty>}
       ListHeaderComponent={<Muted>อัปเดตอัตโนมัติทุก 5 วินาที · แตะโต๊ะว่างเพื่อเปิด Session</Muted>}
       renderItem={({ item: t }) => (
         <Pressable onPress={() => (t.status === 'BUSY' ? router.push(`/session/${t.session_id}`) : router.push({ pathname: '/open-session', params: { table: t.table_number, reserved: t.status === 'RESERVED' ? '1' : '' } }))}
@@ -24,7 +25,7 @@ export default function Tables() {
           <View style={s.row}><Text style={{ fontSize: 22, fontWeight: '800' }}>{t.table_number}</Text><Text style={{ fontSize: 12 }}>{ST[t.status].label}</Text></View>
           {t.status === 'BUSY' && (
             <View style={{ marginTop: 8, gap: 2 }}>
-              <Text style={{ fontWeight: '700' }}>{t.customer_name} {t.has_allergy ? '⚠️' : ''}</Text>
+              <Text style={{ fontWeight: '700' }}>{t.customer_name}</Text>{t.has_allergy && <AllergyTag />}
               <Muted>ช่าง {t.staff_name}</Muted>
               <Muted>⏱ {minutes(t.elapsed_minutes)}</Muted>
             </View>

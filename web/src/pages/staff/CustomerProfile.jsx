@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { AllergyBanner, Empty, ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
@@ -34,10 +34,10 @@ export default function CustomerProfile() {
           <div className="space-y-3">
             {c.history.map((h) => (
               <div key={h.history_id} className="rounded-lg border border-stone-200 p-3 text-sm">
-                <div className="flex justify-between"><b>{h.preset_name || 'บริการ'}</b><span className="text-stone-400">{dateTime(h.created_at)} · {h.staff_name}</span></div>
+                <div className="flex justify-between"><b>{h.preset_name || 'บริการ'}</b><span className="text-stone-500">{dateTime(h.created_at)} · {h.staff_name}</span></div>
                 <div className="mt-1 text-stone-600">{h.formula_notes}</div>
                 {h.hair_condition && <div className="mt-1"><b>สภาพผม:</b> {h.hair_condition}</div>}
-                {h.chemicals.length > 0 && <div className="mt-1 text-xs text-stone-400">เคมีที่ใช้: {h.chemicals.map((x) => `${x.product_name} ${qty(x.quantity_used, x.unit)}`).join(', ')}</div>}
+                {h.chemicals.length > 0 && <div className="mt-1 text-sm text-stone-700">เคมีที่ใช้: {h.chemicals.map((x) => `${x.product_name} ${qty(x.quantity_used, x.unit)}`).join(', ')}</div>}
                 {(h.before_photo_url || h.after_photo_url) && (
                   <div className="mt-2 flex gap-2">
                     {h.before_photo_url && <figure><img className="h-28 rounded object-cover" alt="before" src={assetUrl(h.before_photo_url)} /><figcaption className="text-xs">Before</figcaption></figure>}
@@ -71,6 +71,7 @@ function EditCustomer({ open, c, onClose, onSaved }) {
   const [err, setErr] = useState(null);
   const v = f || { customer_name: c.customer_name, phone: c.phone, dob: c.dob || '', address: c.address || '', allergies: c.allergies || '', notes: c.notes || '' };
   const set = (k) => (e) => setF({ ...v, [k]: e.target.value });
+  const [busy, run] = useBusy();
   const save = async () => {
     try { await api(`/customers/${c.customer_id}`, { method: 'PUT', body: v }); onSaved(); onClose(); setF(null); } catch (e) { setErr(e); }
   };
@@ -81,10 +82,10 @@ function EditCustomer({ open, c, onClose, onSaved }) {
         <Field label="เบอร์โทร"><input className="input" value={v.phone} onChange={set('phone')} /></Field>
         <Field label="วันเกิด"><input className="input" type="date" value={v.dob} onChange={set('dob')} /></Field>
         <Field label="ที่อยู่"><textarea className="input" rows={2} value={v.address} onChange={set('address')} /></Field>
-        <Field label="ประวัติแพ้สารเคมี"><textarea className="input border-red-300" rows={2} value={v.allergies} onChange={set('allergies')} /></Field>
+        <Field label="ประวัติแพ้สารเคมี" hint="ถ้าไม่แพ้ ไม่ต้องกรอก"><textarea className="input border-red-300" rows={2} value={v.allergies} onChange={set('allergies')} /></Field>
         <Field label="บันทึกส่วนตัว"><textarea className="input" rows={2} value={v.notes} onChange={set('notes')} /></Field>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" onClick={save}>บันทึก</button>
+        <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
       </div>
     </Modal>
   );
@@ -96,6 +97,7 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
   const [err, setErr] = useState(null);
   const toast = useToast();
   const v = vouchers.data?.find((x) => String(x.voucher_id) === f.voucher_id);
+  const [busy, run] = useBusy();
   const save = async () => {
     try { await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { ...f, voucher_id: Number(f.voucher_id) } }); toast('ขาย Voucher แล้ว'); onSaved(); onClose(); } catch (e) { setErr(e); }
   };
@@ -122,7 +124,7 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
           </select>
         </Field>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={!v} onClick={save}>ยืนยันการขาย</button>
+        <button className="btn-primary w-full" disabled={busy || !v} onClick={() => run(save)}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}</button>
       </div>
     </Modal>
   );

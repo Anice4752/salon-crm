@@ -1,14 +1,15 @@
 import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { dateTime, qty } from '../../lib/format.js';
-import { Empty, PageHeader } from '../../components/ui.jsx';
+import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 export default function Alerts() {
-  const { data, reload } = useApi('/alerts?all=1');
+  const { data, error, reload } = useApi('/alerts?all=1');
   const markAll = async () => { await api('/alerts/read', { method: 'POST', body: {} }); reload(); };
   return (
     <>
       <PageHeader title="แจ้งเตือนสต๊อก" actions={<button className="btn-secondary" onClick={markAll}>อ่านทั้งหมดแล้ว</button>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="space-y-2">
         {data?.length === 0 && <Empty>ไม่มีการแจ้งเตือน</Empty>}
         {data?.map((a) => (

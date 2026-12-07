@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApi } from '../../lib/hooks.js';
 import { dateTime, today } from '../../lib/format.js';
-import { Empty, PageHeader } from '../../components/ui.jsx';
+import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 const ACTIONS = ['', 'LOGIN', 'VOID_ORDER', 'CONFIRM_PAYMENT', 'ADJUST_STOCK', 'REVERSE_LINE', 'UPDATE_CUSTOMER', 'UPDATE_PRESET', 'UPDATE_STAFF', 'ACCOUNT_LOCKED', 'SELL_VOUCHER', 'OPEN_SESSION', 'CANCEL_SESSION'];
 
@@ -9,13 +9,14 @@ export default function Audit() {
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
   const [action, setAction] = useState('');
-  const { data } = useApi(`/audit-logs?from=${from}&to=${to}${action ? `&action=${action}` : ''}`);
+  const { data, error, reload } = useApi(`/audit-logs?from=${from}&to=${to}${action ? `&action=${action}` : ''}`);
   const [open, setOpen] = useState(null);
   return (
     <>
       <PageHeader title="Audit Log" subtitle="ใครทำอะไร เมื่อไหร่ (แก้ไขไม่ได้) — เลือก VOID_ORDER เพื่อดูรายงานการถอยบิล"
         actions={<><select className="input w-auto" value={action} onChange={(e) => setAction(e.target.value)}>{ACTIONS.map((a) => <option key={a} value={a}>{a || 'ทุก action'}</option>)}</select>
           <input type="date" className="input w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" className="input w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         {data?.length === 0 ? <Empty>ไม่มีรายการ</Empty> : (
           <table className="table"><thead><tr><th>เวลา</th><th>พนักงาน</th><th>Action</th><th>เป้าหมาย</th><th>IP</th><th /></tr></thead>

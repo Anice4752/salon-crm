@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { AllergyBanner, ErrorText, Field, Modal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
@@ -165,6 +165,7 @@ function ProductSale({ open, sessionId, onClose, onDone }) {
   const [pid, setPid] = useState('');
   const [n, setN] = useState(1);
   const [err, setErr] = useState(null);
+  const [busy, run] = useBusy();
   const sale = async () => {
     setErr(null);
     try { await api(`/sessions/${sessionId}/products`, { method: 'POST', body: { product_id: Number(pid), quantity: Number(n) } }); onDone(); onClose(); } catch (e) { setErr(e); }
@@ -180,7 +181,7 @@ function ProductSale({ open, sessionId, onClose, onDone }) {
         </Field>
         <Field label="จำนวน"><input className="input" type="number" min={1} value={n} onChange={(e) => setN(e.target.value)} /></Field>
         <ErrorText error={err} />
-        <button className="btn-primary w-full" disabled={!pid} onClick={sale}>เพิ่มในบิล</button>
+        <button className="btn-primary w-full" disabled={busy || !pid} onClick={() => run(sale)}>{busy ? 'กำลังบันทึก…' : 'เพิ่มในบิล'}</button>
       </div>
     </Modal>
   );
@@ -243,11 +244,16 @@ function Checkout({ open, session, onClose }) {
   const [busy, setBusy] = useState(false);
   const nav = useNavigate();
 
+  // ทุกครั้งที่เปลี่ยน Voucher/โปรฯ: ล้างยอดเก่าก่อน (ปุ่มรับเงินกดไม่ได้จนกว่ายอดใหม่มา) และไม่เอาผลของคำขอเก่ามาทับ
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
+    let alive = true;
     setErr(null);
+    setQuote(null);
     api(`/sessions/${session.session_id}/quote`, { method: 'POST', body: { customer_voucher_id: voucherId ? Number(voucherId) : null, promo_id: promoId ? Number(promoId) : null } })
-      .then(setQuote).catch((e) => { setErr(e); setQuote(null); });
+      .then((q) => { if (alive) setQuote(q); })
+      .catch((e) => { if (alive) { setErr(e); setQuote(null); } });
+    return () => { alive = false; };
   }, [open, voucherId, promoId, session.session_id, session.total_amount]);
 
   // เลือก Voucher ที่ใช้ได้อัตโนมัติ (FR-17)
@@ -311,7 +317,7 @@ function Checkout({ open, session, onClose }) {
           )}
           <ErrorText error={err} />
           <button className="btn-primary btn-lg w-full" disabled={!quote || busy} onClick={pay}>
-            {busy ? 'กำลังบันทึก…' : quote?.net === 0 ? 'ยืนยัน (ชำระด้วย Voucher)' : `ยืนยันรับเงิน ${quote ? baht(quote.net) : ''}`}
+            {busy ? 'กำลังบันทึก…' : !quote ? (err ? 'คำนวณยอดไม่สำเร็จ' : 'กำลังคำนวณยอด…') : quote.net === 0 ? 'ยืนยัน (ชำระด้วย Voucher)' : `ยืนยันรับเงิน ${baht(quote.net)}`}
           </button>
           <p className="text-xs text-stone-400">เมื่อยืนยัน ระบบจะออกใบเสร็จ ปิด Session และเปลี่ยนโต๊ะเป็นว่าง ชื่อผู้ยืนยันรับเงินจะถูกบันทึกไว้</p>
         </div>

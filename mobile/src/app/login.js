@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Link, router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../lib/auth';
 import { API_URL } from '../lib/api';
 import { Button, C, Card, ErrorText, Input, Muted, s } from '../components/ui';
@@ -21,6 +22,7 @@ export default function Login() {
   };
 
   return (
+    <SafeAreaView style={s.screen}>
     <KeyboardAvoidingView style={[s.screen, { justifyContent: 'center' }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 20, flexGrow: 1, justifyContent: 'center' }} keyboardShouldPersistTaps="handled">
         <Text style={{ fontSize: 40, textAlign: 'center' }}>✂</Text>
@@ -42,5 +44,6 @@ export default function Login() {
         <Muted style={{ textAlign: 'center', marginTop: 16 }}>เซิร์ฟเวอร์: {API_URL}</Muted>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

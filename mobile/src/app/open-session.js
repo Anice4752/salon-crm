@@ -3,8 +3,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { useApi } from '../lib/hooks';
-import { AllergyBanner, Button, C, Card, ErrorText, H, Input, Muted, s } from '../components/ui';
+import { useApi, useBusy } from '../lib/hooks';
+import { AllergyBanner, AllergyTag, Button, C, Card, ErrorText, H, Input, Muted, s } from '../components/ui';
 
 /** P3: เปิด Session — เลือกลูกค้า (เห็นประวัติแพ้ทันที) และช่าง */
 export default function OpenSession() {
@@ -18,6 +18,8 @@ export default function OpenSession() {
   const [newC, setNewC] = useState(null);
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [creating, runCreate] = useBusy();
+  const [unreserving, runUnreserve] = useBusy();
 
   useEffect(() => {
     if (q.trim().length < 2) { setList([]); return undefined; }
@@ -52,15 +54,15 @@ export default function OpenSession() {
           <H>ลูกค้าใหม่</H>
           <Input label="ชื่อ-นามสกุล" value={newC.customer_name} onChangeText={(v) => setNewC({ ...newC, customer_name: v })} />
           <Input label="เบอร์โทร" value={newC.phone} keyboardType="phone-pad" onChangeText={(v) => setNewC({ ...newC, phone: v })} />
-          <Input label="ประวัติแพ้สารเคมี" value={newC.allergies} multiline onChangeText={(v) => setNewC({ ...newC, allergies: v })} />
-          <Button title="บันทึกลูกค้า" onPress={createCustomer} />
+          <Input label="ประวัติแพ้สารเคมี" hint="ถ้าไม่แพ้ ไม่ต้องกรอก" value={newC.allergies} multiline onChangeText={(v) => setNewC({ ...newC, allergies: v })} />
+          <Button title="บันทึกลูกค้า" loading={creating} onPress={() => runCreate(createCustomer)} />
         </Card>
       ) : (
         <Card>
           <Input label="ค้นหาลูกค้า (เบอร์โทร/ชื่อ)" value={q} onChangeText={setQ} autoFocus />
           {list.map((c) => (
             <Pressable key={c.customer_id} onPress={() => setCust(c)} style={{ paddingVertical: 10, borderTopWidth: 1, borderColor: C.border }}>
-              <Text style={{ fontWeight: '600' }}>{c.customer_name} {c.has_allergy ? '⚠️' : ''}</Text><Muted>{c.phone}</Muted>
+              <Text style={{ fontWeight: '600' }}>{c.customer_name}</Text>{c.has_allergy && <AllergyTag />}<Muted>{c.phone}</Muted>
             </Pressable>
           ))}
           <Pressable onPress={() => setNewC({ customer_name: '', phone: /^\d+$/.test(q) ? q : '', allergies: '' })}><Text style={{ color: C.brand, marginTop: 8 }}>+ ลูกค้าใหม่</Text></Pressable>
@@ -79,7 +81,7 @@ export default function OpenSession() {
       </Card>
       <ErrorText error={err} />
       <Button title="เปิด Session บริการ" disabled={!cust} loading={busy} onPress={open} />
-      {reserved === '1' && <Button title="ยกเลิกการจองโต๊ะ" variant="secondary" onPress={unreserve} />}
+      {reserved === '1' && <Button title="ยกเลิกการจองโต๊ะ" variant="secondary" loading={unreserving} onPress={() => runUnreserve(unreserve)} />}
     </ScrollView>
   );
 }

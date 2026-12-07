@@ -4,13 +4,13 @@ import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, dateTime, PAYMENT_LABEL, today } from '../../lib/format.js';
-import { Empty, PageHeader, useDialog, useToast } from '../../components/ui.jsx';
+import { Empty, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 export default function Orders() {
   const { can } = useAuth();
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
-  const { data, reload } = useApi(can('manager') ? `/orders?from=${from}&to=${to}` : '/orders');
+  const { data, error, reload } = useApi(can('manager') ? `/orders?from=${from}&to=${to}` : '/orders');
   const toast = useToast();
   const { ask } = useDialog();
   const voidOrder = async (o) => {
@@ -23,6 +23,7 @@ export default function Orders() {
     <>
       <PageHeader title={can('manager') ? 'บิลขาย' : 'บิลวันนี้'} subtitle={`ยอดสุทธิ ${baht(total)}`}
         actions={can('manager') && <><input type="date" className="input w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" className="input w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></>} />
+      {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         {data?.length === 0 && <Empty>ยังไม่มีบิล</Empty>}
         {data?.length > 0 && (
