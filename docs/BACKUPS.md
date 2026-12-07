@@ -15,21 +15,22 @@
 | 1 | 6 ธ.ค. 2026 | `backup/before-ux-audit` | `cb0147f` | `salon-crm-before-ux-audit-cb0147f.zip` | มีปฏิทินรายเดือน + แก้เวลาเพี้ยน 7 ชม. แล้ว แต่ยังไม่แก้ UX/QA |
 | 2 | 6 ธ.ค. 2026 | `release/ux-audit` | `e8e4c76` | `salon-crm-after-ux-audit-e8e4c76.zip` | แก้ UX/QA ครบ (C1–C2, M1–M6, Minor) |
 | 3 | 7 ธ.ค. 2026 | `backup/before-db-photos` | `79fb13d` | `salon-crm-before-db-photos-79fb13d.zip` | เหมือนข้อ 2 + เอกสารสรุป `CHANGES-2026-12.md` รูปยังเก็บบนดิสก์ (`server/uploads`) |
-| 4 | 7 ธ.ค. 2026 | `release/db-photos` | (commit ที่มีไฟล์นี้) | `salon-crm-after-db-photos.zip` | รูป Before/After เก็บในฐานข้อมูล (ตาราง `photos`) — **เวอร์ชันที่ขึ้น deploy อยู่ตอนนี้** |
+| 4 | 7 ธ.ค. 2026 | `release/db-photos` | (commit ที่มีไฟล์นี้) | `salon-crm-after-db-photos.zip` | รูป Before/After เก็บในฐานข้อมูล (ตาราง `photos`) — เวอร์ชันที่ deploy ก่อนรอบ 7 ธ.ค. (ข้อ 13) |
 | 5 | 7 ธ.ค. 2026 | `backup/before-ux-level1` | `6ec6764` | `salon-crm-before-ux-level1-6ec6764.zip` | เหมือนข้อ 4 ก่อนเริ่มแก้ UX ระดับ 1 + ช่องแพ้สาร |
-| 6 | (รอทดสอบในเครื่อง) | `release/ux-level1` (ยังไม่สร้าง) | — | `salon-crm-after-ux-level1.zip` (ยังไม่สร้าง) | UX ระดับ 1 + ช่องแพ้สาร — merge เข้า `main` ในเครื่องแล้ว **ยังไม่ push/deploy** |
+| 6 | 7 ธ.ค. 2026 | (ไม่มี tag แยก) | `7b3491a` | — | UX ระดับ 1 + ช่องแพ้สาร — ไม่ได้ขึ้นระบบแยก รวมอยู่ใน release ข้อ 13 |
 | 7 | 7 ธ.ค. 2026 | `backup/before-booked-service` | `7b3491a` | `salon-crm-before-booked-service-7b3491a.zip` | เหมือนข้อ 6 (UX ระดับ 1 อยู่ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "เปิดโต๊ะแล้วเห็นบริการที่จอง" |
 | 8 | 7 ธ.ค. 2026 | `backup/before-photo-zoom` | `1f00ab7` | `salon-crm-before-photo-zoom-1f00ab7.zip` | UX ระดับ 1 + บริการที่จอง (ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "กดดูรูปขยาย" |
 | 9 | 7 ธ.ค. 2026 | `backup/before-edit-formula` | `4a8497b` | `salon-crm-before-edit-formula-4a8497b.zip` | เฟส 1–3 (ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "แก้สูตรระหว่างทำ" |
 | 10 | 7 ธ.ค. 2026 | `backup/before-birthdays` | `d9bf008` | `salon-crm-before-birthdays-d9bf008.zip` | เฟส 1–4 (ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "วันเกิดลูกค้า" |
 | 11 | 7 ธ.ค. 2026 | `backup/before-ux-levels-2-3` | `72725c9` | `salon-crm-before-ux-levels-2-3-72725c9.zip` | เฟส 1–5 + ป้ายนับถอยหลังวันเกิด (ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "UX ระดับ 2–3" |
 | 12 | 7 ธ.ค. 2026 | (ข้อมูล Neon) | — | `neon-service_categories-6-before-delete-2026-12-07.json` | แถว `service_categories` #6 "บริการทดสอบคีย์บอร์ด" ที่สคริปต์ตรวจสร้างโดยไม่ตั้งใจ สำรองแล้วลบ (ไม่มีบริการอ้างถึง ไม่มีแถว audit) |
+| 13 | 7 ธ.ค. 2026 | `release/ux-and-salon-features` | (commit ที่มีไฟล์นี้) | `salon-crm-after-ux-and-salon-features.zip` | เฟส 1–6 ครบ (UX ระดับ 1–3, แพ้สาร, บริการที่จอง, รูปใหญ่, แก้สูตร, วันเกิด) — **เวอร์ชันที่ขึ้น deploy อยู่ตอนนี้** สรุปใน `docs/RELEASE-2026-12-07.md` |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
 | ไฟล์ | สร้างเมื่อ | มีอะไร |
 |---|---|---|
-| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 7 ธ.ค. 2026 (หลังข้อ 4) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
+| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 7 ธ.ค. 2026 (หลังข้อ 13) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
 | `neon-data-2026-12-07.json` | 7 ธ.ค. 2026 (ก่อน commit ข้อ 4) | ข้อมูลทุกตารางบน Neon แบบ JSON (29 ตาราง ~44 KB) เป็นข้อมูลจำลองทั้งหมด |
 | `neon-data-before-ux-level1.json` | 7 ธ.ค. 2026 (ก่อนรัน `fix-allergies.js`) | ข้อมูลทุกตารางบน Neon รวมรูปในตาราง `photos` (~1.5 MB) มีค่า `allergies` เดิมของลูกค้า #4, #5, #6, #13 |
 
@@ -58,10 +59,14 @@
 ### เอกสารสรุป — `79fb13d` (= จุดสำรองที่ 3)
 - เพิ่ม `docs/CHANGES-2026-12.md` ไม่มีการแก้โค้ด
 
-### รูปในฐานข้อมูล — `release/db-photos` (= จุดสำรองที่ 4, ปัจจุบัน)
+### รูปในฐานข้อมูล — `release/db-photos` (= จุดสำรองที่ 4)
 - รูปเก็บในตาราง `photos` บน Neon ไม่หายเมื่อ deploy ใหม่ ลิงก์เป็น `/api/photos/<uuid>`
 - ย่อเป็น WebP ≤ 1280px และหมุนตาม EXIF (`sharp`), อัปโหลดทับแล้วลบรูปเก่า
 - ลบโค้ดเก็บไฟล์บนดิสก์และ Cloudinary ออก
+
+### UX + ฟีเจอร์ร้าน — `release/ux-and-salon-features` (= จุดสำรองที่ 13, ปัจจุบัน)
+- เฟส 1 UX ระดับ 1 + ช่องแพ้สาร, เฟส 2 เปิดโต๊ะเห็นบริการที่จอง, เฟส 3 กดดูรูปใหญ่, เฟส 4 แก้สูตรระหว่างทำ, เฟส 5 วันเกิดลูกค้า (+ ป้ายนับถอยหลัง), เฟส 6 UX ระดับ 2–3
+- ไม่มีตารางหรือคอลัมน์ใหม่ สรุปทั้งหมดใน `docs/RELEASE-2026-12-07.md`
 
 ---
 
@@ -76,6 +81,7 @@ git ย้อนได้แค่โค้ด ฐานข้อมูลบน
 | 7 ธ.ค. 2026 | ล้างลิงก์รูปทดสอบใน `service_history` #1, #3, #5 (ข้อมูลจำลอง) | ไฟล์รูปเดิมถูกลบแล้ว ไม่มีอะไรให้กู้ |
 | 7 ธ.ค. 2026 | ล้างช่อง `allergies` ที่เขียนว่าไม่แพ้ (ไม่มี / ไม่มีแพ้อะไร / None) ของลูกค้า #4, #5, #6, #13 เป็นค่าว่าง (`server/src/db/fix-allergies.js`, audit #48–#51) | ค่าเดิมอยู่ใน `oldValue` ของ audit #48–#51 และใน `neon-data-before-ux-level1.json` ไม่จำเป็นต้องย้อน |
 | 7 ธ.ค. 2026 | แถว audit ที่ลบไม่ได้จากการทดสอบ: #46–#47 `CREATE_CUSTOMER` (ลูกค้าทดสอบที่ลบแล้ว), #52–#58 `LOGIN` ของ admin | ไม่ต้องย้อน ไม่กระทบข้อมูลร้าน |
+| 7 ธ.ค. 2026 | ลบหมวดบริการ #6 "บริการทดสอบคีย์บอร์ด" ที่สคริปต์ตรวจสร้างโดยไม่ตั้งใจ (ไม่มีบริการอ้างถึง ไม่มีแถว audit) | แถวเดิมอยู่ใน `neon-service_categories-6-before-delete-2026-12-07.json` ไม่ต้องย้อน |
 
 ถ้าต้องการย้อนฐานข้อมูลทั้งก้อน ใช้ฟีเจอร์ Restore (point-in-time) ในหน้า Neon Console ได้ภายในช่วงเวลาที่แผนของคุณเก็บประวัติไว้
 
