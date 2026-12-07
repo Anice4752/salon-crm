@@ -161,6 +161,11 @@ export function AllergyBanner({ allergies, compact }) {
   );
 }
 
+/** ป้ายวันเกิด: วันนี้ (เด่น) หรือเดือนนี้ — ร้านใช้ทำโปรวันเกิดเอง */
+export const BirthdayTag = ({ today, month }) => (today || month
+  ? <span className={`badge gap-1 font-semibold ${today ? 'bg-pink-700 text-white' : 'bg-pink-100 text-pink-800'}`}><span aria-hidden="true">🎂</span>{today ? 'วันเกิดวันนี้' : 'เดือนเกิด'}</span>
+  : null);
+
 /** ป้ายแพ้สารแบบมีตัวหนังสือ (ไม่ใช้ ⚠️ อย่างเดียว ซึ่งช่างและ screen reader อาจไม่เข้าใจ) */
 export const AllergyTag = () => <span className="badge gap-1 bg-red-100 font-semibold text-red-700"><span aria-hidden="true">⚠️</span>แพ้สาร</span>;
 

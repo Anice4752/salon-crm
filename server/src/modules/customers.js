@@ -11,6 +11,7 @@ import { audit } from '../lib/audit.js';
 import { requireCustomer, requireStaff } from '../middleware/auth.js';
 import { deletePhotos, savePhoto } from '../lib/photos.js';
 import { normalizeAllergies } from '../lib/allergy.js';
+import { birthdaysThisMonth, withBirthday } from '../lib/birthday.js';
 
 export const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
@@ -32,7 +33,7 @@ async function customerProfile(id) {
         WHERE h.customer_id=$1 ORDER BY h.created_at DESC LIMIT 50`, [id]),
     customerVouchers(id),
   ]);
-  return { ...c, has_allergy: Boolean(c.allergies && c.allergies.trim()), history: history.rows, vouchers };
+  return { ...withBirthday(c), has_allergy: Boolean(c.allergies && c.allergies.trim()), history: history.rows, vouchers };
 }
 
 export async function customerVouchers(customerId) {
@@ -79,6 +80,9 @@ router.post('/', requireStaff(), ah(async (req, res) => {
     throw e;
   }
 }));
+
+// ลูกค้าที่เกิดเดือนนี้ (ต้องอยู่ก่อน /:id) — ใช้ใน Dashboard และหน้าแจ้งเตือน
+router.get('/birthdays', requireStaff(), ah(async (_req, res) => res.json(await birthdaysThisMonth({ query }))));
 
 router.get('/:id', requireStaff(), ah(async (req, res) => {
   res.json(await customerProfile(Number(req.params.id)));

@@ -3,7 +3,7 @@ import { useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
-import { AllergyBanner, Empty, ErrorText, Field, Modal, PageHeader, PhotoThumb, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { AllergyBanner, BirthdayTag, Empty, ErrorText, Field, Modal, PageHeader, PhotoThumb, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 export default function CustomerProfile() {
   const { id } = useParams();
@@ -22,7 +22,7 @@ export default function CustomerProfile() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title={c.customer_name} subtitle={`${c.phone} · วันเกิด ${date(c.dob)} ${c.has_account ? '· ลงทะเบียนผ่าน QR แล้ว' : ''}`}
+      <PageHeader title={<>{c.customer_name} <BirthdayTag today={c.birthday_today} month={c.birthday_month} /></>} subtitle={`${c.phone} · วันเกิด ${date(c.dob)} ${c.has_account ? '· ลงทะเบียนผ่าน QR แล้ว' : ''}`}
         actions={<>{c.has_account && <button className="btn-secondary" onClick={resetPassword}>ตั้งรหัสผ่านใหม่</button>}<button className="btn-secondary" onClick={() => setSell(true)}>ขาย Voucher/Package</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
       <AllergyBanner allergies={c.allergies} />
       {c.notes && <div className="card text-sm"><b>บันทึกส่วนตัว:</b> {c.notes}</div>}

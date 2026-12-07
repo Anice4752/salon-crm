@@ -8,6 +8,7 @@ import { shopHoursText, withinShopHours } from '../lib/hours.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
+import { todayInBangkok, withBirthday } from '../lib/birthday.js';
 import { applyPreset, dispatchAlerts, editServiceFormula, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
 
 export const router = Router();
@@ -17,7 +18,7 @@ router.get('/tables', requireStaff(), ah(async (_req, res) => {
   const { rows } = await query(
     `SELECT t.table_number, t.is_reserved, t.reserved_note,
             s.session_id, s.opened_at, s.customer_id, s.staff_id, s.order_id,
-            c.customer_name, c.phone, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
+            c.customer_name, c.phone, c.dob, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
             st.staff_name,
             FLOOR(EXTRACT(EPOCH FROM (NOW() - s.opened_at)) / 60)::int AS elapsed_minutes
        FROM salon_tables t
@@ -26,7 +27,8 @@ router.get('/tables', requireStaff(), ah(async (_req, res) => {
        LEFT JOIN staff st ON st.staff_id = s.staff_id
       WHERE t.is_active
       ORDER BY t.table_number`);
-  res.json(rows.map((r) => ({ ...r, status: r.session_id ? 'BUSY' : r.is_reserved ? 'RESERVED' : 'FREE' })));
+  const today = todayInBangkok();
+  res.json(rows.map(({ dob, ...r }) => ({ ...withBirthday({ ...r, dob }, today), dob: undefined, status: r.session_id ? 'BUSY' : r.is_reserved ? 'RESERVED' : 'FREE' })));
 }));
 
 router.put('/tables/:no/reserve', requireStaff(), ah(async (req, res) => {
@@ -74,7 +76,7 @@ router.post('/sessions', requireStaff(), ah(async (req, res) => {
 
 export async function sessionDetail(sessionId, db = { query }) {
   const { rows: [s] } = await db.query(
-    `SELECT s.*, c.customer_name, c.phone, c.allergies, st.staff_name,
+    `SELECT s.*, c.customer_name, c.phone, c.allergies, c.dob, st.staff_name,
             ap.service_id AS booked_service_id, bs.service_name AS booked_service_name,
             FLOOR(EXTRACT(EPOCH FROM (COALESCE(s.closed_at, NOW()) - s.opened_at)) / 60)::int AS elapsed_minutes,
             o.total_amount, o.discount_amount, o.net_amount, o.status AS order_status
@@ -108,7 +110,7 @@ export async function sessionDetail(sessionId, db = { query }) {
   const formulaOf = new Map();
   for (const { order_detail_id: id, ...u } of formula.rows) formulaOf.set(id, [...(formulaOf.get(id) || []), u]);
   lines.rows = lines.rows.map((l) => ({ ...l, formula: formulaOf.get(l.order_detail_id) || [] }));
-  return { ...s, has_allergy: Boolean(s.allergies && s.allergies.trim()), lines: lines.rows, history: history.rows };
+  return { ...withBirthday(s), has_allergy: Boolean(s.allergies && s.allergies.trim()), lines: lines.rows, history: history.rows };
 }
 
 router.get('/sessions/:id', requireStaff(), ah(async (req, res) => res.json(await sessionDetail(Number(req.params.id)))));

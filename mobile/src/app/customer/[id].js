@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { baht, date, dateTime, qty } from '../../lib/format';
-import { AllergyBanner, Card, H, LoadError, Loading, Muted, PhotoThumb, s } from '../../components/ui';
+import { AllergyBanner, BirthdayTag, Card, H, LoadError, Loading, Muted, PhotoThumb, s } from '../../components/ui';
 
 export default function CustomerDetail() {
   const { id } = useLocalSearchParams();
@@ -11,7 +11,7 @@ export default function CustomerDetail() {
   if (!c) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.pad}>
-      <Card><Text style={{ fontSize: 20, fontWeight: '700' }}>{c.customer_name}</Text><Muted>{c.phone} · วันเกิด {date(c.dob)}</Muted>{c.notes ? <Text style={{ marginTop: 4 }}>📝 {c.notes}</Text> : null}</Card>
+      <Card><Text style={{ fontSize: 20, fontWeight: '700' }}>{c.customer_name}</Text><BirthdayTag today={c.birthday_today} month={c.birthday_month} /><Muted>{c.phone} · วันเกิด {date(c.dob)}</Muted>{c.notes ? <Text style={{ marginTop: 4 }}>📝 {c.notes}</Text> : null}</Card>
       <AllergyBanner allergies={c.allergies} />
       <Card>
         <H>Voucher / Package</H>

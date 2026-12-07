@@ -6,7 +6,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { orderPresetsForBooking } from '../../lib/presets.js';
 import { formulaChanges, formulaError } from '../../lib/formula.js';
-import { AllergyBanner, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { AllergyBanner, BirthdayTag, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const AVAIL = {
   OK: 'border-stone-200 hover:border-brand-400 hover:bg-brand-50',
@@ -46,7 +46,7 @@ export default function SessionPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link to="/tables" className="text-sm text-brand-600">← กลับหน้าโต๊ะ</Link>
-          <h1 className="text-2xl font-bold">โต๊ะ {s.table_number} · <Link className="hover:underline" to={`/customers/${s.customer_id}`}>{s.customer_name}</Link></h1>
+          <h1 className="text-2xl font-bold">โต๊ะ {s.table_number} · <Link className="hover:underline" to={`/customers/${s.customer_id}`}>{s.customer_name}</Link> <BirthdayTag today={s.birthday_today} month={s.birthday_month} /></h1>
           <p className="text-sm text-stone-500">ช่าง {s.staff_name} · {s.phone} · ⏱ {minutes(s.elapsed_minutes)} {!open && `· ${s.status}`}</p>
         </div>
         {open && (

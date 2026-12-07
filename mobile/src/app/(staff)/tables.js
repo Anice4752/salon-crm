@@ -2,7 +2,7 @@ import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApi } from '../../lib/hooks';
 import { minutes } from '../../lib/format';
-import { AllergyTag, C, Empty, LoadError, Loading, Muted, s } from '../../components/ui';
+import { AllergyTag, BirthdayTag, C, Empty, LoadError, Loading, Muted, s } from '../../components/ui';
 
 const ST = {
   FREE: { bg: C.greenBg, border: '#6ee7b7', label: 'ว่าง' },
@@ -25,7 +25,7 @@ export default function Tables() {
           <View style={s.row}><Text style={{ fontSize: 22, fontWeight: '800' }}>{t.table_number}</Text><Text style={{ fontSize: 12 }}>{ST[t.status].label}</Text></View>
           {t.status === 'BUSY' && (
             <View style={{ marginTop: 8, gap: 2 }}>
-              <Text style={{ fontWeight: '700' }}>{t.customer_name}</Text>{t.has_allergy && <AllergyTag />}
+              <Text style={{ fontWeight: '700' }}>{t.customer_name}</Text>{t.has_allergy && <AllergyTag />}<BirthdayTag today={t.birthday_today} month={t.birthday_month} />
               <Muted>ช่าง {t.staff_name}</Muted>
               <Muted>⏱ {minutes(t.elapsed_minutes)}</Muted>
             </View>

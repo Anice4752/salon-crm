@@ -10,8 +10,9 @@ const icon = (e) => function TabIcon() { return <Text style={{ fontSize: 20 }}>{
 export default function StaffLayout() {
   const { user } = useAuth();
   const alerts = useApi(user?.kind === 'staff' ? '/alerts' : null, { intervalMs: 30000 });
+  const birthdays = useApi(user?.kind === 'staff' ? '/customers/birthdays' : null, { intervalMs: 600000 });
   if (user?.kind !== 'staff') return <Redirect href="/login" />;
-  const n = alerts.data?.length || 0;
+  const n = (alerts.data?.length || 0) + (birthdays.data?.filter((b) => b.birthday_today).length || 0);
   return (
     <Tabs screenOptions={{ tabBarActiveTintColor: C.brand, headerTintColor: C.text }}>
       <Tabs.Screen name="tables" options={{ title: 'สถานะโต๊ะ', tabBarIcon: icon('🪑') }} />

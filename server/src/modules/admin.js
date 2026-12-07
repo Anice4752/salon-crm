@@ -138,7 +138,7 @@ router.get('/dashboard', requireStaff('manager'), ah(async (_req, res) => {
     query(`SELECT COUNT(*) FILTER (WHERE s.session_id IS NOT NULL) AS busy, COUNT(*) AS total
              FROM salon_tables t LEFT JOIN service_sessions s ON s.table_number=t.table_number AND s.status='OPEN' WHERE t.is_active`),
     query(`SELECT p.product_name, p.unit, SUM(-l.quantity) AS used FROM inventory_logs l JOIN products p USING (product_id)
-            WHERE l.transaction_type='USAGE' AND l.created_at >= CURRENT_DATE - 6 GROUP BY 1,2 ORDER BY used DESC LIMIT 5`),
+            WHERE l.transaction_type IN ('USAGE','RETURN') AND l.created_at >= CURRENT_DATE - 6 GROUP BY 1,2 ORDER BY used DESC LIMIT 5`),
     query(`SELECT COUNT(*) AS today FROM appointments WHERE appointment_time::date = CURRENT_DATE AND status IN ('PENDING','CONFIRMED')`),
   ]);
   res.json({ ...sales.rows[0], low_stock: low.rows, tables: busy.rows[0], top_usage_7d: usage.rows, appointments_today: appts.rows[0].today });

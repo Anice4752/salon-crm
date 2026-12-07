@@ -39,6 +39,11 @@ export function AllergyBanner({ allergies }) {
   );
 }
 
+/** ป้ายวันเกิด: วันนี้ (เด่น) หรือเดือนนี้ */
+export const BirthdayTag = ({ today, month }) => (today || month ? (
+  <Text style={{ alignSelf: 'flex-start', backgroundColor: today ? '#be185d' : '#fce7f3', color: today ? '#fff' : '#9d174d', fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden', marginTop: 2 }}>🎂 {today ? 'วันเกิดวันนี้' : 'เดือนเกิด'}</Text>
+) : null);
+
 /** ป้ายแพ้สารแบบมีตัวหนังสือ (ไม่ใช้ ⚠️ อย่างเดียว) */
 export const AllergyTag = () => (
   <Text accessibilityLabel="มีประวัติแพ้สารเคมี" style={{ alignSelf: 'flex-start', backgroundColor: '#fee2e2', color: '#b91c1c', fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' }}>⚠️ แพ้สาร</Text>

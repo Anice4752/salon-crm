@@ -1,10 +1,11 @@
 import { Link } from 'react-router';
 import { useApi } from '../../lib/hooks.js';
 import { baht, qty } from '../../lib/format.js';
-import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
+import { BirthdayTag, Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 export default function Dashboard() {
   const { data, error, reload } = useApi('/dashboard', { intervalMs: 30000 });
+  const birthdays = useApi('/customers/birthdays');
   if (!data) return <Spinner error={error} onRetry={reload} />;
   const maxUsed = Math.max(1, ...data.top_usage_7d.map((u) => Number(u.used)));
   return (
@@ -30,6 +31,7 @@ export default function Dashboard() {
             </ul>
           )}
         </section>
+        <BirthdayCard api={birthdays} />
         <section className="card">
           <h2 className="mb-3 font-semibold">สินค้าที่ใช้มากที่สุด 7 วัน</h2>
           {data.top_usage_7d.length === 0 ? <Empty>ยังไม่มีการเบิก</Empty> : (
@@ -47,4 +49,30 @@ export default function Dashboard() {
     </>
   );
 }
+const MONTH = new Intl.DateTimeFormat('th-TH', { month: 'short', timeZone: 'Asia/Bangkok' });
+
+/** ลูกค้าเกิดเดือนนี้ เรียงตามวัน — วันนี้เด่น, ภายใน 7 วันมีป้าย (ร้านใช้ทำโปรวันเกิดเอง) */
+function BirthdayCard({ api: b }) {
+  const month = MONTH.format(new Date());
+  return (
+    <section className="card">
+      <h2 className="mb-3 font-semibold">🎂 ลูกค้าเกิดเดือนนี้ {b.data && <span className="text-sm font-normal text-stone-600">({b.data.length} คน)</span>}</h2>
+      {!b.data ? <Spinner error={b.error} onRetry={b.reload} /> : b.data.length === 0 ? <Empty>ไม่มีลูกค้าเกิดเดือนนี้</Empty> : (
+        <ul className="divide-y divide-stone-100 text-sm">
+          {b.data.map((c) => (
+            <li key={c.customer_id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${c.birthday_today ? '-mx-2 rounded-lg bg-pink-50 px-2' : ''}`}>
+              <span className="flex items-center gap-2">
+                <span className="w-14 shrink-0 font-semibold text-stone-700">{c.birthday_day} {month}</span>
+                <Link className="hover:underline" to={`/customers/${c.customer_id}`}>{c.customer_name}</Link>
+                {c.birthday_today ? <BirthdayTag today /> : c.birthday_this_week && <span className="badge bg-pink-100 text-pink-800">ภายใน 7 วัน</span>}
+              </span>
+              <a className="text-stone-700 underline" href={`tel:${c.phone}`}>{c.phone}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 const Stat = ({ label, value }) => <div className="card"><div className="text-sm text-stone-500">{label}</div><div className="mt-1 text-[1.75rem] font-semibold text-brand-700">{value}</div></div>;

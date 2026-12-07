@@ -5,7 +5,7 @@ import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { minutes } from '../../lib/format.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
-import { AllergyTag, ErrorText, Field, Modal, PageHeader, Spinner, useToast } from '../../components/ui.jsx';
+import { AllergyTag, BirthdayTag, ErrorText, Field, Modal, PageHeader, Spinner, useToast } from '../../components/ui.jsx';
 
 const STYLE = {
   FREE: 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100',
@@ -36,7 +36,7 @@ export default function Tables() {
             </div>
             {t.status === 'BUSY' && (
               <div className="mt-3 space-y-1 text-sm">
-                <div className="font-semibold">{t.customer_name} {t.has_allergy && <AllergyTag />}</div>
+                <div className="font-semibold">{t.customer_name} {t.has_allergy && <AllergyTag />} <BirthdayTag today={t.birthday_today} month={t.birthday_month} /></div>
                 <div className="text-stone-600">ช่าง: {t.staff_name}</div>
                 <div className="text-stone-600">⏱ {minutes(t.elapsed_minutes)}</div>
               </div>

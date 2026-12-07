@@ -8,7 +8,7 @@ import { useApi, useBusy } from '../../lib/hooks';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format';
 import { orderPresetsForBooking } from '../../lib/presets';
 import { formulaChanges, formulaError } from '../../lib/formula';
-import { AllergyBanner, Button, C, Card, ErrorText, H, Input, LoadError, Loading, Muted, PhotoViewer, s } from '../../components/ui';
+import { AllergyBanner, BirthdayTag, Button, C, Card, ErrorText, H, Input, LoadError, Loading, Muted, PhotoViewer, s } from '../../components/ui';
 
 export default function SessionScreen() {
   const { id } = useLocalSearchParams();
@@ -27,6 +27,7 @@ export default function SessionScreen() {
       <ScrollView contentContainerStyle={[s.pad, { paddingBottom: 110 + insets.bottom }]}>
         <Card>
           <Text style={{ fontSize: 20, fontWeight: '700' }} onPress={() => router.push(`/customer/${ses.customer_id}`)}>{ses.customer_name}</Text>
+          <BirthdayTag today={ses.birthday_today} month={ses.birthday_month} />
           <Muted>ช่าง {ses.staff_name} · ⏱ {minutes(ses.elapsed_minutes)}{!open ? ` · ${ses.status}` : ''}</Muted>
         </Card>
         <AllergyBanner allergies={ses.allergies} />

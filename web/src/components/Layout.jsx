@@ -28,7 +28,9 @@ export default function Layout() {
   const drawer = useRef(null);
   useDialogFocus(open, () => setOpen(false), drawer);
   const alerts = useApi('/alerts', { intervalMs: 30000 });
-  const unread = alerts.data?.length || 0;
+  const birthdays = useApi('/customers/birthdays', { intervalMs: 600000 });
+  // ไม่มีสถานะอ่านแล้วสำหรับวันเกิด: นับเฉพาะวันนี้ พรุ่งนี้หายเอง
+  const unread = (alerts.data?.length || 0) + (birthdays.data?.filter((b) => b.birthday_today).length || 0);
 
   const loc = useLocation();
   const current = MENU.flatMap((g) => g.items.map(([to, label]) => ({ to, label, group: g.group }))).find((i) => loc.pathname.startsWith(i.to));
@@ -75,7 +77,7 @@ export default function Layout() {
             <div className="hidden text-sm sm:block"><span className="text-stone-500">{current?.group || 'งานหน้าร้าน'}</span><span className="mx-2 text-stone-300">›</span><span className="font-medium">{current?.label.replace(/^\S+\s/, '') || (loc.pathname.startsWith('/sessions') ? 'Session บริการ' : loc.pathname.startsWith('/receipt') ? 'ใบเสร็จ' : 'รายละเอียด')}</span></div>
           </div>
           <div className="flex items-center gap-2">
-            <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-line hover:bg-brand-50" onClick={() => nav('/alerts')} aria-label="แจ้งเตือน">
+            <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-line hover:bg-brand-50" onClick={() => nav('/alerts')} aria-label={unread ? `แจ้งเตือน ${unread} รายการ` : 'แจ้งเตือน'}>
               🔔{unread > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-red-700 px-1.5 text-[10px] font-bold text-white">{unread}</span>}
             </button>
             <button className="rounded-full bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-600 hover:bg-brand-100" onClick={async () => { await logout(); nav('/login'); }}>ออกจากระบบ</button>
