@@ -11,13 +11,15 @@ import { birthdayFlags, birthdaysThisMonth, todayInBangkok } from '../src/lib/bi
 after(() => pool.end());
 
 test('birthday today, later this month and other months', () => {
-  assert.deepEqual(birthdayFlags('1997-12-07', '2026-12-07'), { birthday_month: true, birthday_today: true, birthday_this_week: true, birthday_day: 7 });
-  assert.deepEqual(birthdayFlags('1997-12-10', '2026-12-07'), { birthday_month: true, birthday_today: false, birthday_this_week: true, birthday_day: 10 });
+  assert.deepEqual(birthdayFlags('1997-12-07', '2026-12-07'), { birthday_month: true, birthday_today: true, birthday_this_week: true, birthday_day: 7, birthday_in_days: 0 });
+  assert.deepEqual(birthdayFlags('1997-12-10', '2026-12-07'), { birthday_month: true, birthday_today: false, birthday_this_week: true, birthday_day: 10, birthday_in_days: 3 });
   assert.equal(birthdayFlags('1997-12-14', '2026-12-07').birthday_this_week, false); // +7 วัน = ไม่ใช่สัปดาห์นี้
   assert.equal(birthdayFlags('1997-12-13', '2026-12-07').birthday_this_week, true); // +6 วัน
   assert.equal(birthdayFlags('1997-12-01', '2026-12-07').birthday_this_week, false); // ผ่านไปแล้ว
-  assert.deepEqual(birthdayFlags('1990-05-12', '2026-12-07'), { birthday_month: false, birthday_today: false, birthday_this_week: false, birthday_day: 12 });
-  assert.deepEqual(birthdayFlags(null, '2026-12-07'), { birthday_month: false, birthday_today: false, birthday_this_week: false, birthday_day: null });
+  assert.equal(birthdayFlags('1997-12-01', '2026-12-07').birthday_in_days, null);
+  assert.equal(birthdayFlags('1997-12-08', '2026-12-07').birthday_in_days, 1); // พรุ่งนี้
+  assert.deepEqual(birthdayFlags('1990-05-12', '2026-12-07'), { birthday_month: false, birthday_today: false, birthday_this_week: false, birthday_day: 12, birthday_in_days: null });
+  assert.deepEqual(birthdayFlags(null, '2026-12-07'), { birthday_month: false, birthday_today: false, birthday_this_week: false, birthday_day: null, birthday_in_days: null });
 });
 
 test('Feb 29 birthday shows on Feb 28 in non-leap years', () => {

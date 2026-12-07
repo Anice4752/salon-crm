@@ -9,13 +9,14 @@ export function todayInBangkok(now = new Date()) {
 
 /** dob, today: 'YYYY-MM-DD' — คนเกิด 29 ก.พ. ปีที่ไม่มีวันนั้นนับเป็น 28 ก.พ.; "สัปดาห์นี้" = วันนี้ถึงอีก 6 วัน (ในเดือนเดียวกัน) */
 export function birthdayFlags(dob, today) {
-  if (!dob) return { birthday_month: false, birthday_today: false, birthday_this_week: false, birthday_day: null };
+  if (!dob) return { birthday_month: false, birthday_today: false, birthday_this_week: false, birthday_day: null, birthday_in_days: null };
   const [ty, tm, td] = today.split('-').map(Number);
   const [, m, d] = String(dob).slice(0, 10).split('-').map(Number);
   const day = m === 2 && d === 29 && !isLeap(ty) ? 28 : d;
   const month = m === tm;
   const until = day - td;
-  return { birthday_month: month, birthday_today: month && until === 0, birthday_this_week: month && until >= 0 && until <= 6, birthday_day: day };
+  // birthday_in_days: อีกกี่วันถึงวันเกิด (เฉพาะเดือนนี้ที่ยังไม่ผ่าน) ไม่งั้น null
+  return { birthday_month: month, birthday_today: month && until === 0, birthday_this_week: month && until >= 0 && until <= 6, birthday_day: day, birthday_in_days: month && until >= 0 ? until : null };
 }
 
 /** ใส่ธง birthday_today / birthday_month ให้แถวที่มี dob (ใช้กับโต๊ะ, Session, โปรไฟล์) */

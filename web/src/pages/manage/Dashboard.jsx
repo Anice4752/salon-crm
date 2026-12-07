@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useApi } from '../../lib/hooks.js';
 import { baht, qty } from '../../lib/format.js';
+import { birthdaySoonLabel } from '../../lib/birthday.js';
 import { BirthdayTag, Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 export default function Dashboard() {
@@ -51,7 +52,7 @@ export default function Dashboard() {
 }
 const MONTH = new Intl.DateTimeFormat('th-TH', { month: 'short', timeZone: 'Asia/Bangkok' });
 
-/** ลูกค้าเกิดเดือนนี้ เรียงตามวัน — วันนี้เด่น, ภายใน 7 วันมีป้าย (ร้านใช้ทำโปรวันเกิดเอง) */
+/** ลูกค้าเกิดเดือนนี้ เรียงตามวัน — วันนี้เด่น, ใน 6 วันข้างหน้ามีป้ายนับถอยหลัง (ร้านใช้ทำโปรวันเกิดเอง) */
 function BirthdayCard({ api: b }) {
   const month = MONTH.format(new Date());
   return (
@@ -64,7 +65,7 @@ function BirthdayCard({ api: b }) {
               <span className="flex items-center gap-2">
                 <span className="w-14 shrink-0 font-semibold text-stone-700">{c.birthday_day} {month}</span>
                 <Link className="hover:underline" to={`/customers/${c.customer_id}`}>{c.customer_name}</Link>
-                {c.birthday_today ? <BirthdayTag today /> : c.birthday_this_week && <span className="badge bg-pink-100 text-pink-800">ภายใน 7 วัน</span>}
+                {c.birthday_today ? <BirthdayTag today /> : birthdaySoonLabel(c.birthday_in_days) && <span className="badge bg-pink-100 text-pink-800">{birthdaySoonLabel(c.birthday_in_days)}</span>}
               </span>
               <a className="text-stone-700 underline" href={`tel:${c.phone}`}>{c.phone}</a>
             </li>
