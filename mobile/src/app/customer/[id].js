@@ -1,9 +1,9 @@
-import { Image, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { baht, date, dateTime, qty } from '../../lib/format';
-import { AllergyBanner, Card, H, LoadError, Loading, Muted, s } from '../../components/ui';
+import { AllergyBanner, Card, H, LoadError, Loading, Muted, PhotoThumb, s } from '../../components/ui';
 
 export default function CustomerDetail() {
   const { id } = useLocalSearchParams();
@@ -26,8 +26,8 @@ export default function CustomerDetail() {
           {h.chemicals.length > 0 && <Text style={{ marginTop: 4 }}>{h.chemicals.map((x) => `${x.product_name} ${qty(x.quantity_used, x.unit)}`).join(', ')}</Text>}
           {h.hair_condition ? <Text style={{ marginTop: 4 }}>สภาพผม: {h.hair_condition}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-            {h.before_photo_url && <Image source={{ uri: assetUrl(h.before_photo_url) }} style={{ width: 110, height: 110, borderRadius: 8 }} />}
-            {h.after_photo_url && <Image source={{ uri: assetUrl(h.after_photo_url) }} style={{ width: 110, height: 110, borderRadius: 8 }} />}
+            {h.before_photo_url && <PhotoThumb uri={assetUrl(h.before_photo_url)} label="รูปก่อนทำ" />}
+            {h.after_photo_url && <PhotoThumb uri={assetUrl(h.after_photo_url)} label="รูปหลังทำ" />}
           </View>
         </Card>
       ))}

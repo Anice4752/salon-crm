@@ -19,6 +19,7 @@
 | 5 | 7 ธ.ค. 2026 | `backup/before-ux-level1` | `6ec6764` | `salon-crm-before-ux-level1-6ec6764.zip` | เหมือนข้อ 4 ก่อนเริ่มแก้ UX ระดับ 1 + ช่องแพ้สาร |
 | 6 | (รอทดสอบในเครื่อง) | `release/ux-level1` (ยังไม่สร้าง) | — | `salon-crm-after-ux-level1.zip` (ยังไม่สร้าง) | UX ระดับ 1 + ช่องแพ้สาร — merge เข้า `main` ในเครื่องแล้ว **ยังไม่ push/deploy** |
 | 7 | 7 ธ.ค. 2026 | `backup/before-booked-service` | `7b3491a` | `salon-crm-before-booked-service-7b3491a.zip` | เหมือนข้อ 6 (UX ระดับ 1 อยู่ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "เปิดโต๊ะแล้วเห็นบริการที่จอง" |
+| 8 | 7 ธ.ค. 2026 | `backup/before-photo-zoom` | `1f00ab7` | `salon-crm-before-photo-zoom-1f00ab7.zip` | UX ระดับ 1 + บริการที่จอง (ใน `main` ในเครื่อง ยังไม่ push) ก่อนเริ่มงาน "กดดูรูปขยาย" |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 

@@ -5,7 +5,7 @@ import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { orderPresetsForBooking } from '../../lib/presets.js';
-import { AllergyBanner, ErrorText, Field, Modal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { AllergyBanner, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const AVAIL = {
   OK: 'border-stone-200 hover:border-brand-400 hover:bg-brand-50',
@@ -201,6 +201,9 @@ function HistoryEditor({ h, onSaved }) {
   const [before, setBefore] = useState(null);
   const [after, setAfter] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [zoom, setZoom] = useState(null); // { src, label, revoke }
+  const closeZoom = () => { if (zoom?.revoke) URL.revokeObjectURL(zoom.src); setZoom(null); };
+  const openZoom = (file, url, label) => setZoom(file ? { src: URL.createObjectURL(file), label, revoke: true } : { src: assetUrl(url), label });
   const toast = useToast();
   // เตือนเมื่อเลือกรูป/แก้โน้ตแล้วยังไม่กดบันทึก (กันรูป Before/After หาย)
   const dirty = Boolean(before || after) || cond !== (h.hair_condition || '') || notes !== (h.formula_notes || '');
@@ -224,18 +227,22 @@ function HistoryEditor({ h, onSaved }) {
       <Field label="สูตร/โน้ตการทำ"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
       <div className="mt-2"><Field label="สภาพเส้นผม"><textarea className="input" rows={2} placeholder="เช่น ผมแห้ง ปลายแตก ผ่านการทำสีมาแล้ว 2 ครั้ง" value={cond} onChange={(e) => setCond(e.target.value)} /></Field></div>
       <div className="mt-2 grid grid-cols-2 gap-3">
-        {[['Before', h.before_photo_url, setBefore, before], ['After', h.after_photo_url, setAfter, after]].map(([label, url, set, file]) => (
-          <label key={label} className="block cursor-pointer rounded-lg border border-dashed border-stone-300 p-2 text-center text-xs text-stone-500">
-            {file ? <img alt="" className="mx-auto h-28 object-cover" src={URL.createObjectURL(file)} /> : url ? <img alt={label} className="mx-auto h-28 object-cover" src={assetUrl(url)} /> : <div className="py-8">📷 รูป {label}</div>}
+        {[['Before', 'รูปก่อนทำ', h.before_photo_url, setBefore, before], ['After', 'รูปหลังทำ', h.after_photo_url, setAfter, after]].map(([label, th, url, set, file]) => (
+          <div key={label}>
+          <label className="block cursor-pointer rounded-lg border border-dashed border-stone-300 p-2 text-center text-xs text-stone-500">
+            {file ? <img alt="" className="mx-auto h-28 object-cover" src={URL.createObjectURL(file)} /> : url ? <img alt={th} className="mx-auto h-28 object-cover" src={assetUrl(url)} /> : <div className="py-8">📷 รูป {label}</div>}
             <div>{label}</div>
             <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => set(e.target.files[0])} />
           </label>
+          {(file || url) && <button type="button" className="mt-1 text-xs text-brand-600 underline" aria-label={`ดู${th}ขนาดใหญ่`} onClick={() => openZoom(file, url, th)}>🔍 ดูรูปใหญ่</button>}
+          </div>
         ))}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button className={dirty ? 'btn-primary' : 'btn-secondary'} disabled={busy || !dirty} onClick={save}>{busy ? 'กำลังบันทึก…' : dirty ? 'บันทึกประวัติ' : 'บันทึกแล้ว'}</button>
         {dirty && !busy && <span className="text-sm font-medium text-amber-700" role="status">● มีรูป/โน้ตที่ยังไม่บันทึก</span>}
       </div>
+      <PhotoModal src={zoom?.src} label={zoom?.label} onClose={closeZoom} />
     </div>
   );
 }

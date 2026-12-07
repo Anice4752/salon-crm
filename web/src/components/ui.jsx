@@ -55,6 +55,29 @@ export function Modal({ open, title, onClose, children, wide }) {
   );
 }
 
+/** รูปขนาดใหญ่ในกล่อง (ปิดด้วย Esc / ✕ / คลิกพื้นหลัง) — src เป็น null = ปิด */
+export function PhotoModal({ src, label, onClose }) {
+  return (
+    <Modal open={Boolean(src)} title={label} onClose={onClose} wide>
+      {src && <img src={src} alt={label} className="mx-auto max-h-[75vh] w-auto max-w-full rounded-lg object-contain" />}
+    </Modal>
+  );
+}
+
+/** รูปย่อ Before/After ที่กดดูขนาดใหญ่ได้ (เป็นปุ่ม จึงกด Tab + Enter ได้) */
+export function PhotoThumb({ src, label, className = 'h-28' }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-label={`ดู${label}ขนาดใหญ่`} onClick={() => setOpen(true)}
+        className="block cursor-zoom-in overflow-hidden rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+        <img src={src} alt={label} loading="lazy" className={`${className} w-auto rounded object-cover transition hover:opacity-90`} />
+      </button>
+      <PhotoModal src={open ? src : null} label={label} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
 export function PageHeader({ title, subtitle, actions }) {
   return (
     <div className="mb-7 flex flex-wrap items-end justify-between gap-3">

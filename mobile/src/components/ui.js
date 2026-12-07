@@ -1,4 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export const C = {
   brand: '#7c3aed', brandDark: '#6d28d9', brandLight: '#ede9fe', bg: '#f8fafc', text: '#1e293b', muted: '#64748b',
@@ -53,6 +55,36 @@ export const LoadError = ({ error, onRetry }) => (
     </View>
   </View>
 );
+/** รูปเต็มจอพื้นดำ ปิดด้วยปุ่ม ✕ หรือปุ่มย้อนกลับของ Android — uri เป็น null = ปิด */
+export function PhotoViewer({ uri, label, onClose }) {
+  return (
+    <Modal visible={Boolean(uri)} animationType="fade" transparent={false} onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#000' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 }}>
+          <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>{label}</Text>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="ปิดรูป" hitSlop={12} style={{ padding: 8 }}>
+            <Text style={{ color: '#fff', fontSize: 22 }}>✕</Text>
+          </Pressable>
+        </View>
+        {uri ? <Image source={{ uri }} style={{ flex: 1 }} resizeMode="contain" accessibilityLabel={label} /> : null}
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+/** รูปย่อ Before/After ที่แตะดูเต็มจอได้ */
+export function PhotoThumb({ uri, label, size = 110 }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="imagebutton" accessibilityLabel={`ดู${label}ขนาดใหญ่`}>
+        <Image source={{ uri }} style={{ width: size, height: size, borderRadius: 8 }} accessibilityLabel={label} />
+      </Pressable>
+      <PhotoViewer uri={open ? uri : null} label={label} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
 export const Loading = () => <ActivityIndicator style={{ marginTop: 40 }} color={C.brand} />;
 export const Empty = ({ children }) => <Text style={{ textAlign: 'center', color: C.muted, padding: 24 }}>{children}</Text>;
 export const H = ({ children, style }) => <Text style={[{ fontSize: 17, fontWeight: '700', color: C.text, marginBottom: 8 }, style]}>{children}</Text>;

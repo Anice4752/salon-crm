@@ -7,7 +7,7 @@ import { api, assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format';
 import { orderPresetsForBooking } from '../../lib/presets';
-import { AllergyBanner, Button, C, Card, ErrorText, H, Input, LoadError, Loading, Muted, s } from '../../components/ui';
+import { AllergyBanner, Button, C, Card, ErrorText, H, Input, LoadError, Loading, Muted, PhotoViewer, s } from '../../components/ui';
 
 export default function SessionScreen() {
   const { id } = useLocalSearchParams();
@@ -116,6 +116,7 @@ function ConfirmPreset({ preset, sessionId, onClose, onDone }) {
 function HistoryEditor({ h, onSaved }) {
   const [cond, setCond] = useState(h.hair_condition || '');
   const [photos, setPhotos] = useState({});
+  const [zoom, setZoom] = useState(null); // { uri, label }
   const [busy, setBusy] = useState(false);
 
   const take = async (key) => {
@@ -140,12 +141,23 @@ function HistoryEditor({ h, onSaved }) {
       <Muted>{h.formula_notes}</Muted>
       <Input label="สภาพเส้นผม" value={cond} onChangeText={setCond} multiline style={{ marginTop: 6 }} />
       <View style={{ flexDirection: 'row', gap: 10, marginBottom: 10 }}>
-        {[['before', 'Before', h.before_photo_url], ['after', 'After', h.after_photo_url]].map(([key, label, url]) => (
-          <Pressable key={key} onPress={() => take(key)} style={{ flex: 1, height: 120, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: C.border, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {photos[key] || url ? <Image source={{ uri: photos[key]?.uri || assetUrl(url) }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: C.muted }}>📷 {label}</Text>}
-          </Pressable>
-        ))}
+        {[['before', 'Before', 'รูปก่อนทำ', h.before_photo_url], ['after', 'After', 'รูปหลังทำ', h.after_photo_url]].map(([key, label, th, url]) => {
+          const uri = photos[key]?.uri || (url ? assetUrl(url) : null);
+          return (
+            <View key={key} style={{ flex: 1 }}>
+              <Pressable onPress={() => take(key)} accessibilityRole="button" accessibilityLabel={uri ? `ถ่ายหรือเลือก${th}ใหม่` : `ถ่ายหรือเลือก${th}`} style={{ height: 120, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: C.border, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {uri ? <Image source={{ uri }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: C.muted }}>📷 {label}</Text>}
+              </Pressable>
+              {uri ? (
+                <Pressable onPress={() => setZoom({ uri, label: th })} accessibilityRole="button" accessibilityLabel={`ดู${th}ขนาดใหญ่`} hitSlop={8} style={{ paddingVertical: 8, alignItems: 'center' }}>
+                  <Text style={{ color: C.brand, fontWeight: '600' }}>🔍 ดูรูปใหญ่</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        })}
       </View>
+      <PhotoViewer uri={zoom?.uri} label={zoom?.label} onClose={() => setZoom(null)} />
       <Button title="บันทึกประวัติ" variant="secondary" loading={busy} onPress={save} />
     </Card>
   );

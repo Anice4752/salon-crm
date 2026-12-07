@@ -4,7 +4,7 @@ import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, date, dateTime, today } from '../../lib/format.js';
-import { Empty, ErrorText, Field, Modal, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { Empty, ErrorText, Field, Modal, PhotoThumb, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const ST = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ยืนยันแล้ว', IN_SERVICE: 'กำลังบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิก' };
 
@@ -48,7 +48,7 @@ export default function CustomerHome() {
             <div className="flex justify-between"><b>{h.preset_name || 'บริการ'}</b><span className="text-xs text-stone-400">{dateTime(h.created_at)}</span></div>
             <div className="text-stone-500">ช่าง {h.staff_name}</div>
             {h.hair_condition && <div className="mt-1">สภาพผม: {h.hair_condition}</div>}
-            <div className="mt-2 flex gap-2">{h.before_photo_url && <img alt="before" className="h-24 rounded" src={assetUrl(h.before_photo_url)} />}{h.after_photo_url && <img alt="after" className="h-24 rounded" src={assetUrl(h.after_photo_url)} />}</div>
+            <div className="mt-2 flex gap-2">{h.before_photo_url && <PhotoThumb src={assetUrl(h.before_photo_url)} label="รูปก่อนทำ" className="h-24" />}{h.after_photo_url && <PhotoThumb src={assetUrl(h.after_photo_url)} label="รูปหลังทำ" className="h-24" />}</div>
           </div>
         )))}
         {tab === 'appt' && (

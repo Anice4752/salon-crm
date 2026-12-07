@@ -3,7 +3,7 @@ import { useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
-import { AllergyBanner, Empty, ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { AllergyBanner, Empty, ErrorText, Field, Modal, PageHeader, PhotoThumb, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 export default function CustomerProfile() {
   const { id } = useParams();
@@ -40,8 +40,8 @@ export default function CustomerProfile() {
                 {h.chemicals.length > 0 && <div className="mt-1 text-sm text-stone-700">เคมีที่ใช้: {h.chemicals.map((x) => `${x.product_name} ${qty(x.quantity_used, x.unit)}`).join(', ')}</div>}
                 {(h.before_photo_url || h.after_photo_url) && (
                   <div className="mt-2 flex gap-2">
-                    {h.before_photo_url && <figure><img className="h-28 rounded object-cover" alt="before" src={assetUrl(h.before_photo_url)} /><figcaption className="text-xs">Before</figcaption></figure>}
-                    {h.after_photo_url && <figure><img className="h-28 rounded object-cover" alt="after" src={assetUrl(h.after_photo_url)} /><figcaption className="text-xs">After</figcaption></figure>}
+                    {h.before_photo_url && <figure><PhotoThumb src={assetUrl(h.before_photo_url)} label="รูปก่อนทำ" /><figcaption className="text-xs">Before</figcaption></figure>}
+                    {h.after_photo_url && <figure><PhotoThumb src={assetUrl(h.after_photo_url)} label="รูปหลังทำ" /><figcaption className="text-xs">After</figcaption></figure>}
                   </div>
                 )}
               </div>

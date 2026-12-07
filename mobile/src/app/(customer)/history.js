@@ -1,8 +1,8 @@
-import { Image, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { dateTime } from '../../lib/format';
-import { Card, Empty, LoadError, Loading, Muted, s } from '../../components/ui';
+import { Card, Empty, LoadError, Loading, Muted, PhotoThumb, s } from '../../components/ui';
 
 export default function History() {
   const { data: me, error, reload } = useApi('/me');
@@ -16,8 +16,8 @@ export default function History() {
           <Muted>ช่าง {h.staff_name}</Muted>
           {h.hair_condition ? <Text style={{ marginTop: 4 }}>สภาพผม: {h.hair_condition}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-            {h.before_photo_url && <Image source={{ uri: assetUrl(h.before_photo_url) }} style={{ width: 120, height: 120, borderRadius: 8 }} />}
-            {h.after_photo_url && <Image source={{ uri: assetUrl(h.after_photo_url) }} style={{ width: 120, height: 120, borderRadius: 8 }} />}
+            {h.before_photo_url && <PhotoThumb uri={assetUrl(h.before_photo_url)} label="รูปก่อนทำ" size={120} />}
+            {h.after_photo_url && <PhotoThumb uri={assetUrl(h.after_photo_url)} label="รูปหลังทำ" size={120} />}
           </View>
         </Card>
       ))}
