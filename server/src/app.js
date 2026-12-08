@@ -10,6 +10,7 @@ import { router as bookingRouter } from './modules/booking.js';
 import { router as stockRouter } from './modules/stock.js';
 import { router as posRouter } from './modules/pos.js';
 import { router as adminRouter } from './modules/admin.js';
+import { router as publicRouter } from './modules/public.js';
 import { HttpError, ah, notFound } from './lib/errors.js';
 import { loadPhoto } from './lib/photos.js';
 import { pool } from './db/pool.js';
@@ -37,6 +38,7 @@ export function createApp() {
   });
 
   app.get('/api/shop-info', (_req, res) => res.json({ shop_name: config.shopName, shop_open: config.shopOpen, shop_close: config.shopClose }));
+  app.use('/api/public', publicRouter); // ข้อมูลร้านสำหรับเว็บลูกค้า (ไม่ต้องล็อกอิน)
 
   if (process.env.NODE_ENV !== 'test') app.use('/api/auth', loginLimiter());
   app.use('/api/auth', authRouter);

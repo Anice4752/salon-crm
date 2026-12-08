@@ -213,3 +213,66 @@ test('staff search finds customer by email', async () => {
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.ok(r.body.some((x) => x.customer_id === c.customer_id), JSON.stringify(r.body));
 });
+
+// ---------------- Task 5: GET /api/public/catalog ----------------
+const { listStylists } = await import('../src/lib/stylists.js');
+const { buildCatalog, popularServiceIds } = await import('../src/modules/public.js');
+const roleIds = async (db, role) => (await db.query(
+  `SELECT s.staff_id FROM staff s JOIN roles r USING (role_id) WHERE s.is_active AND r.role_name=$1 ORDER BY s.staff_id`, [role])).rows.map((r) => r.staff_id);
+
+test('catalog has no private fields', async () => {
+  const r = await request(app).get('/api/public/catalog');
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.match(r.headers['cache-control'], /max-age=60/);
+  for (const k of ['shop', 'service_categories', 'services', 'popular_service_ids', 'vouchers', 'products', 'stylists']) assert.ok(k in r.body, k);
+  for (const p of r.body.products) {
+    for (const k of ['cost_price', 'current_stock', 'barcode']) assert.ok(!(k in p), `product has ${k}`);
+    assert.ok(p.price > 0);
+  }
+  for (const s of r.body.stylists) assert.deepEqual(Object.keys(s).sort(), ['staff_id', 'staff_name']);
+});
+
+test('stylists are staff then owner, no manager', () => inTx(async (db) => {
+  const ids = (await listStylists(db)).map((s) => s.staff_id);
+  const staff = await roleIds(db, 'staff');
+  const admins = await roleIds(db, 'admin');
+  const managers = await roleIds(db, 'manager');
+  assert.deepEqual(ids, [...staff, ...admins]);
+  for (const m of managers) assert.ok(!ids.includes(m), `manager ${m} listed`);
+}));
+
+test('inactive staff are hidden', () => inTx(async (db) => {
+  const [first] = await roleIds(db, 'staff');
+  await db.query('UPDATE staff SET is_active=false WHERE staff_id=$1', [first]);
+  assert.ok(!(await listStylists(db)).some((s) => s.staff_id === first));
+}));
+
+test('popular services follow recent bookings', () => inTx(async (db) => {
+  await db.query('DELETE FROM appointment_services');
+  const svc = async (n) => (await db.query(`INSERT INTO services (service_name, price) VALUES ($1, 100) RETURNING service_id`, [n])).rows[0].service_id;
+  const [s1, s2, s3, s4] = [await svc('ท1'), await svc('ท2'), await svc('ท3'), await svc('ท4')];
+  const { rows: [c] } = await db.query(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', '0990000300') RETURNING customer_id`);
+  const book = async (serviceId, times, status = 'PENDING') => {
+    for (let i = 0; i < times; i++) {
+      const { rows: [a] } = await db.query(
+        `INSERT INTO appointments (customer_id, service_id, appointment_time, status) VALUES ($1,$2, NOW() - INTERVAL '3 days', $3) RETURNING appointment_id`,
+        [c.customer_id, serviceId, status]);
+      await db.query('INSERT INTO appointment_services VALUES ($1,$2)', [a.appointment_id, serviceId]);
+    }
+  };
+  await book(s4, 3); await book(s2, 2); await book(s3, 1); await book(s1, 5, 'CANCELLED');
+  assert.deepEqual(await popularServiceIds(db), [s4, s2, s3]);
+}));
+
+test('popular services fill up when bookings are few', () => inTx(async (db) => {
+  await db.query('DELETE FROM appointment_services');
+  const expected = (await db.query('SELECT service_id FROM services ORDER BY service_id LIMIT 3')).rows.map((r) => r.service_id);
+  assert.deepEqual(await popularServiceIds(db), expected);
+}));
+
+test('categories only include those with services', () => inTx(async (db) => {
+  const { rows: [cat] } = await db.query(`INSERT INTO service_categories (category_name) VALUES ('หมวดว่างทดสอบ') RETURNING category_id`);
+  const catalog = await buildCatalog(db);
+  assert.ok(!catalog.service_categories.some((c) => c.category_id === cat.category_id));
+  assert.ok(catalog.service_categories.length > 0);
+}));
