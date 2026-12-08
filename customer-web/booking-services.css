@@ -50,3 +50,17 @@
 @media (max-width:500px) { .booking-services-header { flex-direction:column; gap:.4rem; } .page-booking .booking-service-grid { grid-template-columns:1fr; } .service-card-content { min-height:0; } .booking-estimate-box { grid-template-columns:1fr; } }
 @media (prefers-reduced-motion:reduce) { .service-card-content,.booking-options-icon::after { transition:none; } }
 .booking-selection-count { margin:.45rem 0 0; color:#795d51; font-size:.8125rem; font-weight:600; }
+/* ค้นหา + กล่องเลื่อน + หัวข้อหมวด (รองรับบริการจำนวนมาก) */
+.booking-service-search { margin:0 0 .75rem; }
+.booking-service-search label { display:block; margin-bottom:.35rem; font-size:.8125rem; font-weight:700; color:#59433a; }
+.booking-service-search-row { display:flex; gap:.5rem; }
+.booking-service-search-row input { flex:1; min-width:0; }
+.booking-service-search-row button { flex:none; padding:0 .9rem; border:1px solid #cbb8aa; background:#fff; color:#59433a; font-size:.8125rem; cursor:pointer; }
+.booking-service-count { margin:.4rem 0 0; font-size:.75rem; color:#6e625b; }
+.page-booking .booking-service-grid { max-height:60vh; overflow-y:auto; overscroll-behavior:contain; padding:2px 4px 2px 2px; }
+@media (min-width:768px) { .page-booking .booking-service-grid { max-height:420px; } }
+.booking-service-group { grid-column:1 / -1; margin:.6rem 0 0; font-size:.8125rem; font-weight:700; letter-spacing:.02em; color:#6e625b; }
+.booking-service-group:first-child { margin-top:0; }
+.page-booking .booking-service-grid .booking-service-card[hidden], .booking-service-group[hidden] { display:none; }
+.booking-service-empty { margin:.75rem 0 0; font-size:.8125rem; line-height:1.6; color:#6e625b; }
+.booking-service-empty a { color:#755349; font-weight:700; }

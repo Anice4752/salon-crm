@@ -102,6 +102,39 @@
     return label;
   }
   const inputs = () => [...grid.querySelectorAll('input[name="service"]')];
+
+  // ---- ค้นหา + หัวข้อหมวด (booking-search.js) — การ์ดที่ถูกซ่อนยังอยู่ในฟอร์ม จึงไม่เสียการเลือก ----
+  const search = $('booking-service-search'), searchClear = $('booking-service-search-clear');
+  const searchCount = $('booking-service-count'), searchEmpty = $('booking-service-empty');
+  let catalogCategories = [];
+  function renderServiceCards(list, categories) {
+    const names = new Map(categories.map((c) => [c.category_id, c.category_name]));
+    const nodes = [];
+    window.SalonBookingSearch.groupServices(list, categories, '').forEach((g) => {
+      const h = el('h4', 'booking-service-group', g.name); h.dataset.group = g.key; nodes.push(h);
+      g.services.forEach((s) => { const c = card(s, names.get(s.category_id)); c.dataset.serviceId = String(s.service_id); nodes.push(c); });
+    });
+    grid.replaceChildren(...nodes);
+  }
+  function applySearch() {
+    const q = search.value;
+    searchClear.hidden = !q;
+    if (!services.size) { searchCount.textContent = ''; searchEmpty.hidden = true; return; }
+    const groups = window.SalonBookingSearch.groupServices([...services.values()], catalogCategories, q);
+    const show = new Set(groups.flatMap((g) => g.services.map((s) => String(s.service_id))));
+    const keys = new Set(groups.map((g) => g.key));
+    grid.querySelectorAll('.booking-service-card').forEach((c) => { c.hidden = !show.has(c.dataset.serviceId); });
+    grid.querySelectorAll('.booking-service-group').forEach((h) => { h.hidden = !keys.has(h.dataset.group); });
+    searchCount.textContent = q.trim() ? `พบ ${show.size} รายการ` : `ทั้งหมด ${show.size} รายการ`;
+    searchEmpty.hidden = show.size > 0;
+    if (!show.size) {
+      const link = el('a', null, 'ดูเมนูบริการ'); link.href = 'services.html?search=' + encodeURIComponent(q.trim());
+      searchEmpty.replaceChildren(`ไม่พบบริการ "${q.trim()}" ลองคำอื่น หรือ `, link);
+    }
+  }
+  search.addEventListener('input', applySearch);
+  search.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); }); // Enter ไม่ส่งฟอร์มจอง
+  searchClear.addEventListener('click', () => { search.value = ''; applySearch(); search.focus(); });
   const selected = () => selectedOrder.map((id) => services.get(id)).filter(Boolean);
 
   function updatePreview() {
@@ -170,10 +203,10 @@
     try {
       const cat = await C.load();
       shop = { open: cat.shop.open || shop.open, close: cat.shop.close || shop.close };
-      const categories = new Map(cat.service_categories.map((c) => [c.category_id, c.category_name]));
       services.clear();
       cat.services.forEach((s) => services.set(s.service_id, s));
-      grid.replaceChildren(...cat.services.map((s) => card(s, categories.get(s.category_id))));
+      catalogCategories = cat.service_categories;
+      renderServiceCards(cat.services, cat.service_categories);
       // ช่าง: "ไม่ระบุช่าง" + ช่างทุกคน + เจ้าของร้าน
       stylist.replaceChildren(new Option('ไม่ระบุช่าง', ''), ...cat.stylists.map((s) => new Option(s.staff_name, String(s.staff_id))));
       stylistIds = cat.stylists.map((s) => s.staff_id);
@@ -194,6 +227,7 @@
       updatePreview();
       saveDraft();
       loadBusy();
+      applySearch();
     } catch (error) {
       panel.open = true;
       C.renderLoadError(grid, init, error);
