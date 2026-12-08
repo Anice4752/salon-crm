@@ -30,8 +30,22 @@ CREATE TABLE customers (
   address       TEXT,                                   -- [EXT] URD ข้อ 4 D1 ระบุที่อยู่
   notes         TEXT,                                   -- [EXT] บันทึกส่วนตัวของลูกค้า (URD 2.1)
   pdpa_consent_at TIMESTAMP,                            -- [EXT] ความยินยอม PDPA (TechStack ข้อ 2)
-  created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP     -- [EXT]
+  created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,    -- [EXT]
+  -- [EXT] customer-web (2026-12-08): ช่องจากฟอร์มสมัครสมาชิกของเว็บลูกค้า
+  email            VARCHAR(255),
+  nickname         VARCHAR(50),
+  line_id          VARCHAR(100),
+  facebook         VARCHAR(200),
+  discovery_source VARCHAR(50),
+  referrer_name    VARCHAR(100),
+  occupation       VARCHAR(100),
+  workplace        VARCHAR(200),
+  subdistrict      VARCHAR(100),
+  district         VARCHAR(100),
+  province         VARCHAR(100),
+  media_consent    VARCHAR(20) CONSTRAINT customers_media_consent_check CHECK (media_consent IN ('review', 'anonymous', 'none'))
 );
+CREATE UNIQUE INDEX customers_email_lower_uniq ON customers (LOWER(email)); -- [EXT] customer-web: ล็อกอินด้วยอีเมล
 
 CREATE TABLE suppliers (
   supplier_id   SERIAL PRIMARY KEY,
@@ -150,7 +164,15 @@ CREATE TABLE appointments (
   service_id       INT REFERENCES services(service_id),
   staff_id         INT REFERENCES staff(staff_id),
   appointment_time TIMESTAMP NOT NULL,
-  status           VARCHAR(20) DEFAULT 'PENDING'   -- PENDING | CONFIRMED | IN_SERVICE | DONE | CANCELLED
+  status           VARCHAR(20) DEFAULT 'PENDING',  -- PENDING | CONFIRMED | IN_SERVICE | DONE | CANCELLED
+  note             TEXT                            -- [EXT] customer-web: หมายเหตุจากลูกค้า
+);
+
+-- [EXT] customer-web (2026-12-08): นัดหนึ่งมีได้หลายบริการ; appointments.service_id = บริการแรก (ใช้ตอนเปิดโต๊ะ)
+CREATE TABLE appointment_services (
+  appointment_id INT REFERENCES appointments(appointment_id) ON DELETE CASCADE,
+  service_id     INT REFERENCES services(service_id),
+  PRIMARY KEY (appointment_id, service_id)
 );
 
 -- [EXT] ตารางโต๊ะ ให้ Admin กำหนดจำนวนโต๊ะ และรองรับสถานะ "จอง" (FR-13)

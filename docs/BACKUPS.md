@@ -99,6 +99,7 @@ git ย้อนได้แค่โค้ด ฐานข้อมูลบน
 | 7 ธ.ค. 2026 | แถว audit ที่ลบไม่ได้จากการทดสอบ: #46–#47 `CREATE_CUSTOMER` (ลูกค้าทดสอบที่ลบแล้ว), #52–#58 `LOGIN` ของ admin | ไม่ต้องย้อน ไม่กระทบข้อมูลร้าน |
 | 7 ธ.ค. 2026 | ลบหมวดบริการ #6 "บริการทดสอบคีย์บอร์ด" ที่สคริปต์ตรวจสร้างโดยไม่ตั้งใจ (ไม่มีบริการอ้างถึง ไม่มีแถว audit) | แถวเดิมอยู่ใน `neon-service_categories-6-before-delete-2026-12-07.json` ไม่ต้องย้อน |
 | 7 ธ.ค. 2026 | `npm run db:demo` ล้างข้อมูลบน Neon ทั้งหมด (รวม audit/inventory log) แล้วสร้างข้อมูลจำลองใหม่ 3 รอบ (รอบหลังๆ หลังทดสอบใช้งานและแก้สคริปต์ เพื่อให้กรณีทดสอบครบ) + เปิดโต๊ะ T05/T07 ผ่าน API ให้มีสถานะกำลังบริการ — ทุกคนต้องเข้าสู่ระบบใหม่ | กู้จาก `neon-data-before-demo-reseed-2026-12-07.json` (ข้อมูลก่อนล้าง) |
+| 8 ธ.ค. 2026 | เพิ่มคอลัมน์ลูกค้า (email, nickname, line_id, facebook, discovery_source, referrer_name, occupation, workplace, subdistrict, district, province, media_consent), `appointments.note`, ตาราง `appointment_services` และเติมบริการเดิมของนัด 42 แถว (`server/src/db/migrations/2026-12-08-customer-web.sql`) — เพิ่มอย่างเดียว ไม่ลบข้อมูล เว็บที่ deploy อยู่ยังใช้ได้ | โค้ดเวอร์ชันเก่าไม่ใช้ช่องเหล่านี้ ปล่อยไว้ได้; ถ้าต้องการลบจริง: `DROP TABLE appointment_services; ALTER TABLE appointments DROP COLUMN note; ALTER TABLE customers DROP COLUMN email, …` ข้อมูลก่อนเปลี่ยนอยู่ใน `neon-data-before-customer-web-2026-12-08.json` |
 
 ถ้าต้องการย้อนฐานข้อมูลทั้งก้อน ใช้ฟีเจอร์ Restore (point-in-time) ในหน้า Neon Console ได้ภายในช่วงเวลาที่แผนของคุณเก็บประวัติไว้
 

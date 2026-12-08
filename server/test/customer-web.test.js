@@ -73,3 +73,35 @@ test('harness: cleanup leaves no test customers', async () => {
   const { rows: [r] } = await pool.query('SELECT count(*) AS n FROM customers WHERE phone = ANY($1)', [TEST_PHONES]);
   assert.equal(r.n, 0);
 });
+
+// ---------------- Task 1: migration ----------------
+const rejectsWithCode = async (promise, code) => {
+  await assert.rejects(promise, (e) => { assert.equal(e.code, code, e.message); return true; });
+};
+
+test('email is unique ignoring case', () => inTx(async (db) => {
+  const ins = (phone) => db.query(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', $1) RETURNING customer_id`, [phone]);
+  const { rows: [a] } = await ins('0990000300');
+  const { rows: [b] } = await ins('0990000301');
+  await db.query(`UPDATE customers SET email='mali@test.invalid' WHERE customer_id=$1`, [a.customer_id]);
+  await rejectsWithCode(db.query(`UPDATE customers SET email='MALI@test.invalid' WHERE customer_id=$1`, [b.customer_id]), '23505');
+}));
+
+test('media_consent only accepts known values', () => inTx(async (db) => {
+  const { rows: [a] } = await db.query(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', '0990000300') RETURNING customer_id`);
+  await db.query(`UPDATE customers SET media_consent='anonymous' WHERE customer_id=$1`, [a.customer_id]);
+  await rejectsWithCode(db.query(`UPDATE customers SET media_consent='public' WHERE customer_id=$1`, [a.customer_id]), '23514');
+}));
+
+test('appointment_services cascades on delete', () => inTx(async (db) => {
+  const one = async (sql, p) => (await db.query(sql, p)).rows[0];
+  const c = await one(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', '0990000300') RETURNING customer_id`);
+  const s1 = await one(`INSERT INTO services (service_name, price) VALUES ('ทดสอบ A', 100) RETURNING service_id`);
+  const s2 = await one(`INSERT INTO services (service_name, price) VALUES ('ทดสอบ B', 200) RETURNING service_id`);
+  const a = await one(`INSERT INTO appointments (customer_id, service_id, appointment_time) VALUES ($1,$2, NOW() + INTERVAL '1 day') RETURNING appointment_id`,
+    [c.customer_id, s1.service_id]);
+  await db.query('INSERT INTO appointment_services (appointment_id, service_id) VALUES ($1,$2),($1,$3)', [a.appointment_id, s1.service_id, s2.service_id]);
+  await db.query('DELETE FROM appointments WHERE appointment_id=$1', [a.appointment_id]);
+  const left = await one('SELECT count(*)::int AS n FROM appointment_services WHERE appointment_id=$1', [a.appointment_id]);
+  assert.equal(left.n, 0);
+}));
