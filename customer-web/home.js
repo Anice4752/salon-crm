@@ -1,25 +1,44 @@
-/* หน้าแรก — บริการยอดนิยมและทีมช่างจากระบบร้าน */
+/* หน้าแรก — การ์ดบริการรายหมวด (ราคาเริ่มต้นจริง) และทีมช่างจากระบบร้าน */
 (() => {
-  const C = window.SalonCatalog;
+  /** หมวดที่มีบริการ ตามลำดับของระบบ พร้อมราคาต่ำสุดในหมวด */
+  function categorySummaries(cat) {
+    return cat.service_categories.map((c) => {
+      const prices = cat.services.filter((s) => s.category_id === c.category_id).map((s) => Number(s.price)).filter(Number.isFinite);
+      return prices.length ? { id: c.category_id, name: c.category_name, minPrice: Math.min(...prices) } : null;
+    }).filter(Boolean);
+  }
+  window.MY88Home = Object.freeze({ categorySummaries });
+
   const serviceGrid = document.getElementById('home-service-grid'), teamGrid = document.getElementById('team-grid');
   if (!serviceGrid || !teamGrid) return;
-  const SLOTS = 4; // จำนวนช่องบริการเดิมของดีไซน์
+  const C = window.SalonCatalog;
+  const ICONS = ['scissors', 'sparkle', 'flower', 'circle', 'diamond', 'heart'];
+  const PHOTOS = [1, 7, 9, 13];
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const svgNS = 'http://www.w3.org/2000/svg';
+  /** ไอคอนจาก assets/ui-icons.svg */
+  function icon(name) {
+    const svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('class', 'ui-icon'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    const use = document.createElementNS(svgNS, 'use'); use.setAttribute('href', 'assets/ui-icons.svg#' + name); svg.append(use);
+    return svg;
+  }
   const graphemes = (s) => (window.Intl?.Segmenter ? [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(s)].map((x) => x.segment) : [...s]);
-
   /** ตัวอักษรในวงกลม: ตัด "ช่าง"/"คุณ" และวงเล็บท้ายชื่อ; สระหน้า (เ แ โ ใ ไ) ไปกับพยัญชนะตัวถัดไป */
   function initial(name) {
     const core = String(name).replace(/\(.*?\)/g, '').trim().replace(/^(ช่าง|คุณ)\s*/, '') || String(name);
     const g = graphemes(core);
     return /^[เแโใไ]$/.test(g[0] || '') ? (g[0] + (g[1] || '')) : (g[0] || '?');
   }
+  const fromText = (price) => (document.documentElement.lang === 'en' ? 'From ' : 'เริ่มต้น ') + C.baht(price);
 
-  function serviceCard(s, categoryName) {
-    const a = el('a'); a.href = 'services.html#services';
-    const photo = el('span', 'service-photo real-photo'); photo.setAttribute('role', 'img'); photo.setAttribute('aria-label', 'ภาพประกอบบริการ ' + s.service_name);
-    const icon = el('span', 'home-service-icon', '✂'); icon.setAttribute('aria-hidden', 'true');
-    const arrow = el('span', 'home-service-arrow', '↗'); arrow.setAttribute('aria-hidden', 'true');
-    a.append(photo, icon, el('strong', null, s.service_name), el('small', null, `${categoryName ? categoryName + ' · ' : ''}เริ่มต้น ${C.baht(s.price)}`), arrow);
+  function categoryCard(c, i) {
+    const a = el('a'); a.href = 'services.html?category=' + c.id + '#services';
+    const photo = el('span', 'service-photo service-photo-' + PHOTOS[i % PHOTOS.length]);
+    const img = el('img'); img.src = 'assets/service-photo-sheet.png'; img.alt = 'ภาพประกอบบริการ ' + c.name; img.loading = 'lazy'; photo.append(img);
+    const badge = el('span', 'home-service-icon'); badge.setAttribute('aria-hidden', 'true'); badge.append(icon(ICONS[i % ICONS.length]));
+    const price = el('span', 'home-price', fromText(c.minPrice)); price.dataset.minPrice = String(c.minPrice);
+    const arrow = el('span', 'home-service-arrow'); arrow.setAttribute('aria-hidden', 'true'); arrow.append(icon('arrow-up-right'));
+    a.append(photo, badge, el('strong', null, c.name), price, arrow);
     return a;
   }
   function teamCard(st) {
@@ -29,7 +48,7 @@
     image.append(circle);
     const body = el('div', 'team-card-body'), info = el('div');
     info.append(el('h3', null, st.staff_name));
-    const book = el('a', null, 'จองกับช่าง →'); book.href = 'booking.html?stylist=' + st.staff_id;
+    const book = el('a', null, 'จองกับช่าง '); book.href = 'booking.html?stylist=' + st.staff_id; book.append(icon('arrow-right'));
     body.append(info, book);
     card.append(image, body);
     return card;
@@ -40,16 +59,13 @@
     teamGrid.replaceChildren(el('p', 'catalog-loading', 'กำลังโหลดทีมช่าง…'));
     try {
       const cat = await C.load();
-      const byId = new Map(cat.services.map((s) => [s.service_id, s]));
-      const categories = new Map(cat.service_categories.map((c) => [c.category_id, c.category_name]));
-      // บริการยอดนิยม แล้วเติมด้วยบริการอื่นจนครบจำนวนช่องเดิม
-      const ids = [...new Set([...cat.popular_service_ids, ...cat.services.map((s) => s.service_id)])].filter((id) => byId.has(id)).slice(0, SLOTS);
-      serviceGrid.replaceChildren(...ids.map((id) => serviceCard(byId.get(id), categories.get(byId.get(id).category_id))));
+      serviceGrid.replaceChildren(...categorySummaries(cat).map(categoryCard));
       teamGrid.replaceChildren(...cat.stylists.map(teamCard));
     } catch (error) {
       C.renderLoadError(serviceGrid, init, error);
       teamGrid.replaceChildren();
     }
   }
+  document.addEventListener('my88-languagechange', () => serviceGrid.querySelectorAll('.home-price').forEach((p) => { p.textContent = fromText(Number(p.dataset.minPrice)); }));
   init();
 })();

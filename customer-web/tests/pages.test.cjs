@@ -2,7 +2,7 @@
 // - ห้ามมีสคริปต์ข้อมูลทดลองของดีไซน์เดิม (mock / local-auth / local-data / booking-catalog / account-local / service-history-data)
 // - ห้ามมีข้อความบอกว่าเป็นระบบทดลอง
 // - config.js และ api-client.js ต้องโหลดก่อนสคริปต์ของหน้า
-// - ทุกหน้าที่มี footer ต้องมีเบอร์ร้านและ LINE ของจริง
+// - ทุกหน้าที่มี footer ต้องมีลิงก์โทรเบอร์ร้าน (099-239-9535) และ LINE ของจริง
 // รัน: node --test customer-web/tests/*.test.cjs
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -39,10 +39,17 @@ for (const page of pages) {
     assert.deepEqual(early, [], 'สคริปต์ที่โหลดก่อน config.js');
   });
 
+  test(`${page}: every local script, stylesheet and page link exists`, () => {
+    const refs = [...html.matchAll(/<(?:script|link|img)[^>]*\s(?:src|href)="([^"#?]+)[^"]*"/g), ...html.matchAll(/<a\s[^>]*href="([^"#?:]+\.html)[^"]*"/g)]
+      .map((m) => m[1]).filter((r) => !/^(https?:)?\/\//.test(r));
+    const missing = [...new Set(refs)].filter((r) => !fs.existsSync(path.join(ROOT, r)));
+    assert.deepEqual(missing, []);
+  });
+
   const footer = html.match(/<footer[\s\S]*?<\/footer>/);
   if (footer) {
     test(`${page}: footer has the shop phone and LINE`, () => {
-      assert.match(footer[0], /099-239-9535/);
+      assert.match(footer[0], /href="tel:0992399535"/);
       assert.match(footer[0], /lin\.ee\/8wBuZTO/);
     });
   }
