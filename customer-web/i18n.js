@@ -91,6 +91,20 @@ LINE OA จำลอง\tLINE OA (demo)
 ออกแบบแสงและระยะนั่งให้เหมาะกับงานผม งานเล็บ และการดูแลผิว\tLighting and seating designed for hair, nail and skin services.
 88/2-3 ถนนพระองค์ขาว พิษณุโลก\t88/2–3 Phra Ong Khao Road, Phitsanulok
 ค้นหาบน Google Maps ↗\tFind us on Google Maps ↗
+รหัสผ่าน *	Password *
+สมัครสมาชิก	Sign up
+ปี ค.ศ.	Year (A.D.)
+กรุณากรอกวันเกิดให้ครบ วัน เดือน ปี ค.ศ.	Please enter your full birthday: day, month and year (A.D.).
+รหัสผ่านทั้งสองช่องไม่ตรงกัน	The two passwords do not match.
+ร้านเก็บข้อมูลนี้ไว้เพื่อความปลอดภัยของคุณระหว่างรับบริการ ตามนโยบายคุ้มครองข้อมูลส่วนบุคคล	The salon keeps this information for your safety during services, under our personal data protection policy.
+ข้อมูลจะถูกส่งถึงร้านเมื่อกดสมัครสมาชิก และใช้เพื่อการนัดหมายและการดูแลระหว่างรับบริการเท่านั้น	Your information is sent to the salon when you sign up and is used only for appointments and care during services.
+ยินยอมให้ร้านเก็บและใช้ข้อมูลส่วนบุคคลตามนโยบาย PDPA *	I consent to the salon collecting and using my personal data under the PDPA policy. *
+กำลังสมัครสมาชิก…	Signing up…
+เบอร์โทรหรืออีเมล	Phone or email
+08xxxxxxxx หรือ name@example.com	08xxxxxxxx or name@example.com
+ลืมรหัสผ่าน? ติดต่อร้านเพื่อตั้งรหัสใหม่	Forgot your password? Contact the salon to reset it.
+กำลังเข้าสู่ระบบ…	Signing in…
+สมัครสมาชิกแล้ว กรุณาเข้าสู่ระบบ	You are signed up. Please sign in.
 `.trim();
   const servicePairs = `
 เมนูบริการของเรา\tOur services

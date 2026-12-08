@@ -1,0 +1,28 @@
+// เข้าสู่ระบบด้วยเบอร์โทรหรืออีเมล (POST /api/auth/customer/login)
+(() => {
+  const params = new URLSearchParams(location.search);
+  const next = window.SalonApi.safeNext(params.get('next'));
+  if (window.SalonApi.isLoggedIn()) { location.replace(next); return; }
+
+  const form = document.getElementById('login-form');
+  const status = document.getElementById('login-status');
+  const button = form.querySelector('button[type=submit]');
+  if (params.get('registered') === '1') status.textContent = 'สมัครสมาชิกแล้ว กรุณาเข้าสู่ระบบ';
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    status.textContent = 'กำลังเข้าสู่ระบบ…';
+    try {
+      const session = await window.SalonApi.api('/auth/customer/login', {
+        method: 'POST', auth: false,
+        body: { identifier: document.getElementById('login-identifier').value.trim(), password: document.getElementById('login-password').value },
+      });
+      window.SalonApi.saveSession(session);
+      location.href = next;
+    } catch (error) {
+      status.textContent = error.message || 'ไม่สามารถเข้าสู่ระบบได้ กรุณาลองอีกครั้ง';
+      button.disabled = false;
+    }
+  });
+})();

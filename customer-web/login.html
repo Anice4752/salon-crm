@@ -23,19 +23,13 @@
       </div>
     </header>
 
-    <main class="auth-page"><div class="auth-header"><p class="section-mark" style="justify-content:center">LOGIN</p><h1>เข้าสู่ระบบ</h1><p class="demo-notice">บัญชีใช้ได้เฉพาะบนอุปกรณ์นี้ ไม่ใช่บัญชีออนไลน์ที่ปลอดภัย กรุณาอย่าใช้รหัสผ่านจริง</p></div><div class="auth-box"><form id="login-form"><div class="auth-field"><label for="login-identifier">อีเมล</label><input id="login-identifier" type="email" autocomplete="email" required placeholder="กรอกอีเมล" /></div><div class="auth-field"><label for="login-password">รหัสผ่าน</label><input id="login-password" type="password" autocomplete="current-password" required /><button type="button" class="password-toggle" data-password-toggle="login-password" aria-pressed="false">แสดงรหัสผ่าน</button></div><button type="submit" class="auth-button">เข้าสู่ระบบ</button><p id="login-status" role="status" aria-live="polite"></p></form><div class="login-shortcut"><p>ยังไม่มีบัญชีใช่หรือไม่?</p><a href="register.html" class="outline-button" style="width:100%;justify-content:center;border-radius:999px">ลงทะเบียนสมาชิกใหม่</a></div></div></main>
+    <main class="auth-page"><div class="auth-header"><p class="section-mark" style="justify-content:center">LOGIN</p><h1>เข้าสู่ระบบ</h1></div><div class="auth-box"><form id="login-form"><div class="auth-field"><label for="login-identifier">เบอร์โทรหรืออีเมล</label><input id="login-identifier" type="text" autocomplete="username" required placeholder="08xxxxxxxx หรือ name@example.com" /></div><div class="auth-field"><label for="login-password">รหัสผ่าน</label><input id="login-password" type="password" autocomplete="current-password" required /><button type="button" class="password-toggle" data-password-toggle="login-password" aria-pressed="false">แสดงรหัสผ่าน</button></div><button type="submit" class="auth-button">เข้าสู่ระบบ</button><p id="login-status" role="status" aria-live="polite"></p><p class="form-hint">ลืมรหัสผ่าน? ติดต่อร้านเพื่อตั้งรหัสใหม่ <a href="tel:0992399535">099-239-9535</a> · <a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">LINE</a></p></form><div class="login-shortcut"><p>ยังไม่มีบัญชีใช่หรือไม่?</p><a href="register.html" class="outline-button" style="width:100%;justify-content:center;border-radius:999px">ลงทะเบียนสมาชิกใหม่</a></div></div></main>
 
     <footer class="site-footer" style="padding-top: 40px; padding-bottom: 40px;">
       <div class="footer-bottom" style="border: 0; padding: 0;">
         <span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span>
       </div>
     </footer>
-  <script src="local-data.js?v=1"></script><script src="local-auth.js?v=1"></script><script>
-try { if (sessionStorage.getItem('my88RegistrationSaved') === '1') { document.getElementById('login-status').textContent = 'บันทึกบัญชีในอุปกรณ์นี้แล้ว กรุณาเข้าสู่ระบบ'; sessionStorage.removeItem('my88RegistrationSaved'); } } catch (_) {}
-document.getElementById('login-form').addEventListener('submit',async function(event){
- event.preventDefault(); const button=this.querySelector('button[type=submit]'),status=document.getElementById('login-status'); button.disabled=true;status.textContent='กำลังตรวจสอบข้อมูลบนอุปกรณ์';
- try { const valid=await window.MY88LocalAuth.verify(document.getElementById('login-identifier').value,document.getElementById('login-password').value); if(!valid)throw new Error('อีเมลหรือรหัสผ่านไม่ตรงกัน'); const profile=window.MY88Data.profile.get(); if(!profile?.phone)throw new Error('ไม่พบข้อมูลโปรไฟล์บนอุปกรณ์นี้'); sessionStorage.setItem('my88Login',profile.phone); window.location.href='account.html'; }
- catch(error){status.textContent=error.message||'ไม่สามารถเข้าสู่ระบบได้ กรุณาลองอีกครั้ง';button.disabled=false;}
-});</script>
+  <script src="login-ui.js" defer></script>
 </body>
 </html>

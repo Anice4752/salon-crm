@@ -18,7 +18,6 @@
   <main class="auth-page">
     <div class="auth-header"><p class="section-mark" style="justify-content:center">MEMBERSHIP</p><h1>ลงทะเบียนสมาชิกใหม่</h1><p class="section-copy">กรอกข้อมูลเพื่อเริ่มต้นใช้งาน</p></div>
     <div class="auth-box registration-box">
-      <p class="form-note">บัญชีนี้ใช้ได้เฉพาะบนอุปกรณ์นี้ ไม่ใช่บัญชีออนไลน์ที่ปลอดภัย กรุณาอย่าใช้รหัสผ่านจริงหรือข้อมูลอ่อนไหว</p>
       <p class="form-hint">* จำเป็นต้องกรอก</p>
       <form id="registration-form" autocomplete="off">
         <div class="registration-progress" id="registration-progress" hidden aria-label="ขั้นตอนการสมัคร"><span data-step-label="0">1 <b>ข้อมูลส่วนตัว</b></span><span data-step-label="1">2 <b>ข้อมูลเพิ่มเติม</b></span><span data-step-label="2">3 <b>ความยินยอม</b></span></div>
@@ -28,11 +27,11 @@
           <div class="auth-field"><label for="first-name">ชื่อ *</label><input id="first-name" name="firstName" autocomplete="given-name" required /></div>
           <div class="auth-field"><label for="last-name">นามสกุล *</label><input id="last-name" name="lastName" autocomplete="family-name" required /></div>
           <div class="auth-field"><label for="nickname">ชื่อเล่น (ถ้ามี)</label><input id="nickname" name="nickname" /></div>
-          <div class="auth-field"><label for="birthday-day">วันเกิด (ถ้าต้องการระบุ)</label><div class="birthday-fields"><input id="birthday-day" name="birthdayDay" type="number" min="1" max="31" placeholder="วันที่" aria-label="วันที่เกิด" /><input name="birthdayMonth" type="number" min="1" max="12" placeholder="เดือน" aria-label="เดือนเกิด" /><input name="birthdayYear" type="number" min="1900" max="2100" placeholder="ปี ค.ศ. (ถ้ามี)" aria-label="ปีเกิด ค.ศ." /></div></div>
+          <div class="auth-field"><label for="birthday-day">วันเกิด (ถ้าต้องการระบุ)</label><div class="birthday-fields"><input id="birthday-day" name="birthdayDay" type="number" min="1" max="31" placeholder="วันที่" aria-label="วันที่เกิด" /><input name="birthdayMonth" type="number" min="1" max="12" placeholder="เดือน" aria-label="เดือนเกิด" /><input name="birthdayYear" type="number" min="1900" max="2100" placeholder="ปี ค.ศ." aria-label="ปีเกิด ค.ศ." /></div></div>
           <div class="auth-field"><label for="phone">เบอร์โทรศัพท์ *</label><input id="phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" placeholder="ตัวเลข 10 หลัก" required /></div>
           <div class="auth-field"><label for="line-id">LINE ID (ถ้ามี)</label><input id="line-id" name="lineId" /><small>สำหรับข้อมูลติดต่อเท่านั้น ไม่ใช่การเชื่อมต่อบัญชี LINE</small></div>
           <div class="auth-field"><label for="facebook">Facebook</label><input id="facebook" name="facebook" /></div>
-          <div class="auth-field"><label for="register-email">อีเมล *</label><input id="register-email" name="email" type="email" autocomplete="email" required /></div><div class="auth-field"><label for="password">รหัสผ่านสำหรับอุปกรณ์นี้ *</label><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required /><button class="password-toggle" type="button" data-password-toggle="password" aria-pressed="false">แสดงรหัสผ่าน</button></div><div class="auth-field"><label for="password-confirm">ยืนยันรหัสผ่าน *</label><input id="password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" required /><button class="password-toggle" type="button" data-password-toggle="password-confirm" aria-pressed="false">แสดงรหัสผ่าน</button></div>
+          <div class="auth-field"><label for="register-email">อีเมล *</label><input id="register-email" name="email" type="email" autocomplete="email" required /></div><div class="auth-field"><label for="password">รหัสผ่าน *</label><input id="password" name="password" type="password" minlength="6" autocomplete="new-password" required /><button class="password-toggle" type="button" data-password-toggle="password" aria-pressed="false">แสดงรหัสผ่าน</button></div><div class="auth-field"><label for="password-confirm">ยืนยันรหัสผ่าน *</label><input id="password-confirm" name="passwordConfirm" type="password" minlength="6" autocomplete="new-password" required /><button class="password-toggle" type="button" data-password-toggle="password-confirm" aria-pressed="false">แสดงรหัสผ่าน</button></div>
         </div>
         <details class="registration-optional"><summary>ข้อมูลเพิ่มเติม (ไม่บังคับ)</summary>
         <div class="auth-field"><label for="discovery">รู้จักร้านได้อย่างไร</label><select id="discovery" name="discovery"><option value="">เลือกคำตอบ</option><option>เคยเห็นหน้าร้าน</option><option>เห็นฟีดในเฟซบุ๊ก</option><option>ค้นหาในกูเกิล/เฟซบุ๊ก</option><option>มีคนแนะนำ</option></select></div>
@@ -43,8 +42,8 @@
         <div class="form-grid"><div class="auth-field"><label for="subdistrict">แขวง / ตำบล</label><input id="subdistrict" name="subdistrict" /></div><div class="auth-field"><label for="district">เขต / อำเภอ</label><input id="district" name="district" /></div><div class="auth-field"><label for="province">จังหวัด</label><input id="province" name="province" /></div></div>
         </details>
         </section><section class="registration-step" aria-labelledby="registration-health">
-        <h2 id="registration-health">ข้อมูลสุขภาพ (ข้ามได้)</h2><p class="demo-notice">ข้อมูลในส่วนนี้จะไม่ถูกบันทึกหรือส่งถึงร้าน กรุณาแจ้งร้านโดยตรงเมื่อเข้ารับบริการ คุณสามารถกดถัดไปได้เลย</p><details class="registration-optional"><summary>ดูช่องข้อมูลสุขภาพ</summary><fieldset>
-        <p class="form-hint">ข้อมูลที่กรอกในช่องนี้จะไม่ถูกส่งถึงร้าน</p>
+        <h2 id="registration-health">ข้อมูลสุขภาพ (ข้ามได้)</h2><details class="registration-optional"><summary>ดูช่องข้อมูลสุขภาพ</summary><fieldset>
+        <p class="form-hint">ร้านเก็บข้อมูลนี้ไว้เพื่อความปลอดภัยของคุณระหว่างรับบริการ ตามนโยบายคุ้มครองข้อมูลส่วนบุคคล</p>
         <fieldset class="choice-group"><legend>เคยแพ้สารเคมีในการยืด ดัด ฟอก ทำสีผม หรือเคราตินหรือไม่</legend><label><input type="radio" name="chemicalAllergy" value="yes" /> เคย</label><label><input type="radio" name="chemicalAllergy" value="no" /> ไม่เคย</label></fieldset>
         <div class="auth-field" id="chemical-details-wrap"><label for="chemical-details">หากเคย โปรดระบุสารและอาการ</label><textarea id="chemical-details" name="chemicalDetails" rows="2"></textarea></div>
         <fieldset class="choice-group"><legend>เคยแพ้ผลิตภัณฑ์ดูแลเส้นผมหรือหนังศีรษะ เช่น แชมพูหรือทรีตเมนต์หรือไม่</legend><label><input type="radio" name="productAllergy" value="yes" /> เคย</label><label><input type="radio" name="productAllergy" value="no" /> ไม่เคย</label></fieldset>
@@ -54,25 +53,15 @@
         </fieldset></details></section><section class="registration-step" aria-labelledby="registration-consent">
         <h2 id="registration-consent">ตรวจสอบข้อมูลและความยินยอม</h2><div class="registration-review" id="registration-review" aria-live="polite"></div><h3>การตั้งค่ารูปภาพ</h3>
         <fieldset class="choice-group"><legend>การเผยแพร่รูปหรือวิดีโอ *</legend><div class="choice-stack"><label><input type="radio" name="mediaConsent" value="review" required /> ลงแบบเห็นหน้าได้ แต่ส่งให้ตรวจสอบก่อน</label><label><input type="radio" name="mediaConsent" value="anonymous" /> ลงได้แบบไม่เห็นหน้าว่าเป็นใคร</label><label><input type="radio" name="mediaConsent" value="none" /> ไม่อนุญาตให้ลงรูปในสื่อโซเชียล</label></div></fieldset>
-        <div class="consent-note"><strong>การบันทึกข้อมูล</strong><p>ข้อมูลและการตั้งค่านี้ยังไม่ได้ส่งถึงร้าน กรุณาแจ้งความประสงค์กับร้านโดยตรง</p><label><input type="checkbox" name="consent" required /> รับทราบว่าข้อมูลยังไม่ได้ส่งถึงร้าน *</label></div>
+        <div class="consent-note"><strong>การบันทึกข้อมูล</strong><p>ข้อมูลจะถูกส่งถึงร้านเมื่อกดสมัครสมาชิก และใช้เพื่อการนัดหมายและการดูแลระหว่างรับบริการเท่านั้น</p><label><input type="checkbox" name="consent" required /> ยินยอมให้ร้านเก็บและใช้ข้อมูลส่วนบุคคลตามนโยบาย PDPA *</label></div>
         </section>
-        <div class="registration-actions"><button type="button" class="outline-button" id="registration-back" hidden>ย้อนกลับ</button><button type="button" class="auth-button" id="registration-next" hidden>ถัดไป</button><button class="auth-button" id="registration-submit" type="submit">บันทึกบัญชีในอุปกรณ์</button></div>
+        <div class="registration-actions"><button type="button" class="outline-button" id="registration-back" hidden>ย้อนกลับ</button><button type="button" class="auth-button" id="registration-next" hidden>ถัดไป</button><button class="auth-button" id="registration-submit" type="submit">สมัครสมาชิก</button></div>
       <p id="registration-status" role="status" aria-live="polite"></p></form>
       <div class="login-shortcut"><p>มีบัญชีสมาชิกอยู่แล้วใช่หรือไม่?</p><a href="login.html" class="outline-button" style="width:100%;justify-content:center;border-radius:999px">เข้าสู่ระบบสมาชิกเดิม</a></div>
     </div>
   </main>
   <footer class="site-footer" style="padding:40px 0"><div class="footer-bottom" style="border:0;padding:0"><span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span></div></footer>
   
-<script src="local-data.js?v=1"></script><script src="local-auth.js?v=1"></script><script src="registration-ui.js?v=3" defer></script><script>
- document.getElementById('registration-form').addEventListener('submit', async function(event) {
-  event.preventDefault(); const form=event.currentTarget, button=document.getElementById('registration-submit'), status=document.getElementById('registration-status');
-  const data=new FormData(form), fields=['email','firstName','lastName','nickname','phone','lineId','facebook','birthdayDay','birthdayMonth','birthdayYear','discovery','referrer','occupation','occupationOther','workplace','address','subdistrict','district','province','mediaConsent'];
-  const profile=Object.fromEntries(fields.map(field=>[field,data.get(field)||'']));
-  if(data.get('password')!==data.get('passwordConfirm')) { status.textContent='รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน'; return; }
-  button.disabled=true; status.textContent='กำลังบันทึกข้อมูลบนอุปกรณ์นี้';
-  try { if(window.MY88LocalAuth.hasAccount())throw new Error('อุปกรณ์นี้มีบัญชีที่บันทึกแล้ว กรุณาเข้าสู่ระบบ'); await window.MY88LocalAuth.create(profile.email,data.get('password')); try { window.MY88Data.profile.save(profile); } catch (error) { window.MY88LocalAuth.rollbackNew(profile.email); throw error; } sessionStorage.setItem('my88Profile',JSON.stringify(profile)); sessionStorage.setItem('my88RegistrationSaved','1'); window.location.href='login.html'; }
-  catch(error) { status.textContent=error.message || 'ไม่สามารถบันทึกข้อมูลในเบราว์เซอร์ได้ กรุณาลองอีกครั้ง'; button.disabled=false; }
- });
-</script>
+<script src="registration-ui.js?v=4" defer></script>
 </body>
 </html>
