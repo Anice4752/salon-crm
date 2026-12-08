@@ -6,6 +6,7 @@
 | ส่วน | เทคโนโลยี (ตาม TechStack_Detailed) | โฟลเดอร์ |
 |---|---|---|
 | Frontend เว็บ | React (Vite) + Tailwind CSS + React Router | `web/` |
+| เว็บลูกค้า (ดีไซน์ MY88) | HTML/CSS/JS ล้วน ไม่มี build — สมัคร/ล็อกอิน/จองคิว/บัญชี ข้อมูลจากระบบจริง | `customer-web/` |
 | แอปมือถือ | React Native (Expo SDK 58 + Expo Router) | `mobile/` |
 | Backend | Node.js + Express, REST (JSON) + Polling | `server/` |
 | Auth | JWT (access 15 นาที + refresh token ในตาราง) + bcrypt + Role middleware | `server/src/middleware/auth.js` |
@@ -36,6 +37,9 @@ npm run dev:web                     # http://localhost:5173
 # 3) มือถือ (อีกหน้าต่าง)
 cp mobile/.env.example mobile/.env  # ใส่ IP เครื่องที่รัน server เช่น http://192.168.1.10:4000
 npm run dev:mobile                  # สแกน QR ด้วยแอป Expo Go บนมือถือ (มือถือกับคอมต้องอยู่ Wi-Fi เดียวกัน)
+
+# 4) เว็บลูกค้า (อีกหน้าต่าง)
+npm run dev:customer                # http://localhost:5174 (ต้องมี http://localhost:5174 ใน CORS_ORIGINS ของ server/.env)
 ```
 
 > มือถือเรียก `localhost` ของคอมไม่ได้ ต้องใส่ IP ของคอมใน `EXPO_PUBLIC_API_URL`
@@ -152,6 +156,12 @@ server/src/
 3. **Vercel**: Root `web`, Framework Vite, env `VITE_API_URL=https://<render-url>`
    เพิ่มไฟล์ rewrite ให้ทุก path ไป `index.html` (มี `web/vercel.json` ให้แล้ว)
 4. **มือถือ**: ตั้ง `EXPO_PUBLIC_API_URL=https://<render-url>` แล้วใช้ `npx eas-cli build` เพื่อสร้างไฟล์ APK/IPA
+5. **เว็บลูกค้า `customer-web/`** (ฐานข้อมูล Neon เพิ่มคอลัมน์ไว้แล้วตั้งแต่ 8 ธ.ค. 2026 — ไม่ต้องรัน migration ซ้ำ)
+   - `git push` → Render deploy server ตัวใหม่เอง (มี `/api/public/catalog`, ล็อกอินด้วยอีเมล, จองหลายบริการ)
+   - ใส่ URL ของ Render ใน `PRODUCTION_API_URL` ที่ `customer-web/config.js` แล้ว commit
+   - Vercel → New Project → Root Directory `customer-web`, Framework Preset "Other", ไม่มี Build Command
+   - Render → Environment → เพิ่ม URL ของเว็บลูกค้าต่อท้าย `CORS_ORIGINS` (คั่นด้วย `,`)
+   - ถ้าร้านเปิด 10:00 ให้ตั้ง `SHOP_OPEN=10:00` บน Render ด้วย (ค่าเริ่มต้นในโค้ดคือ 09:00 — ช่องเวลาจองในเว็บลูกค้าใช้ค่านี้)
 
 > Render free tier จะหลับเมื่อไม่มีคนใช้ ควรเปิดหน้าเว็บปลุกระบบก่อนนำเสนอ หรือรันบนเครื่องสำรอง
 

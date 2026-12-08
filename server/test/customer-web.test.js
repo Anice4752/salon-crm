@@ -1,6 +1,6 @@
 // เว็บลูกค้า (customer-web): สมัคร/ล็อกอินด้วยเบอร์หรืออีเมล, ข้อมูลร้านสาธารณะ, นัดหลายบริการ
 // ใช้ DATABASE_URL ตัวจริง (Neon ข้อมูลทดลอง — เจ้าของร้านอนุญาต 8 ธ.ค. 2026) แต่ไม่แตะข้อมูลของร้าน:
-//  - ลูกค้าทดสอบใช้เบอร์ 0990000300–0990000309 / อีเมล @test.invalid และถูกลบก่อน-หลังทุกเทสต์
+//  - ลูกค้าทดสอบใช้เบอร์ 0990000500–0990000509 / อีเมล @test.invalid และถูกลบก่อน-หลังทุกเทสต์
 //  - การแก้ตารางร่วม (staff, services, appointments ของคนอื่น) ทำใน transaction ที่ ROLLBACK เสมอ
 //  - ไม่เรียก endpoint ที่เขียน audit_logs (ลบไม่ได้)
 import 'dotenv/config';
@@ -16,7 +16,7 @@ const { pool } = await import('../src/db/pool.js');
 const { signAccessToken } = await import('../src/middleware/auth.js');
 
 const app = createApp();
-const TEST_PHONES = Array.from({ length: 10 }, (_, i) => `09900003${String(i).padStart(2, '0')}`);
+const TEST_PHONES = Array.from({ length: 10 }, (_, i) => `09900005${String(i).padStart(2, '0')}`);
 
 async function inTx(fn) {
   const db = await pool.connect();
@@ -68,7 +68,7 @@ after(async () => { await cleanup(); await pool.end(); });
 
 // ---------------- harness ----------------
 test('harness: cleanup leaves no test customers', async () => {
-  await makeCustomer({ phone: '0990000300' });
+  await makeCustomer({ phone: '0990000500' });
   await cleanup();
   const { rows: [r] } = await pool.query('SELECT count(*) AS n FROM customers WHERE phone = ANY($1)', [TEST_PHONES]);
   assert.equal(r.n, 0);
@@ -81,21 +81,21 @@ const rejectsWithCode = async (promise, code) => {
 
 test('email is unique ignoring case', () => inTx(async (db) => {
   const ins = (phone) => db.query(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', $1) RETURNING customer_id`, [phone]);
-  const { rows: [a] } = await ins('0990000300');
-  const { rows: [b] } = await ins('0990000301');
+  const { rows: [a] } = await ins('0990000500');
+  const { rows: [b] } = await ins('0990000501');
   await db.query(`UPDATE customers SET email='mali@test.invalid' WHERE customer_id=$1`, [a.customer_id]);
   await rejectsWithCode(db.query(`UPDATE customers SET email='MALI@test.invalid' WHERE customer_id=$1`, [b.customer_id]), '23505');
 }));
 
 test('media_consent only accepts known values', () => inTx(async (db) => {
-  const { rows: [a] } = await db.query(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', '0990000300') RETURNING customer_id`);
+  const { rows: [a] } = await db.query(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', '0990000500') RETURNING customer_id`);
   await db.query(`UPDATE customers SET media_consent='anonymous' WHERE customer_id=$1`, [a.customer_id]);
   await rejectsWithCode(db.query(`UPDATE customers SET media_consent='public' WHERE customer_id=$1`, [a.customer_id]), '23514');
 }));
 
 test('appointment_services cascades on delete', () => inTx(async (db) => {
   const one = async (sql, p) => (await db.query(sql, p)).rows[0];
-  const c = await one(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', '0990000300') RETURNING customer_id`);
+  const c = await one(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', '0990000500') RETURNING customer_id`);
   const s1 = await one(`INSERT INTO services (service_name, price) VALUES ('ทดสอบ A', 100) RETURNING service_id`);
   const s2 = await one(`INSERT INTO services (service_name, price) VALUES ('ทดสอบ B', 200) RETURNING service_id`);
   const a = await one(`INSERT INTO appointments (customer_id, service_id, appointment_time) VALUES ($1,$2, NOW() + INTERVAL '1 day') RETURNING appointment_id`,
@@ -113,11 +113,11 @@ const customerRow = async (where, params) => (await pool.query(`SELECT * FROM cu
 
 test('register stores new fields and health as allergies', async () => {
   const r = await register({
-    customer_name: 'มะลิ ใจงาม', phone: '0990000301', email: '  Mali@Test.invalid ', nickname: 'ลิ', line_id: 'mali',
+    customer_name: 'มะลิ ใจงาม', phone: '0990000501', email: '  Mali@Test.invalid ', nickname: 'ลิ', line_id: 'mali',
     media_consent: 'anonymous', province: 'กรุงเทพฯ', health: { chemical_allergy: 'yes', chemical_details: 'แพ้ PPD' },
   });
   assert.equal(r.status, 201, JSON.stringify(r.body));
-  const c = await customerRow('phone=$1', ['0990000301']);
+  const c = await customerRow('phone=$1', ['0990000501']);
   assert.equal(c.email, 'mali@test.invalid');
   assert.equal(c.nickname, 'ลิ');
   assert.equal(c.line_id, 'mali');
@@ -127,37 +127,37 @@ test('register stores new fields and health as allergies', async () => {
 });
 
 test('register rejects password shorter than 6', async () => {
-  const r = await register({ customer_name: 'ทดสอบ', phone: '0990000302', password: '12345' });
+  const r = await register({ customer_name: 'ทดสอบ', phone: '0990000502', password: '12345' });
   assert.equal(r.status, 400);
 });
 
 test('register rejects email used by another customer', async () => {
-  await makeCustomer({ phone: '0990000303', email: 'taken@test.invalid' });
-  const r = await register({ customer_name: 'ทดสอบ', phone: '0990000304', email: 'TAKEN@test.invalid' });
+  await makeCustomer({ phone: '0990000503', email: 'taken@test.invalid' });
+  const r = await register({ customer_name: 'ทดสอบ', phone: '0990000504', email: 'TAKEN@test.invalid' });
   assert.equal(r.status, 409, JSON.stringify(r.body));
   assert.equal(r.body.error.message, 'อีเมลนี้ถูกใช้แล้ว');
 });
 
 test('walk-in registering with a taken email changes nothing', async () => {
-  await makeCustomer({ phone: '0990000303', email: 'taken@test.invalid' });
-  await makeCustomer({ phone: '0990000305', name: 'วอล์กอิน ทดสอบ' });
-  const r = await register({ customer_name: 'ชื่อใหม่', phone: '0990000305', email: 'taken@test.invalid' });
+  await makeCustomer({ phone: '0990000503', email: 'taken@test.invalid' });
+  await makeCustomer({ phone: '0990000505', name: 'วอล์กอิน ทดสอบ' });
+  const r = await register({ customer_name: 'ชื่อใหม่', phone: '0990000505', email: 'taken@test.invalid' });
   assert.equal(r.status, 409, JSON.stringify(r.body));
-  const c = await customerRow('phone=$1', ['0990000305']);
+  const c = await customerRow('phone=$1', ['0990000505']);
   assert.equal(c.password_hash, null);
   assert.equal(c.customer_name, 'วอล์กอิน ทดสอบ');
 });
 
 test('walk-in registering fills the existing row', async () => {
-  const w = await makeCustomer({ phone: '0990000305', name: 'วอล์กอิน ทดสอบ' });
-  const r = await register({ customer_name: 'วอล์กอิน ทดสอบ', phone: '0990000305', email: 'walkin@test.invalid' });
+  const w = await makeCustomer({ phone: '0990000505', name: 'วอล์กอิน ทดสอบ' });
+  const r = await register({ customer_name: 'วอล์กอิน ทดสอบ', phone: '0990000505', email: 'walkin@test.invalid' });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(r.body.user.sub, w.customer_id);
   assert.equal((await customerRow('customer_id=$1', [w.customer_id])).email, 'walkin@test.invalid');
 });
 
 test('login by email ignores case and spaces', async () => {
-  const c = await makeCustomer({ phone: '0990000306', password: 'secret1', email: 'login@test.invalid' });
+  const c = await makeCustomer({ phone: '0990000506', password: 'secret1', email: 'login@test.invalid' });
   const r = await login({ identifier: ' LOGIN@Test.invalid ', password: 'secret1' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.ok(r.body.accessToken);
@@ -165,9 +165,9 @@ test('login by email ignores case and spaces', async () => {
 });
 
 test('login by phone via identifier and legacy phone field', async () => {
-  await makeCustomer({ phone: '0990000306', password: 'secret1' });
-  assert.equal((await login({ identifier: '0990000306', password: 'secret1' })).status, 200);
-  assert.equal((await login({ phone: '0990000306', password: 'secret1' })).status, 200);
+  await makeCustomer({ phone: '0990000506', password: 'secret1' });
+  assert.equal((await login({ identifier: '0990000506', password: 'secret1' })).status, 200);
+  assert.equal((await login({ phone: '0990000506', password: 'secret1' })).status, 200);
 });
 
 test('login with unknown email fails', async () => {
@@ -181,7 +181,7 @@ const getMe = (id) => request(app).get('/api/me').set(customerAuth(id));
 const putMe = (id, body) => request(app).put('/api/me').set(customerAuth(id)).send(body);
 
 test('me returns and updates new fields', async () => {
-  const c = await makeCustomer({ phone: '0990000307' });
+  const c = await makeCustomer({ phone: '0990000507' });
   const r = await putMe(c.customer_id, { customer_name: 'ทดสอบ เว็บ', nickname: 'หญิง', email: 'Ying@Test.invalid' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const me = (await getMe(c.customer_id)).body;
@@ -190,7 +190,7 @@ test('me returns and updates new fields', async () => {
 });
 
 test('legacy profile update keeps new fields', async () => {
-  const c = await makeCustomer({ phone: '0990000307' });
+  const c = await makeCustomer({ phone: '0990000507' });
   await putMe(c.customer_id, { customer_name: 'ทดสอบ เว็บ', nickname: 'หญิง', email: 'ying@test.invalid' });
   const r = await putMe(c.customer_id, { customer_name: 'ทดสอบ เว็บ', address: 'บ้าน' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -201,14 +201,14 @@ test('legacy profile update keeps new fields', async () => {
 });
 
 test('me rejects email used by another customer', async () => {
-  const c = await makeCustomer({ phone: '0990000307' });
-  await makeCustomer({ phone: '0990000308', email: 'other@test.invalid' });
+  const c = await makeCustomer({ phone: '0990000507' });
+  await makeCustomer({ phone: '0990000508', email: 'other@test.invalid' });
   const r = await putMe(c.customer_id, { customer_name: 'ทดสอบ เว็บ', email: 'OTHER@test.invalid' });
   assert.equal(r.status, 409, JSON.stringify(r.body));
 });
 
 test('staff search finds customer by email', async () => {
-  const c = await makeCustomer({ phone: '0990000309', email: 'wipa-search@test.invalid' });
+  const c = await makeCustomer({ phone: '0990000509', email: 'wipa-search@test.invalid' });
   const r = await request(app).get('/api/customers').query({ q: 'wipa-search@' }).set(await staffAuth());
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.ok(r.body.some((x) => x.customer_id === c.customer_id), JSON.stringify(r.body));
@@ -251,7 +251,7 @@ test('popular services follow recent bookings', () => inTx(async (db) => {
   await db.query('DELETE FROM appointment_services');
   const svc = async (n) => (await db.query(`INSERT INTO services (service_name, price) VALUES ($1, 100) RETURNING service_id`, [n])).rows[0].service_id;
   const [s1, s2, s3, s4] = [await svc('ท1'), await svc('ท2'), await svc('ท3'), await svc('ท4')];
-  const { rows: [c] } = await db.query(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', '0990000300') RETURNING customer_id`);
+  const { rows: [c] } = await db.query(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ', '0990000500') RETURNING customer_id`);
   const book = async (serviceId, times, status = 'PENDING') => {
     for (let i = 0; i < times; i++) {
       const { rows: [a] } = await db.query(
@@ -292,7 +292,7 @@ async function refs() {
 
 test('customer books several services with stylist and note', async () => {
   const { a, b, stylistId } = await refs();
-  const c = await makeCustomer({ phone: '0990000301' });
+  const c = await makeCustomer({ phone: '0990000501' });
   const r = await bookMe(c.customer_id, { service_ids: [a.service_id, b.service_id], staff_id: stylistId, note: 'ขอช่างคนนี้ค่ะ', appointment_time: at('11:00') });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const row = (await myAppointments(c.customer_id)).find((x) => x.appointment_id === r.body.appointment_id);
@@ -304,7 +304,7 @@ test('customer books several services with stylist and note', async () => {
 
 test('legacy single service_id still works', async () => {
   const { a } = await refs();
-  const c = await makeCustomer({ phone: '0990000301' });
+  const c = await makeCustomer({ phone: '0990000501' });
   const r = await bookMe(c.customer_id, { service_id: a.service_id, appointment_time: at('11:00') });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const row = (await myAppointments(c.customer_id)).find((x) => x.appointment_id === r.body.appointment_id);
@@ -313,7 +313,7 @@ test('legacy single service_id still works', async () => {
 
 test('owner can be chosen, manager cannot', async (t) => {
   const { a, ownerId, managerId } = await refs();
-  const c = await makeCustomer({ phone: '0990000301' });
+  const c = await makeCustomer({ phone: '0990000501' });
   assert.equal((await bookMe(c.customer_id, { service_ids: [a.service_id], staff_id: ownerId, appointment_time: at('11:00') })).status, 201);
   if (!managerId) return t.skip('ไม่มี manager ที่ active');
   const r = await bookMe(c.customer_id, { service_ids: [a.service_id], staff_id: managerId, appointment_time: at('12:00') });
@@ -323,7 +323,7 @@ test('owner can be chosen, manager cannot', async (t) => {
 
 test('unknown service is rejected', async () => {
   const { rows: [m] } = await pool.query('SELECT max(service_id) AS m FROM services');
-  const c = await makeCustomer({ phone: '0990000301' });
+  const c = await makeCustomer({ phone: '0990000501' });
   const r = await bookMe(c.customer_id, { service_ids: [m.m + 1000], appointment_time: at('11:00') });
   assert.equal(r.status, 400, JSON.stringify(r.body));
   assert.equal(r.body.error.message, 'ไม่พบบริการที่เลือก');
@@ -331,7 +331,7 @@ test('unknown service is rejected', async () => {
 
 test('same time twice is rejected', async () => {
   const { a } = await refs();
-  const c = await makeCustomer({ phone: '0990000301' });
+  const c = await makeCustomer({ phone: '0990000501' });
   const first = await bookMe(c.customer_id, { service_ids: [a.service_id], appointment_time: at('11:00') });
   assert.equal(first.status, 201);
   const again = await bookMe(c.customer_id, { service_ids: [a.service_id], appointment_time: at('11:00') });
@@ -343,7 +343,7 @@ test('same time twice is rejected', async () => {
 
 test('staff list shows services and note', async () => {
   const { a } = await refs();
-  const c = await makeCustomer({ phone: '0990000301' });
+  const c = await makeCustomer({ phone: '0990000501' });
   const r = await bookMe(c.customer_id, { service_ids: [a.service_id], note: 'โน้ตทดสอบ', appointment_time: at('11:00') });
   const list = (await request(app).get('/api/appointments').query({ date: tomorrow() }).set(await staffAuth())).body;
   const row = list.find((x) => x.appointment_id === r.body.appointment_id);
@@ -354,7 +354,7 @@ test('staff list shows services and note', async () => {
 
 test('staff-created appointment fills appointment_services', async () => {
   const { a } = await refs();
-  const c = await makeCustomer({ phone: '0990000301' });
+  const c = await makeCustomer({ phone: '0990000501' });
   const r = await request(app).post('/api/appointments').set(await staffAuth())
     .send({ customer_id: c.customer_id, service_id: a.service_id, appointment_time: at('11:00') });
   assert.equal(r.status, 201, JSON.stringify(r.body));
