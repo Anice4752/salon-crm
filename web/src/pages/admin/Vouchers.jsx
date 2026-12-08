@@ -5,10 +5,9 @@ import { api } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
+import { initVoucherForm, recalcVoucherTotal, updateVoucherForm } from '../../lib/voucher-form.js';
 
-const EMPTY = { voucher_name: '', price: '', opt_a_credit: '', opt_b_product_credit: '', opt_b_total_value: '', opt_c_treatments: '0', validity_years: '1' };
 const NUM = ['price', 'opt_a_credit', 'opt_b_product_credit', 'opt_b_total_value', 'opt_c_treatments', 'validity_years'];
-const toForm = (v) => Object.fromEntries(Object.keys(EMPTY).map((k) => [k, k === 'voucher_name' ? v[k] : String(Number(v[k]))]));
 
 export default function Vouchers() {
   const { data, error, reload } = useApi('/vouchers/all');
@@ -18,17 +17,9 @@ export default function Vouchers() {
   const toast = useToast();
   const [busy, run] = useBusy();
 
-  // B "มูลค่ารวม" = ราคา + เครดิตสินค้า (ใส่ให้อัตโนมัติจนกว่าจะแก้ช่องนี้เอง)
-  const set = (k, val) => setF((cur) => {
-    const next = { ...cur, [k]: val };
-    if (k === 'opt_b_total_value') next.autoTotal = false;
-    if (next.autoTotal && (k === 'price' || k === 'opt_b_product_credit') && next.price !== '' && next.opt_b_product_credit !== '') {
-      next.opt_b_total_value = String(Number(next.price) + Number(next.opt_b_product_credit));
-    }
-    return next;
-  });
-  const openNew = () => { setErr(null); setF({ ...EMPTY, autoTotal: true }); };
-  const openEdit = (v) => { setErr(null); setF({ ...toForm(v), id: v.voucher_id, sold: v.sold_count, autoTotal: false }); };
+  const set = (k, val) => setF((cur) => updateVoucherForm(cur, k, val));
+  const openNew = () => { setErr(null); setF(initVoucherForm()); };
+  const openEdit = (v) => { setErr(null); setF({ ...initVoucherForm(v), id: v.voucher_id, sold: v.sold_count }); };
 
   const save = async () => {
     setErr(null);
@@ -99,7 +90,10 @@ export default function Vouchers() {
             {num('opt_a_credit', 'A: เครดิตบริการ (บาท)', '0.01')}
             <div className="grid grid-cols-2 gap-3">
               {num('opt_b_product_credit', 'B: เครดิตสินค้า (บาท)', '0.01')}
-              {num('opt_b_total_value', 'B: มูลค่ารวม (บาท)', '0.01', f.autoTotal ? 'คิดให้อัตโนมัติ = ราคา + เครดิตสินค้า' : undefined)}
+              <div>
+                {num('opt_b_total_value', 'B: มูลค่ารวม (บาท)', '0.01', f.autoTotal ? 'คิดให้อัตโนมัติ = ราคา + เครดิตสินค้า' : 'กำหนดเอง (ไม่คิดตามราคา)')}
+                {!f.autoTotal && <button type="button" className="btn-link mt-1 text-xs" onClick={() => setF((cur) => recalcVoucherTotal(cur))}>คิดใหม่ = ราคา + เครดิตสินค้า</button>}
+              </div>
             </div>
             {num('opt_c_treatments', 'C: จำนวนครั้งบริการ (ทีละ 0.5)', '0.5')}
             <ErrorText error={err} />
