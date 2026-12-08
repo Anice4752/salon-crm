@@ -41,6 +41,7 @@ window.MY88SwitchDrafts = function (nextOwner) {
 };
 window.MY88Logout = function () {
   window.MY88SwitchDrafts('guest');
+  try { sessionStorage.removeItem('salon.booking.draft'); sessionStorage.removeItem('salon.services.selection'); } catch (_) {}
   window.SalonApi.logout();
 };
 (() => {

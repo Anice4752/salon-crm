@@ -41,8 +41,8 @@ export default function Appointments() {
   const start = async (a) => {
     const free = (tables.data || []).filter((t) => t.status !== 'BUSY');
     if (!free.length) { toast('ไม่มีโต๊ะว่างตอนนี้', 'warning'); return; }
-    const table = await ask({ title: `เริ่มบริการ: ${a.customer_name}`, label: 'เปิด Session ที่โต๊ะ', defaultValue: free[0].table_number, okText: 'เปิด Session',
-      options: free.map((t) => ({ value: t.table_number, label: `โต๊ะ ${t.table_number}` })) });
+    const table = await ask({ title: `เริ่มบริการ: ${a.customer_name}`, label: 'เปิด Session ที่โต๊ะ', defaultValue: free.some((t) => t.table_number === a.table_number) ? a.table_number : free[0].table_number, okText: 'เปิด Session',
+      options: free.map((t) => ({ value: t.table_number, label: t.display_name ? `โต๊ะ ${t.table_number} — ${t.display_name}` : `โต๊ะ ${t.table_number}` })) });
     if (!table) return;
     try {
       const s = await api('/sessions', { method: 'POST', body: { table_number: table, customer_id: a.customer_id, staff_id: a.staff_id || undefined, appointment_id: a.appointment_id } });

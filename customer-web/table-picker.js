@@ -61,7 +61,7 @@ window.MY88TablePicker = function ({ root, initial = {}, onChange = () => {}, lo
       paint();
     } catch (error) {
       if (current !== version) return;
-      options = []; paint();
+      options = []; ready = true; auto.disabled = false; mode = 'auto'; tableNumber = null; paint(); // โหลดไม่ได้: ให้ร้านเลือกโต๊ะ (server ตรวจอีกครั้งตอนยืนยัน)
       status.textContent = error.message || 'ตรวจสอบโต๊ะไม่ได้ กรุณาลองอีกครั้ง';
     } finally {
       if (current === version) { grid.classList.remove('is-loading'); grid.removeAttribute('aria-busy'); }
