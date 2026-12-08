@@ -12,11 +12,12 @@ import { requireCustomer, requireStaff } from '../middleware/auth.js';
 import { deletePhotos, savePhoto } from '../lib/photos.js';
 import { normalizeAllergies } from '../lib/allergy.js';
 import { birthdaysThisMonth, withBirthday } from '../lib/birthday.js';
+import { PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
 
 export const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
 
-const PUBLIC_COLS = 'customer_id, customer_name, phone, dob, address, allergies, notes, pdpa_consent_at, created_at';
+const PUBLIC_COLS = `customer_id, customer_name, phone, dob, address, allergies, notes, pdpa_consent_at, created_at, ${PROFILE_FIELDS.join(', ')}`;
 
 /** ข้อมูลลูกค้าที่ต้องแสดงทันที: ประวัติแพ้ + ประวัติทำผม + voucher (FR-10) */
 async function customerProfile(id) {
@@ -53,7 +54,7 @@ router.get('/', requireStaff(), ah(async (req, res) => {
   const digits = q.replace(/\D/g, '');
   const { rows } = await query(
     `SELECT ${PUBLIC_COLS} FROM customers
-      WHERE ($1 <> '' AND phone LIKE $1 || '%') OR customer_name ILIKE '%' || $2 || '%'
+      WHERE ($1 <> '' AND phone LIKE $1 || '%') OR customer_name ILIKE '%' || $2 || '%' OR email ILIKE $2 || '%'
       ORDER BY (phone = $1) DESC, customer_name LIMIT 20`, [digits, q]);
   res.json(rows.map((c) => ({ ...c, has_allergy: Boolean(c.allergies && c.allergies.trim()) })));
 }));
@@ -182,10 +183,14 @@ meRouter.put('/', ah(async (req, res) => {
     dob: z.string().date().optional().nullable(),
     address: z.string().max(500).optional().nullable(),
     allergies: z.string().max(1000).optional().nullable(),
-  }), req.body);
+  }).extend(profileFieldsSchema.shape), req.body);
+  await assertEmailFree({ query }, d.email, req.user.sub);
+  // ช่องใหม่ของเว็บลูกค้า: ไม่ได้ส่งมา = คงค่าเดิม (เว็บ/แอปเดิมไม่รู้จักช่องเหล่านี้), ส่ง null = ล้าง
+  const extra = PROFILE_FIELDS.filter((f) => d[f] !== undefined);
+  const sets = extra.map((f, i) => `, ${f}=$${i + 6}`).join('');
   const { rows: [c] } = await query(
-    `UPDATE customers SET customer_name=$1, dob=$2, address=$3, allergies=$4 WHERE customer_id=$5 RETURNING ${PUBLIC_COLS}`,
-    [d.customer_name, d.dob || null, d.address ?? null, normalizeAllergies(d.allergies), req.user.sub]);
+    `UPDATE customers SET customer_name=$1, dob=$2, address=$3, allergies=$4${sets} WHERE customer_id=$5 RETURNING ${PUBLIC_COLS}`,
+    [d.customer_name, d.dob || null, d.address ?? null, normalizeAllergies(d.allergies), req.user.sub, ...extra.map((f) => d[f])]);
   res.json(c);
 }));
 

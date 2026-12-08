@@ -175,3 +175,41 @@ test('login with unknown email fails', async () => {
   assert.equal(r.status, 401);
   assert.equal(r.body.error.message, 'เบอร์โทร/อีเมลหรือรหัสผ่านไม่ถูกต้อง');
 });
+
+// ---------------- Task 4: /api/me + ค้นหาด้วยอีเมล ----------------
+const getMe = (id) => request(app).get('/api/me').set(customerAuth(id));
+const putMe = (id, body) => request(app).put('/api/me').set(customerAuth(id)).send(body);
+
+test('me returns and updates new fields', async () => {
+  const c = await makeCustomer({ phone: '0990000307' });
+  const r = await putMe(c.customer_id, { customer_name: 'ทดสอบ เว็บ', nickname: 'หญิง', email: 'Ying@Test.invalid' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const me = (await getMe(c.customer_id)).body;
+  assert.equal(me.nickname, 'หญิง');
+  assert.equal(me.email, 'ying@test.invalid');
+});
+
+test('legacy profile update keeps new fields', async () => {
+  const c = await makeCustomer({ phone: '0990000307' });
+  await putMe(c.customer_id, { customer_name: 'ทดสอบ เว็บ', nickname: 'หญิง', email: 'ying@test.invalid' });
+  const r = await putMe(c.customer_id, { customer_name: 'ทดสอบ เว็บ', address: 'บ้าน' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const me = (await getMe(c.customer_id)).body;
+  assert.equal(me.nickname, 'หญิง');
+  assert.equal(me.email, 'ying@test.invalid');
+  assert.equal(me.address, 'บ้าน');
+});
+
+test('me rejects email used by another customer', async () => {
+  const c = await makeCustomer({ phone: '0990000307' });
+  await makeCustomer({ phone: '0990000308', email: 'other@test.invalid' });
+  const r = await putMe(c.customer_id, { customer_name: 'ทดสอบ เว็บ', email: 'OTHER@test.invalid' });
+  assert.equal(r.status, 409, JSON.stringify(r.body));
+});
+
+test('staff search finds customer by email', async () => {
+  const c = await makeCustomer({ phone: '0990000309', email: 'wipa-search@test.invalid' });
+  const r = await request(app).get('/api/customers').query({ q: 'wipa-search@' }).set(await staffAuth());
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(r.body.some((x) => x.customer_id === c.customer_id), JSON.stringify(r.body));
+});
