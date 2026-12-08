@@ -28,9 +28,9 @@
 | 14 | 7 ธ.ค. 2026 | `backup/before-demo-reseed` | `fd5d61e` | `salon-crm-before-demo-reseed-fd5d61e.zip` + `neon-data-before-demo-reseed-2026-12-07.json` | เหมือนข้อ 13 (push แล้ว) ก่อนล้างข้อมูลและแก้ปุ่มบนมือถือ — ไฟล์ JSON คือข้อมูล Neon ทั้งหมดก่อนล้าง |
 | 15 | 7 ธ.ค. 2026 | `release/demo-data-and-mobile-fixes` | (commit ที่มีไฟล์นี้) | `salon-crm-after-demo-data-and-mobile-fixes.zip` | ข้อมูลทดสอบชุดใหม่ + ปุ่มบนมือถือ + ไม่เตะออกเมื่อเซิร์ฟเวอร์ยุ่ง (`CHANGES-2026-12.md` ข้อ 16) — push ขึ้น `main` แล้ว 7 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
 | 16 | 8 ธ.ค. 2026 | `backup/before-readonly-formula` | `3d1b9d6` | `salon-crm-before-readonly-formula-3d1b9d6.zip` | เหมือนข้อ 15 (push แล้ว) ก่อนทำสูตรในหน้า Session ให้อ่านอย่างเดียว |
-| 17 | 8 ธ.ค. 2026 | `release/readonly-formula` | (commit ที่มีไฟล์นี้) | `salon-crm-after-readonly-formula.zip` | สูตรอ่านอย่างเดียว + ช่อง "สภาพเส้นผม / โน้ตการทำ" (`CHANGES-2026-12.md` ข้อ 17) — commit ในเครื่องแล้ว **ยังไม่ push** รอเจ้าของร้านทดสอบ |
-| 18 | 8 ธ.ค. 2026 | `backup/before-stock-adjust-packs` | `e007766` | `salon-crm-before-stock-adjust-packs-e007766.zip` | เหมือนข้อ 17 (ยังไม่ push) ก่อนแก้กล่องปรับสต๊อก |
-| 19 | 8 ธ.ค. 2026 | `release/stock-adjust-packs` | (commit ที่มีไฟล์นี้) | `salon-crm-after-stock-adjust-packs.zip` | ข้อ 17 + ทิ้งของเสีย/ปรับยอดนับเป็นขวดได้ และปิดกล่องแล้วค่าที่กรอกหาย (`CHANGES-2026-12.md` ข้อ 18) — commit ในเครื่องแล้ว **ยังไม่ push** รอเจ้าของร้านทดสอบ |
+| 17 | 8 ธ.ค. 2026 | `release/readonly-formula` | (commit ที่มีไฟล์นี้) | `salon-crm-after-readonly-formula.zip` | สูตรอ่านอย่างเดียว + ช่อง "สภาพเส้นผม / โน้ตการทำ" (`CHANGES-2026-12.md` ข้อ 17) — push ขึ้น `main` แล้ว 8 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
+| 18 | 8 ธ.ค. 2026 | `backup/before-stock-adjust-packs` | `e007766` | `salon-crm-before-stock-adjust-packs-e007766.zip` | เหมือนข้อ 17 ก่อนแก้กล่องปรับสต๊อก |
+| 19 | 8 ธ.ค. 2026 | `release/stock-adjust-packs` | (commit ที่มีไฟล์นี้) | `salon-crm-after-stock-adjust-packs.zip` | ข้อ 17 + ทิ้งของเสีย/ปรับยอดนับเป็นขวดได้ และปิดกล่องแล้วค่าที่กรอกหาย (`CHANGES-2026-12.md` ข้อ 18) — push ขึ้น `main` แล้ว 8 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
