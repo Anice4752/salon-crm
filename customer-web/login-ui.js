@@ -8,6 +8,9 @@
   const status = document.getElementById('login-status');
   const button = form.querySelector('button[type=submit]');
   if (params.get('registered') === '1') status.textContent = 'สมัครสมาชิกแล้ว กรุณาเข้าสู่ระบบ';
+  // สมัครใหม่แล้วกลับไปหน้าที่ตั้งใจไว้ (เช่น หน้าจอง)
+  const register = document.getElementById('login-register-link');
+  if (register && params.get('next')) register.href = 'register.html?next=' + encodeURIComponent(next);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

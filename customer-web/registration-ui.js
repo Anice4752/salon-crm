@@ -1,121 +1,157 @@
+/* สมัครสมาชิก 3 ขั้น (ดีไซน์ใหม่): ข้อมูลส่วนตัว => ข้อมูลสุขภาพ (ตอบเท่าที่สะดวก) => ตรวจสอบและยืนยัน
+ * ส่งเข้าระบบร้านจริง POST /api/auth/customer/register (ช่องตาม server lib/customer-fields.js)
+ * - ขั้นสุดท้ายต้องติ๊ก 2 ช่อง: ยอมรับข้อกำหนด/นโยบาย (pdpa_consent) และยินยอมเก็บข้อมูลสุขภาพ (health_consent)
+ * - คำตอบสุขภาพอ่านด้วย health-form.js (ชุดคำถามเดียวกับหน้าบัญชี) — ข้ามได้ = ส่งคำตอบว่าง แต่ยังต้องยินยอม
+ * - วันเกิด: ระบบเก็บเป็นวันที่เต็ม => กรอกช่องใดแล้วต้องครบ วัน เดือน ปี ค.ศ.
+ */
 (() => {
   const form = document.getElementById('registration-form');
+  if (!form) return;
+  const H = window.MY88HealthForm;
   const steps = [...form.querySelectorAll('.registration-step')];
-  const progress = document.getElementById('registration-progress');
+  const labels = [...form.querySelectorAll('[data-step-label]')];
   const back = document.getElementById('registration-back');
   const next = document.getElementById('registration-next');
   const submit = document.getElementById('registration-submit');
+  const status = document.getElementById('registration-status');
   const review = document.getElementById('registration-review');
-  let current = 0;
-  const day = form.elements.birthdayDay, month = form.elements.birthdayMonth, year = form.elements.birthdayYear;
-  function validateBirthday() {
-    day.setCustomValidity('');
-    if (!day.value && !month.value && !year.value) return;
-    // ระบบเก็บวันเกิดเป็นวันที่เต็ม (ใช้แจ้งวันเกิดลูกค้า) — กรอกช่องใดแล้วต้องครบทั้งสามช่อง
-    if (!day.value || !month.value || !year.value) { day.setCustomValidity('กรุณากรอกวันเกิดให้ครบ วัน เดือน ปี ค.ศ.'); return; }
-    const y = Number(year.value);
-    const d = new Date(y, Number(month.value) - 1, Number(day.value));
-    if (d.getFullYear() !== y || d.getMonth() !== Number(month.value) - 1 || d.getDate() !== Number(day.value) || d > new Date()) day.setCustomValidity('กรุณาตรวจสอบวันเดือนปีเกิดให้ถูกต้อง');
+  const names = { firstName: 'ชื่อ', lastName: 'นามสกุล', nickname: 'ชื่อเล่น', phone: 'เบอร์โทรศัพท์', lineId: 'LINE ID', facebook: 'Facebook', email: 'อีเมล', discovery: 'รู้จักร้านจาก', referrer: 'ชื่อผู้แนะนำ', occupation: 'อาชีพ', occupationOther: 'อาชีพอื่น ๆ', workplace: 'สถานศึกษา / ที่ทำงาน', address: 'ที่อยู่', subdistrict: 'แขวง / ตำบล', district: 'เขต / อำเภอ', province: 'จังหวัด' };
+  let step = 0;
+  const val = (name) => String(new FormData(form).get(name) || '').trim();
+  const pad = (n) => String(n).padStart(2, '0');
+  const nextUrl = () => window.SalonApi.safeNext(new URLSearchParams(location.search).get('next'));
+  if (window.SalonApi.isLoggedIn()) { location.replace(nextUrl()); return; }
+
+  function updateConditional() {
+    document.getElementById('referrer-wrap').hidden = val('discovery') !== 'มีคนแนะนำ';
+    document.getElementById('occupation-other-wrap').hidden = val('occupation') !== 'อื่น ๆ';
+    document.getElementById('chemical-details-wrap').hidden = val('chemicalAllergy') !== 'yes';
+    document.getElementById('product-details-wrap').hidden = val('productAllergy') !== 'yes';
   }
-  [day, month, year].forEach(input => input.addEventListener('input', validateBirthday));
-  const allergy = [...form.querySelectorAll('input[name="serviceAllergy"]')];
-  allergy.forEach(input => input.addEventListener('change', () => {
-    if (!input.checked) return;
-    const exclusive = ['ไม่เคยแพ้', 'ไม่เคยรับบริการ'];
-    allergy.forEach(other => { if (other !== input && (exclusive.includes(input.value) || exclusive.includes(other.value))) other.checked = false; });
-  }));
-  function renderReview() {
-    const data = new FormData(form);
-    const fields = [
-      ['ชื่อ', [data.get('firstName'), data.get('lastName')].filter(Boolean).join(' ')],
-      ['ชื่อเล่น', data.get('nickname')],
-      ['วันเกิด', [data.get('birthdayDay'), data.get('birthdayMonth'), data.get('birthdayYear')].filter(Boolean).join('/')],
-      ['เบอร์โทรศัพท์', data.get('phone')],
-      ['LINE ID', data.get('lineId')]
-    ];
-    const title = document.createElement('strong'); title.textContent = 'ตรวจสอบข้อมูลสำคัญ';
-    const list = document.createElement('dl');
-    fields.forEach(([label, value]) => { const row = document.createElement('div'); const dt = document.createElement('dt'); const dd = document.createElement('dd'); dt.textContent = label; dd.textContent = value || '—'; row.append(dt, dd); list.append(row); });
-    review.replaceChildren(title, list);
-  }
-  function showStep(index) {
-    current = index;
-    steps.forEach((step, i) => { step.hidden = i !== index; });
-    progress.querySelectorAll('[data-step-label]').forEach((label, i) => { label.classList.toggle('active', i === index); if (i === index) label.setAttribute('aria-current', 'step'); else label.removeAttribute('aria-current'); });
+  function showStep(index, focus = true) {
+    step = index;
+    steps.forEach((section, i) => {
+      section.hidden = i !== index;
+      labels[i].classList.toggle('active', i === index);
+      if (i === index) labels[i].setAttribute('aria-current', 'step'); else labels[i].removeAttribute('aria-current');
+    });
     back.hidden = index === 0; next.hidden = index === steps.length - 1; submit.hidden = index !== steps.length - 1;
     if (index === steps.length - 1) renderReview();
+    status.textContent = '';
+    if (focus) steps[index].querySelector('h2').focus();
   }
-  function showError(input) {
-    let message = input.closest('.auth-field, .choice-group')?.querySelector('.registration-error');
-    const parent = input.closest('.auth-field, .choice-group');
-    if (!parent) { input.reportValidity(); return; }
-    if (!message) { message = document.createElement('p'); message.className = 'registration-error'; message.setAttribute('role', 'alert'); parent.append(message); }
-    const validity = input.validity;
-    if (validity.customError) message.textContent = input.validationMessage;
-    else if (validity.valueMissing) message.textContent = 'กรุณากรอกหรือเลือกข้อมูลในส่วนนี้';
-    else if (validity.patternMismatch && input.name === 'phone') message.textContent = 'กรุณากรอกเบอร์โทรศัพท์เป็นตัวเลข 10 หลัก';
-    else if (validity.tooShort) message.textContent = 'กรุณากรอกข้อมูลอย่างน้อย ' + input.minLength + ' ตัวอักษร';
-    else if (validity.rangeUnderflow || validity.rangeOverflow || validity.badInput) message.textContent = 'กรุณากรอกตัวเลขให้อยู่ในช่วงที่กำหนด';
-    else message.textContent = 'กรุณาตรวจสอบข้อมูลในช่องนี้';
-    input.setAttribute('aria-invalid', 'true');
-    input.focus();
+  function message(input) {
+    if (input.validity.customError) return input.validationMessage;
+    if (input.validity.valueMissing) return input.type === 'checkbox' ? 'กรุณาติ๊กเพื่อยืนยัน' : 'กรุณากรอกข้อมูลในช่องนี้';
+    if (input.validity.typeMismatch) return 'กรุณากรอกอีเมลให้ถูกต้อง';
+    if (input.validity.patternMismatch) return 'กรุณากรอกหมายเลขโทรศัพท์เป็นตัวเลข 10 หลัก';
+    if (input.validity.tooShort) return 'กรุณาใช้รหัสผ่านอย่างน้อย 8 ตัวอักษร';
+    if (input.validity.rangeUnderflow || input.validity.rangeOverflow || input.validity.badInput) return 'กรุณาระบุวันที่ให้ถูกต้อง';
+    return input.validationMessage || 'กรุณาตรวจสอบข้อมูล';
   }
-  form.addEventListener('input', event => { if (event.target.name === 'password' || event.target.name === 'passwordConfirm') form.elements.passwordConfirm.setCustomValidity(''); const parent = event.target.closest('.auth-field, .choice-group'); if (parent) { parent.querySelector('.registration-error')?.remove(); parent.querySelectorAll('[aria-invalid]').forEach(input => input.removeAttribute('aria-invalid')); } });
-  progress.hidden = false; showStep(0);
-  next.addEventListener('click', () => {
-    validateBirthday();
-    const confirm=form.elements.passwordConfirm; confirm.setCustomValidity(confirm.value && confirm.value !== form.elements.password.value ? 'รหัสผ่านทั้งสองช่องไม่ตรงกัน' : '');
-    const invalid = [...steps[current].querySelectorAll('input,select,textarea')].find(input => !input.checkValidity());
-    if (invalid) { showError(invalid); return; }
-    showStep(current + 1); progress.scrollIntoView({behavior:'smooth', block:'center'});
-  });
-  back.addEventListener('click', () => { showStep(current - 1); progress.scrollIntoView({behavior:'smooth', block:'center'}); });
-  [['chemicalAllergy','chemical-details-wrap'], ['productAllergy','product-details-wrap']].forEach(([name, id]) => {
-    const wrap = document.getElementById(id);
-    const update = () => { wrap.hidden = form.querySelector(`input[name="${name}"]:checked`)?.value !== 'yes'; };
-    form.querySelectorAll(`input[name="${name}"]`).forEach(input => input.addEventListener('change', update)); update();
-  });
-  // ---- ส่งข้อมูลสมัครสมาชิกเข้าระบบร้าน (POST /api/auth/customer/register) ----
-  const status = document.getElementById('registration-status');
-  const pad = (n) => String(n).padStart(2, '0');
+  function clearError(input) {
+    input.removeAttribute('aria-invalid');
+    document.getElementById('error-' + input.name)?.remove();
+    input.removeAttribute('aria-describedby');
+  }
+  function setError(input, text) {
+    clearError(input); input.setAttribute('aria-invalid', 'true');
+    const error = document.createElement('p'); error.className = 'registration-error'; error.id = 'error-' + input.name; error.textContent = text;
+    (input.closest('.auth-field, fieldset, .consent-note') || input.parentElement).append(error);
+    input.setAttribute('aria-describedby', error.id);
+  }
+  function birthdayError() {
+    const d = val('birthdayDay'), m = val('birthdayMonth'), y = val('birthdayYear');
+    if (!d && !m && !y) return '';
+    if (!d || !m || !y) return 'กรุณากรอกวันเกิดให้ครบ วัน เดือน ปี ค.ศ.';
+    const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+    if (date.getUTCFullYear() !== Number(y) || date.getUTCMonth() !== Number(m) - 1 || date.getUTCDate() !== Number(d) || date > new Date()) return 'กรุณาตรวจสอบวันเดือนปีเกิดให้ถูกต้อง';
+    return '';
+  }
+  function validate(index) {
+    const section = steps[index]; let first = null;
+    section.querySelectorAll('input, select, textarea').forEach((input) => clearError(input));
+    const password = form.elements.password, confirmation = form.elements.passwordConfirm;
+    for (const input of [form.elements.firstName, form.elements.lastName]) input.setCustomValidity(input.value && !input.value.trim() ? 'กรุณากรอกข้อมูลในช่องนี้' : '');
+    password.setCustomValidity(password.value && password.value.length < 8 ? 'กรุณาใช้รหัสผ่านอย่างน้อย 8 ตัวอักษร' : '');
+    confirmation.setCustomValidity(confirmation.value && confirmation.value !== password.value ? 'รหัสผ่านไม่ตรงกัน' : '');
+    form.elements.birthdayDay.setCustomValidity(birthdayError());
+    const radios = new Set();
+    for (const input of section.querySelectorAll('input, select, textarea')) {
+      if (input.closest('[hidden]')) continue;
+      if (input.type === 'radio') { if (radios.has(input.name)) continue; radios.add(input.name); }
+      if (!input.checkValidity()) { setError(input, message(input)); if (!first) first = input; }
+    }
+    if (first) { first.focus(); return false; }
+    return true;
+  }
+  function addGroup(title, fields, editStep) {
+    const section = document.createElement('section'), head = document.createElement('div'), h = document.createElement('h3'), edit = document.createElement('button'), dl = document.createElement('dl');
+    head.className = 'review-heading'; h.textContent = title; edit.type = 'button'; edit.className = 'review-edit'; edit.textContent = 'แก้ไขข้อมูล';
+    edit.setAttribute('aria-label', 'แก้ไข' + title); edit.addEventListener('click', () => showStep(editStep));
+    head.append(h, edit); section.append(head);
+    fields.forEach(([label, value]) => { const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = label; dd.textContent = value || 'ไม่ได้ระบุ'; row.append(dt, dd); dl.append(row); });
+    section.append(dl); review.append(section);
+  }
+  function renderReview() {
+    review.replaceChildren();
+    const birthday = [val('birthdayDay'), val('birthdayMonth'), val('birthdayYear')].filter(Boolean).join('/');
+    addGroup('ข้อมูลส่วนตัวและบัญชี', [['ชื่อ', val('firstName')], ['นามสกุล', val('lastName')], ['ชื่อเล่น', val('nickname')], ['วันเกิด', birthday],
+      ...['phone', 'lineId', 'facebook', 'email'].map((k) => [names[k], val(k)]), ['รหัสผ่าน', '••••••••']], 0);
+    addGroup('ข้อมูลเพิ่มเติมและที่อยู่', ['discovery', 'referrer', 'occupation', 'occupationOther', 'workplace', 'address', 'subdistrict', 'district', 'province']
+      .filter((k) => !(k === 'referrer' && val('discovery') !== 'มีคนแนะนำ') && !(k === 'occupationOther' && val('occupation') !== 'อื่น ๆ')).map((k) => [names[k], val(k)]), 0);
+    const rows = H.answerRows(H.read(form));
+    addGroup('ข้อมูลสุขภาพ', rows.length ? rows : [['ข้อมูลสุขภาพ', 'ไม่ได้ระบุ']], 1);
+  }
   function payload() {
-    const data = new FormData(form);
-    const text = (name) => String(data.get(name) || '').trim();
-    const occupation = text('occupation') === 'อื่น ๆ' ? (text('occupationOther') || 'อื่น ๆ') : text('occupation');
+    const occupation = val('occupation') === 'อื่น ๆ' ? (val('occupationOther') || 'อื่น ๆ') : val('occupation');
+    const opt = (v) => v || null;
     return {
-      customer_name: text('firstName') + ' ' + text('lastName'),
-      phone: text('phone'),
-      password: String(data.get('password') || ''),
-      dob: year.value ? `${year.value}-${pad(month.value)}-${pad(day.value)}` : null,
-      email: text('email'), nickname: text('nickname'), line_id: text('lineId'), facebook: text('facebook'),
-      discovery_source: text('discovery'), referrer_name: text('referrer'), occupation, workplace: text('workplace'),
-      address: text('address'), subdistrict: text('subdistrict'), district: text('district'), province: text('province'),
-      media_consent: text('mediaConsent') || null,
-      health: {
-        chemical_allergy: text('chemicalAllergy') || null, chemical_details: text('chemicalDetails'),
-        product_allergy: text('productAllergy') || null, product_details: text('productDetails'),
-        service_allergies: data.getAll('serviceAllergy').map(String), conditions: text('health'),
-      },
-      pdpa_consent: true,
+      customer_name: `${val('firstName')} ${val('lastName')}`.trim(),
+      phone: val('phone'),
+      password: String(new FormData(form).get('password') || ''),
+      dob: val('birthdayYear') ? `${val('birthdayYear')}-${pad(val('birthdayMonth'))}-${pad(val('birthdayDay'))}` : null,
+      email: opt(val('email')), nickname: opt(val('nickname')), line_id: opt(val('lineId')), facebook: opt(val('facebook')),
+      discovery_source: opt(val('discovery')), referrer_name: val('discovery') === 'มีคนแนะนำ' ? opt(val('referrer')) : null,
+      occupation: opt(occupation), workplace: opt(val('workplace')),
+      address: opt(val('address')), subdistrict: opt(val('subdistrict')), district: opt(val('district')), province: opt(val('province')),
+      media_consent: opt(val('mediaConsent')),
+      health: H.read(form),
+      pdpa_consent: form.elements.consent.checked,
+      health_consent: form.elements.healthConsent.checked,
     };
   }
+
+  form.addEventListener('change', (event) => {
+    const input = event.target;
+    if (input.name === 'serviceAllergy' && input.checked) {
+      const exclusive = input.hasAttribute('data-exclusive');
+      form.querySelectorAll('[name="serviceAllergy"]').forEach((other) => { if (other !== input && (exclusive || other.hasAttribute('data-exclusive'))) other.checked = false; });
+    }
+    updateConditional();
+    if (input.name) clearError(input);
+  });
+  form.addEventListener('input', (event) => { if (event.target.name) clearError(event.target); });
+  next.addEventListener('click', () => { if (validate(step)) showStep(step + 1); });
+  back.addEventListener('click', () => showStep(step - 1));
+  document.getElementById('registration-skip-health').addEventListener('click', () => {
+    steps[1].querySelectorAll('input,textarea').forEach((input) => { if (input.type === 'radio' || input.type === 'checkbox') input.checked = false; else input.value = ''; });
+    updateConditional(); showStep(2);
+  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    validateBirthday();
-    const confirm = form.elements.passwordConfirm;
-    confirm.setCustomValidity(confirm.value !== form.elements.password.value ? 'รหัสผ่านทั้งสองช่องไม่ตรงกัน' : '');
-    // ตรวจทุกช่องอีกครั้ง (กันกด Enter ข้ามขั้น) — ช่องที่ผิดอยู่ขั้นไหนให้กลับไปขั้นนั้น
-    const invalid = [...form.querySelectorAll('input,select,textarea')].find((input) => !input.checkValidity());
-    if (invalid) { const step = steps.findIndex((s) => s.contains(invalid)); if (step >= 0 && step !== current) showStep(step); showError(invalid); return; }
-    submit.disabled = true;
-    status.textContent = 'กำลังสมัครสมาชิก…';
+    // ตรวจทุกขั้นอีกครั้ง (กัน Enter ข้ามขั้น) — ขั้นที่ผิดจะถูกเปิดขึ้นมา
+    for (let i = 0; i < steps.length; i++) { showStep(i, false); if (!validate(i)) return; }
+    showStep(steps.length - 1, false);
+    submit.disabled = true; status.textContent = 'กำลังสมัครสมาชิก…';
     try {
       const session = await window.SalonApi.api('/auth/customer/register', { method: 'POST', auth: false, body: payload() });
       window.SalonApi.saveSession(session);
-      location.href = window.SalonApi.safeNext(new URLSearchParams(location.search).get('next'));
+      location.href = nextUrl();
     } catch (error) {
       status.textContent = error.message || 'สมัครสมาชิกไม่สำเร็จ กรุณาลองอีกครั้ง';
       submit.disabled = false;
     }
   });
+  updateConditional(); showStep(0, false);
 })();

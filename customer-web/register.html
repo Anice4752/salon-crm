@@ -4,64 +4,80 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MY88 Salon - ลงทะเบียนสมาชิก</title>
-    <link rel="stylesheet" href="styles.css?v=2" /><script src="animations.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="config.js"></script><script src="api-client.js"></script><script src="navbar.js?v=12" defer></script>
+    <script src="config.js"></script><script src="api-client.js"></script>
+    <link rel="stylesheet" href="styles.css?v=2" /><script src="motion-refined.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="ui-icons.js?v=1" defer></script><script src="navbar.js?v=13" defer></script>
 <link rel="stylesheet" href="luxury.css?v=18" />
   <script src="i18n.js?v=9" defer></script>
   <link rel="stylesheet" href="typography.css?v=1" />
-  <link rel="stylesheet" href="functional-ui.css?v=1" /><link rel="stylesheet" href="navbar-avatar.css?v=5" /><link rel="stylesheet" href="ux-usability.css?v=1" /></head>
+  <link rel="stylesheet" href="functional-ui.css?v=1" /><link rel="stylesheet" href="navbar-avatar.css?v=5" /><link rel="stylesheet" href="ux-usability.css?v=1" /><link rel="stylesheet" href="interior-pages.css?v=1" /><link rel="stylesheet" href="motion-refined.css?v=1" /><link rel="stylesheet" href="production-shell.css?v=1" /><link rel="stylesheet" href="registration.css?v=1" /><link rel="stylesheet" href="ui-icons.css?v=1" /><link rel="stylesheet" href="real-data.css" /><script src="health-form.js" defer></script><script src="registration-ui.js" defer></script></head>
 <body class="registration-page page-register">
   <header class="site-header">
     <a class="brand" href="index.html"><span>MY88 SALON</span><small>HAIR &amp; BEAUTY</small></a>
-    <nav class="main-nav" aria-label="Main navigation"><a href="index.html">HOME</a><a href="about.html">ABOUT US</a><a href="services.html">SERVICES</a><a href="gift-voucher.html">GIFT CARDS</a><a href="store.html">STORE</a></nav>
+    <nav class="main-nav" aria-label="Main navigation"><a href="index.html">HOME</a><a href="about.html">ABOUT US</a><a href="services.html">SERVICES</a><a href="gift-voucher.html">GIFT CARDS</a><a href="store.html">ผลิตภัณฑ์</a></nav>
     <div class="header-actions"><a class="header-book-now" href="booking.html">BOOK NOW</a><a href="login.html" aria-label="Account"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0m8-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /></svg></a></div>
   </header>
   <main class="auth-page">
-    <div class="auth-header"><p class="section-mark" style="justify-content:center">MEMBERSHIP</p><h1>ลงทะเบียนสมาชิกใหม่</h1><p class="section-copy">กรอกข้อมูลเพื่อเริ่มต้นใช้งาน</p></div>
+    <div class="auth-header"><p class="section-mark" style="justify-content:center">MEMBERSHIP</p><h1>สมัครสมาชิก</h1><p class="section-copy">กรอกข้อมูลเพื่อดูการจองและบัตรของขวัญของคุณ</p></div>
     <div class="auth-box registration-box">
-      <p class="form-hint">* จำเป็นต้องกรอก</p>
-      <form id="registration-form" autocomplete="off">
-        <div class="registration-progress" id="registration-progress" hidden aria-label="ขั้นตอนการสมัคร"><span data-step-label="0">1 <b>ข้อมูลส่วนตัว</b></span><span data-step-label="1">2 <b>ข้อมูลเพิ่มเติม</b></span><span data-step-label="2">3 <b>ความยินยอม</b></span></div>
-        <section class="registration-step" aria-labelledby="registration-personal">
-        <h2 id="registration-personal">ข้อมูลส่วนตัว</h2>
-        <div class="form-grid">
-          <div class="auth-field"><label for="first-name">ชื่อ *</label><input id="first-name" name="firstName" autocomplete="given-name" required /></div>
-          <div class="auth-field"><label for="last-name">นามสกุล *</label><input id="last-name" name="lastName" autocomplete="family-name" required /></div>
-          <div class="auth-field"><label for="nickname">ชื่อเล่น (ถ้ามี)</label><input id="nickname" name="nickname" /></div>
-          <div class="auth-field"><label for="birthday-day">วันเกิด (ถ้าต้องการระบุ)</label><div class="birthday-fields"><input id="birthday-day" name="birthdayDay" type="number" min="1" max="31" placeholder="วันที่" aria-label="วันที่เกิด" /><input name="birthdayMonth" type="number" min="1" max="12" placeholder="เดือน" aria-label="เดือนเกิด" /><input name="birthdayYear" type="number" min="1900" max="2100" placeholder="ปี ค.ศ." aria-label="ปีเกิด ค.ศ." /></div></div>
-          <div class="auth-field"><label for="phone">เบอร์โทรศัพท์ *</label><input id="phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" placeholder="ตัวเลข 10 หลัก" required /></div>
-          <div class="auth-field"><label for="line-id">LINE ID (ถ้ามี)</label><input id="line-id" name="lineId" /><small>สำหรับข้อมูลติดต่อเท่านั้น ไม่ใช่การเชื่อมต่อบัญชี LINE</small></div>
-          <div class="auth-field"><label for="facebook">Facebook</label><input id="facebook" name="facebook" /></div>
-          <div class="auth-field"><label for="register-email">อีเมล *</label><input id="register-email" name="email" type="email" autocomplete="email" required /></div><div class="auth-field"><label for="password">รหัสผ่าน *</label><input id="password" name="password" type="password" minlength="6" autocomplete="new-password" required /><button class="password-toggle" type="button" data-password-toggle="password" aria-pressed="false">แสดงรหัสผ่าน</button></div><div class="auth-field"><label for="password-confirm">ยืนยันรหัสผ่าน *</label><input id="password-confirm" name="passwordConfirm" type="password" minlength="6" autocomplete="new-password" required /><button class="password-toggle" type="button" data-password-toggle="password-confirm" aria-pressed="false">แสดงรหัสผ่าน</button></div>
-        </div>
-        <details class="registration-optional"><summary>ข้อมูลเพิ่มเติม (ไม่บังคับ)</summary>
-        <div class="auth-field"><label for="discovery">รู้จักร้านได้อย่างไร</label><select id="discovery" name="discovery"><option value="">เลือกคำตอบ</option><option>เคยเห็นหน้าร้าน</option><option>เห็นฟีดในเฟซบุ๊ก</option><option>ค้นหาในกูเกิล/เฟซบุ๊ก</option><option>มีคนแนะนำ</option></select></div>
-        <div class="auth-field"><label for="referrer">ชื่อผู้แนะนำ (ถ้ามี)</label><input id="referrer" name="referrer" /></div>
-        <div class="form-grid"><div class="auth-field"><label for="occupation">อาชีพ</label><select id="occupation" name="occupation"><option value="">เลือกคำตอบ</option><option>กำลังศึกษา</option><option>ข้าราชการ</option><option>พนักงานบริษัท</option><option>ธุรกิจส่วนตัว</option><option>อื่น ๆ</option></select></div><div class="auth-field"><label for="occupation-other">อาชีพอื่น ๆ (ระบุ)</label><input id="occupation-other" name="occupationOther" /></div></div>
-        <div class="auth-field"><label for="workplace">ชื่อสถานศึกษา / ที่ทำงาน / สถานประกอบการ / อื่น ๆ</label><input id="workplace" name="workplace" /></div>
-        <div class="auth-field"><label for="address">ที่อยู่สำหรับส่งของที่ลืมหรือเอกสาร</label><input id="address" name="address" autocomplete="street-address" /></div>
-        <div class="form-grid"><div class="auth-field"><label for="subdistrict">แขวง / ตำบล</label><input id="subdistrict" name="subdistrict" /></div><div class="auth-field"><label for="district">เขต / อำเภอ</label><input id="district" name="district" /></div><div class="auth-field"><label for="province">จังหวัด</label><input id="province" name="province" /></div></div>
-        </details>
-        </section><section class="registration-step" aria-labelledby="registration-health">
-        <h2 id="registration-health">ข้อมูลสุขภาพ (ข้ามได้)</h2><details class="registration-optional"><summary>ดูช่องข้อมูลสุขภาพ</summary><fieldset>
-        <p class="form-hint">ร้านเก็บข้อมูลนี้ไว้เพื่อความปลอดภัยของคุณระหว่างรับบริการ ตามนโยบายคุ้มครองข้อมูลส่วนบุคคล</p>
-        <fieldset class="choice-group"><legend>เคยแพ้สารเคมีในการยืด ดัด ฟอก ทำสีผม หรือเคราตินหรือไม่</legend><label><input type="radio" name="chemicalAllergy" value="yes" /> เคย</label><label><input type="radio" name="chemicalAllergy" value="no" /> ไม่เคย</label></fieldset>
-        <div class="auth-field" id="chemical-details-wrap"><label for="chemical-details">หากเคย โปรดระบุสารและอาการ</label><textarea id="chemical-details" name="chemicalDetails" rows="2"></textarea></div>
-        <fieldset class="choice-group"><legend>เคยแพ้ผลิตภัณฑ์ดูแลเส้นผมหรือหนังศีรษะ เช่น แชมพูหรือทรีตเมนต์หรือไม่</legend><label><input type="radio" name="productAllergy" value="yes" /> เคย</label><label><input type="radio" name="productAllergy" value="no" /> ไม่เคย</label></fieldset>
-        <div class="auth-field" id="product-details-wrap"><label for="product-details">หากเคย โปรดระบุผลิตภัณฑ์ ยี่ห้อ รุ่น และอาการ</label><textarea id="product-details" name="productDetails" rows="2"></textarea></div>
-        <fieldset class="choice-group"><legend>เคยมีประวัติแพ้จากบริการใดบ้าง</legend><div class="choice-grid"><label><input type="checkbox" name="serviceAllergy" value="ต่อขนตา" /> ต่อขนตา</label><label><input type="checkbox" name="serviceAllergy" value="ลิฟขนตา" /> ลิฟขนตา</label><label><input type="checkbox" name="serviceAllergy" value="ลิฟคิ้ว" /> ลิฟคิ้ว</label><label><input type="checkbox" name="serviceAllergy" value="แวกซ์ขน" /> แวกซ์ขน</label><label><input type="checkbox" name="serviceAllergy" value="สปามือเท้า" /> สปามือเท้า</label><label><input type="checkbox" name="serviceAllergy" value="ทาสีเจล" /> ทาสีเจล</label><label><input type="checkbox" name="serviceAllergy" value="ต่อเล็บ" /> ต่อเล็บ</label><label><input type="checkbox" name="serviceAllergy" value="ไม่เคยแพ้" /> ไม่เคยแพ้</label><label><input type="checkbox" name="serviceAllergy" value="ไม่เคยรับบริการ" /> ไม่เคยรับบริการเหล่านี้</label></div></fieldset>
-        <div class="auth-field"><label for="health">โรคประจำตัวหรือสิ่งที่ช่างต้องระวังเป็นพิเศษ</label><small>เช่น ห้ามนั่งหรือนอน ไมเกรน แพ้กลิ่น SLE ไทรอยด์เป็นพิษ หรือกำลังรักษาผมร่วงด้วยการกินยาหรือฉีดยา</small><textarea id="health" name="health" rows="3"></textarea></div>
-        </fieldset></details></section><section class="registration-step" aria-labelledby="registration-consent">
-        <h2 id="registration-consent">ตรวจสอบข้อมูลและความยินยอม</h2><div class="registration-review" id="registration-review" aria-live="polite"></div><h3>การตั้งค่ารูปภาพ</h3>
-        <fieldset class="choice-group"><legend>การเผยแพร่รูปหรือวิดีโอ *</legend><div class="choice-stack"><label><input type="radio" name="mediaConsent" value="review" required /> ลงแบบเห็นหน้าได้ แต่ส่งให้ตรวจสอบก่อน</label><label><input type="radio" name="mediaConsent" value="anonymous" /> ลงได้แบบไม่เห็นหน้าว่าเป็นใคร</label><label><input type="radio" name="mediaConsent" value="none" /> ไม่อนุญาตให้ลงรูปในสื่อโซเชียล</label></div></fieldset>
-        <div class="consent-note"><strong>การบันทึกข้อมูล</strong><p>ข้อมูลจะถูกส่งถึงร้านเมื่อกดสมัครสมาชิก และใช้เพื่อการนัดหมายและการดูแลระหว่างรับบริการเท่านั้น</p><label><input type="checkbox" name="consent" required /> ยินยอมให้ร้านเก็บและใช้ข้อมูลส่วนบุคคลตามนโยบาย PDPA *</label></div>
+      <p class="form-hint">* จำเป็นต้องกรอก · ช่องอื่นไม่บังคับ</p>
+      <form id="registration-form" novalidate>
+        <div class="registration-progress" aria-label="ขั้นตอนการสมัคร"><span data-step-label="0">1 <b>ข้อมูลส่วนตัว</b></span><span data-step-label="1">2 <b>ข้อมูลสุขภาพ</b></span><span data-step-label="2">3 <b>ตรวจสอบและยืนยัน</b></span></div>
+        <section class="registration-step" aria-labelledby="registration-personal"><h2 id="registration-personal" tabindex="-1">ข้อมูลส่วนตัว</h2>
+          <h3>ข้อมูลส่วนตัวและบัญชี</h3><div class="form-grid">
+            <div class="auth-field"><label for="first-name">ชื่อ *</label><input id="first-name" name="firstName" autocomplete="given-name" required></div>
+            <div class="auth-field"><label for="last-name">นามสกุล *</label><input id="last-name" name="lastName" autocomplete="family-name" required></div>
+            <div class="auth-field"><label for="nickname">ชื่อเล่น (ไม่บังคับ)</label><input id="nickname" name="nickname" autocomplete="nickname"></div>
+            <div class="auth-field birthday-field"><span class="field-label">วันเกิด (ไม่บังคับ)</span><div class="birthday-fields"><label for="birthday-day">วัน<input id="birthday-day" name="birthdayDay" type="number" min="1" max="31" inputmode="numeric"></label><label for="birthday-month">เดือน<input id="birthday-month" name="birthdayMonth" type="number" min="1" max="12" inputmode="numeric"></label><label for="birthday-year">ปี ค.ศ.<input id="birthday-year" name="birthdayYear" type="number" min="1900" max="2100" inputmode="numeric"></label></div></div>
+            <div class="auth-field"><label for="phone">เบอร์โทรศัพท์ *</label><input id="phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" required><small>ตัวเลข 10 หลัก</small></div>
+            <div class="auth-field"><label for="line-id">LINE ID (ไม่บังคับ)</label><input id="line-id" name="lineId"></div>
+            <div class="auth-field"><label for="facebook">Facebook (ไม่บังคับ)</label><input id="facebook" name="facebook"></div>
+            <div class="auth-field"><label for="register-email">อีเมล *</label><input id="register-email" name="email" type="email" autocomplete="email" required></div>
+            <div class="auth-field"><label for="password">รหัสผ่าน *</label><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle="password" aria-pressed="false">แสดงรหัสผ่าน</button><small>อย่างน้อย 8 ตัวอักษร</small></div>
+            <div class="auth-field"><label for="password-confirm">ยืนยันรหัสผ่าน *</label><input id="password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle="password-confirm" aria-pressed="false">แสดงรหัสผ่าน</button></div>
+          </div>
+          <h3>รู้จักร้าน MY88 SALON ได้อย่างไร</h3><div class="form-grid"><div class="auth-field"><label for="discovery">ช่องทางที่รู้จักร้าน (ไม่บังคับ)</label><select id="discovery" name="discovery"><option value="">เลือกคำตอบ</option><option value="เคยเห็นหน้าร้าน">เคยเห็นหน้าร้าน</option><option value="เห็นฟีดในเฟซบุ๊ก">เห็นฟีดในเฟซบุ๊ก</option><option value="ค้นหาในกูเกิล/เฟซบุ๊ก">ค้นหาในกูเกิล/เฟซบุ๊ก</option><option value="มีคนแนะนำ">มีคนแนะนำ</option></select></div><div class="auth-field" id="referrer-wrap" hidden><label for="referrer">ชื่อผู้แนะนำ (ไม่บังคับ)</label><input id="referrer" name="referrer"></div></div>
+          <h3>ข้อมูลอาชีพ</h3><div class="form-grid"><div class="auth-field"><label for="occupation">อาชีพ (ไม่บังคับ)</label><select id="occupation" name="occupation"><option value="">เลือกคำตอบ</option><option value="กำลังศึกษา">กำลังศึกษา</option><option value="ข้าราชการ">ข้าราชการ</option><option value="พนักงานบริษัท">พนักงานบริษัท</option><option value="ธุรกิจส่วนตัว">ธุรกิจส่วนตัว</option><option value="อื่น ๆ">อื่น ๆ</option></select></div><div class="auth-field" id="occupation-other-wrap" hidden><label for="occupation-other">ระบุอาชีพ (ไม่บังคับ)</label><input id="occupation-other" name="occupationOther"></div></div><div class="auth-field"><label for="workplace">ชื่อสถานศึกษา / ที่ทำงาน / สถานประกอบการ / อื่น ๆ (ไม่บังคับ)</label><input id="workplace" name="workplace"></div>
+          <h3>ข้อมูลที่อยู่</h3><p>สำหรับส่งคืนสิ่งของที่ลืมไว้หรือส่งเอกสาร</p><div class="auth-field"><label for="address">ที่อยู่ (ไม่บังคับ)</label><input id="address" name="address" autocomplete="street-address"></div><div class="form-grid"><div class="auth-field"><label for="subdistrict">แขวง / ตำบล (ไม่บังคับ)</label><input id="subdistrict" name="subdistrict"></div><div class="auth-field"><label for="district">เขต / อำเภอ (ไม่บังคับ)</label><input id="district" name="district"></div><div class="auth-field"><label for="province">จังหวัด (ไม่บังคับ)</label><input id="province" name="province" autocomplete="address-level1"></div></div>
         </section>
-        <div class="registration-actions"><button type="button" class="outline-button" id="registration-back" hidden>ย้อนกลับ</button><button type="button" class="auth-button" id="registration-next" hidden>ถัดไป</button><button class="auth-button" id="registration-submit" type="submit">สมัครสมาชิก</button></div>
-      <p id="registration-status" role="status" aria-live="polite"></p></form>
-      <div class="login-shortcut"><p>มีบัญชีสมาชิกอยู่แล้วใช่หรือไม่?</p><a href="login.html" class="outline-button" style="width:100%;justify-content:center;border-radius:999px">เข้าสู่ระบบสมาชิกเดิม</a></div>
+        <section class="registration-step" aria-labelledby="registration-health" hidden autocomplete="off"><h2 id="registration-health" tabindex="-1">ข้อมูลสุขภาพ (ข้ามได้)</h2><p class="form-hint">ข้อมูลนี้ช่วยให้ช่างระวังการแพ้ระหว่างให้บริการ ตอบเท่าที่สะดวก แก้ไขภายหลังได้ที่หน้าบัญชี</p>
+          <fieldset class="choice-group"><legend>เคยแพ้สารเคมีในการยืด ดัด ฟอก ทำสีผม หรือเคราตินหรือไม่ (ไม่บังคับ)</legend><div class="choice-stack"><label><input type="radio" name="chemicalAllergy" autocomplete="off" value="yes"> เคย</label><label><input type="radio" name="chemicalAllergy" autocomplete="off" value="no"> ไม่เคย</label></div></fieldset>
+          <div class="auth-field" id="chemical-details-wrap" hidden><label for="chemical-details">สารเคมีและอาการแพ้ (ไม่บังคับ)</label><textarea id="chemical-details" name="chemicalDetails" autocomplete="off" rows="2"></textarea></div>
+          <fieldset class="choice-group"><legend>เคยแพ้ผลิตภัณฑ์ดูแลเส้นผมหรือหนังศีรษะ เช่น แชมพูหรือทรีตเมนต์หรือไม่ (ไม่บังคับ)</legend><div class="choice-stack"><label><input type="radio" name="productAllergy" autocomplete="off" value="yes"> เคย</label><label><input type="radio" name="productAllergy" autocomplete="off" value="no"> ไม่เคย</label></div></fieldset>
+          <div id="product-details-wrap" class="form-grid" hidden><div class="auth-field"><label for="product-name">ผลิตภัณฑ์ (ไม่บังคับ)</label><input id="product-name" name="productName" autocomplete="off"></div><div class="auth-field"><label for="product-brand">ยี่ห้อ (ไม่บังคับ)</label><input id="product-brand" name="productBrand" autocomplete="off"></div><div class="auth-field"><label for="product-model">รุ่น (ไม่บังคับ)</label><input id="product-model" name="productModel" autocomplete="off"></div><div class="auth-field"><label for="product-reaction">อาการแพ้ (ไม่บังคับ)</label><input id="product-reaction" name="productReaction" autocomplete="off"></div></div>
+          <fieldset class="choice-group"><legend>เคยมีประวัติแพ้จากบริการใดบ้าง (เลือกได้หลายรายการ ไม่บังคับ)</legend><div class="choice-grid">
+            <label><input type="checkbox" name="serviceAllergy" autocomplete="off" value="ต่อขนตา"> ต่อขนตา</label><label><input type="checkbox" name="serviceAllergy" autocomplete="off" value="ลิฟต์ขนตา"> ลิฟต์ขนตา</label><label><input type="checkbox" name="serviceAllergy" autocomplete="off" value="ลิฟต์คิ้ว"> ลิฟต์คิ้ว</label><label><input type="checkbox" name="serviceAllergy" autocomplete="off" value="แว็กซ์ขน"> แว็กซ์ขน</label><label><input type="checkbox" name="serviceAllergy" autocomplete="off" value="สปามือและเท้า"> สปามือและเท้า</label><label><input type="checkbox" name="serviceAllergy" autocomplete="off" value="ทาสีเจล"> ทาสีเจล</label><label><input type="checkbox" name="serviceAllergy" autocomplete="off" value="ต่อเล็บ"> ต่อเล็บ</label><label><input type="checkbox" name="serviceAllergy" autocomplete="off" value="ไม่เคยแพ้" data-exclusive> ไม่เคยแพ้</label><label><input type="checkbox" name="serviceAllergy" autocomplete="off" value="ไม่เคยรับบริการเหล่านี้" data-exclusive> ไม่เคยรับบริการเหล่านี้</label>
+          </div></fieldset><div class="auth-field"><label for="health">โรคประจำตัวหรือสิ่งที่ช่างต้องระวังเป็นพิเศษ (ไม่บังคับ)</label><small>เช่น ข้อจำกัดในการนั่งหรือนอน ไมเกรน แพ้กลิ่น SLE ไทรอยด์เป็นพิษ หรือกำลังรักษาผมร่วงด้วยการรับประทานยาหรือฉีดยา</small><textarea id="health" name="health" autocomplete="off" rows="3"></textarea></div>
+          <button type="button" class="outline-button" id="registration-skip-health">ข้ามข้อมูลสุขภาพ</button>
+        </section>
+        <section class="registration-step" aria-labelledby="registration-confirm" hidden><h2 id="registration-confirm" tabindex="-1">ตรวจสอบข้อมูลและความยินยอม</h2><div class="registration-review" id="registration-review" aria-live="polite"></div>
+          <fieldset class="choice-group media-choice"><legend>การเผยแพร่รูปภาพและวิดีโอ *</legend><div class="choice-stack"><label><input type="radio" name="mediaConsent" value="review" required> ลงแบบเห็นหน้าได้ แต่ส่งให้ตรวจสอบก่อน</label><label><input type="radio" name="mediaConsent" value="anonymous"> ลงได้แบบไม่เห็นหน้าว่าเป็นใคร</label><label><input type="radio" name="mediaConsent" value="none"> ไม่อนุญาตให้ลงรูปในสื่อโซเชียล</label></div></fieldset>
+          <div class="consent-note"><details><summary>ข้อกำหนดและนโยบายความเป็นส่วนตัวสำหรับบัญชีนี้</summary><p>ข้อมูลของคุณถูกเก็บในระบบของร้าน MY88 SALON ใช้เพื่อการนัดหมายและความปลอดภัยในการให้บริการ ข้อมูลสุขภาพจะแสดงให้ช่างเห็นเมื่อคุณมารับบริการ คุณแก้ไขข้อมูลได้ที่หน้าบัญชี</p></details><label><input type="checkbox" name="consent" required> ยอมรับข้อกำหนดและนโยบายความเป็นส่วนตัว *</label><label><input type="checkbox" name="healthConsent" required> ยินยอมให้ร้านเก็บข้อมูลสุขภาพเพื่อความปลอดภัยในการให้บริการ *</label></div>
+        </section>
+        <div class="registration-actions"><button type="button" class="outline-button" id="registration-back" hidden>ย้อนกลับ</button><button type="button" class="auth-button" id="registration-next">ถัดไป</button><button class="auth-button" id="registration-submit" type="submit" hidden>ยืนยันการลงทะเบียน</button></div><p id="registration-status" role="status" aria-live="polite"></p>
+      </form>
+      <div class="login-shortcut"><p>มีบัญชีสมาชิกอยู่แล้วใช่หรือไม่?</p><a href="login.html" class="outline-button" style="width:100%;justify-content:center">เข้าสู่ระบบ</a></div>
     </div>
   </main>
-  <footer class="site-footer" style="padding:40px 0"><div class="footer-bottom" style="border:0;padding:0"><span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span></div></footer>
+  <footer class="site-footer">
+      <div class="footer-grid">
+        <section class="footer-brand" aria-label="MY88 SALON">
+          <h2>MY88 SALON</h2><small>HAIR &amp; BEAUTY</small>
+          <p>ร้านทำผมและความงามในพิษณุโลก พร้อมดูแลคุณในทุกวันพิเศษ</p>
+          <address>88/2–3 ถนนพระองค์ขาว ตำบลในเมือง อำเภอเมืองพิษณุโลก จังหวัดพิษณุโลก 65000</address>
+          <a class="footer-directions" href="https://maps.app.goo.gl/EdfTSwnakKWfSRCx5" target="_blank" rel="noopener noreferrer">ดูเส้นทาง <span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-up-right"></use></svg></span></a>
+        </section>
+        <nav class="footer-nav" aria-label="นำทาง"><h2>นำทาง</h2>
+          <a href="services.html">บริการและราคา</a><a href="about.html">เกี่ยวกับร้าน</a><a href="store.html">ผลิตภัณฑ์</a><a href="gift-voucher.html">บัตรของขวัญ</a>
+        </nav>
+        <section class="footer-contact"><h2>ติดต่อร้าน</h2>
+          <a href="tel:0992399535">099 239 9535</a><a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">แชทกับร้านทาง LINE</a>
+        </section>
+        <section class="footer-hours"><h2>เวลาทำการ</h2><p>จันทร์–เสาร์ 10:00–20:00 น.</p><p>อาทิตย์ 13:00–20:00 น.</p></section>
+      </div>
+      <div class="footer-wordmark-wrap" aria-hidden="true"><div class="footer-wordmark">MY88 SALON</div></div>
+      <div class="footer-bottom"><span>© <span data-footer-year>2026</span> MY88 SALON. <span>สงวนลิขสิทธิ์ทั้งหมด</span></span><a class="footer-back-top" href="#top">กลับด้านบน <span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-up"></use></svg></span></a></div>
+    </footer>
   
-<script src="registration-ui.js?v=4" defer></script>
+
 </body>
 </html>

@@ -4,17 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MY88 Salon - Login</title>
-    <link rel="stylesheet" href="styles.css?v=2" /><script src="animations.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="config.js"></script><script src="api-client.js"></script><script src="navbar.js?v=12" defer></script>
+    <script src="config.js"></script><script src="api-client.js"></script>
+    <link rel="stylesheet" href="styles.css?v=2" /><script src="motion-refined.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="ui-icons.js?v=1" defer></script><script src="navbar.js?v=13" defer></script>
 
   <link rel="stylesheet" href="luxury.css?v=18" />
   <script src="i18n.js?v=9" defer></script>
   <link rel="stylesheet" href="typography.css?v=1" />
-  <link rel="stylesheet" href="functional-ui.css?v=1" /><link rel="stylesheet" href="navbar-avatar.css?v=5" /></head>
+  <link rel="stylesheet" href="functional-ui.css?v=1" /><link rel="stylesheet" href="navbar-avatar.css?v=5" /><link rel="stylesheet" href="interior-pages.css?v=1" /><link rel="stylesheet" href="motion-refined.css?v=1" /><link rel="stylesheet" href="production-shell.css?v=1" /><link rel="stylesheet" href="ui-icons.css?v=1" /><link rel="stylesheet" href="real-data.css" /><script src="login-ui.js" defer></script></head>
   <body class="login-page page-login">
     <header class="site-header">
       <a class="brand" href="index.html"><span>MY88 SALON</span><small>HAIR &amp; BEAUTY</small></a>
       <nav class="main-nav" aria-label="Main navigation">
-        <a href="index.html">HOME</a><a href="about.html">ABOUT US</a><a href="services.html">SERVICES</a><a href="gift-voucher.html">GIFT CARDS</a><a href="store.html">STORE</a>
+        <a href="index.html">HOME</a><a href="about.html">ABOUT US</a><a href="services.html">SERVICES</a><a href="gift-voucher.html">GIFT CARDS</a><a href="store.html">ผลิตภัณฑ์</a>
       </nav>
       <div class="header-actions"><a class="header-book-now" href="booking.html">BOOK NOW</a>
         <a href="login.html" aria-label="Account">
@@ -23,13 +24,27 @@
       </div>
     </header>
 
-    <main class="auth-page"><div class="auth-header"><p class="section-mark" style="justify-content:center">LOGIN</p><h1>เข้าสู่ระบบ</h1></div><div class="auth-box"><form id="login-form"><div class="auth-field"><label for="login-identifier">เบอร์โทรหรืออีเมล</label><input id="login-identifier" type="text" autocomplete="username" required placeholder="08xxxxxxxx หรือ name@example.com" /></div><div class="auth-field"><label for="login-password">รหัสผ่าน</label><input id="login-password" type="password" autocomplete="current-password" required /><button type="button" class="password-toggle" data-password-toggle="login-password" aria-pressed="false">แสดงรหัสผ่าน</button></div><button type="submit" class="auth-button">เข้าสู่ระบบ</button><p id="login-status" role="status" aria-live="polite"></p><p class="form-hint">ลืมรหัสผ่าน? ติดต่อร้านเพื่อตั้งรหัสใหม่ <a href="tel:0992399535">099-239-9535</a> · <a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">LINE</a></p></form><div class="login-shortcut"><p>ยังไม่มีบัญชีใช่หรือไม่?</p><a href="register.html" class="outline-button" style="width:100%;justify-content:center;border-radius:999px">ลงทะเบียนสมาชิกใหม่</a></div></div></main>
+    <main class="auth-page"><div class="auth-header"><p class="section-mark" style="justify-content:center">LOGIN</p><h1>เข้าสู่ระบบ</h1></div><div class="auth-box"><form id="login-form"><div class="auth-field"><label for="login-identifier">เบอร์โทรศัพท์หรืออีเมล</label><input id="login-identifier" type="text" autocomplete="username" required placeholder="เช่น 0812345678" /></div><div class="auth-field"><label for="login-password">รหัสผ่าน</label><input id="login-password" type="password" autocomplete="current-password" required /><button type="button" class="password-toggle" data-password-toggle="login-password" aria-pressed="false">แสดงรหัสผ่าน</button></div><button type="submit" class="auth-button">เข้าสู่ระบบ</button><p id="login-status" role="status" aria-live="polite"></p></form><p class="registration-optional">ลืมรหัสผ่าน? ติดต่อร้านเพื่อรีเซ็ตรหัสผ่าน <a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">แชทกับร้านทาง LINE</a></p><div class="login-shortcut"><p>ยังไม่มีบัญชีใช่หรือไม่?</p><a href="register.html" id="login-register-link" class="outline-button" style="width:100%;justify-content:center;border-radius:999px">ลงทะเบียนสมาชิกใหม่</a></div></div></main>
 
-    <footer class="site-footer" style="padding-top: 40px; padding-bottom: 40px;">
-      <div class="footer-bottom" style="border: 0; padding: 0;">
-        <span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span>
+    <footer class="site-footer">
+      <div class="footer-grid">
+        <section class="footer-brand" aria-label="MY88 SALON">
+          <h2>MY88 SALON</h2><small>HAIR &amp; BEAUTY</small>
+          <p>ร้านทำผมและความงามในพิษณุโลก พร้อมดูแลคุณในทุกวันพิเศษ</p>
+          <address>88/2–3 ถนนพระองค์ขาว ตำบลในเมือง อำเภอเมืองพิษณุโลก จังหวัดพิษณุโลก 65000</address>
+          <a class="footer-directions" href="https://maps.app.goo.gl/EdfTSwnakKWfSRCx5" target="_blank" rel="noopener noreferrer">ดูเส้นทาง <span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-up-right"></use></svg></span></a>
+        </section>
+        <nav class="footer-nav" aria-label="นำทาง"><h2>นำทาง</h2>
+          <a href="services.html">บริการและราคา</a><a href="about.html">เกี่ยวกับร้าน</a><a href="store.html">ผลิตภัณฑ์</a><a href="gift-voucher.html">บัตรของขวัญ</a>
+        </nav>
+        <section class="footer-contact"><h2>ติดต่อร้าน</h2>
+          <a href="tel:0992399535">099 239 9535</a><a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">แชทกับร้านทาง LINE</a>
+        </section>
+        <section class="footer-hours"><h2>เวลาทำการ</h2><p>จันทร์–เสาร์ 10:00–20:00 น.</p><p>อาทิตย์ 13:00–20:00 น.</p></section>
       </div>
+      <div class="footer-wordmark-wrap" aria-hidden="true"><div class="footer-wordmark">MY88 SALON</div></div>
+      <div class="footer-bottom"><span>© <span data-footer-year>2026</span> MY88 SALON. <span>สงวนลิขสิทธิ์ทั้งหมด</span></span><a class="footer-back-top" href="#top">กลับด้านบน <span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-up"></use></svg></span></a></div>
     </footer>
-  <script src="login-ui.js" defer></script>
+  
 </body>
 </html>
