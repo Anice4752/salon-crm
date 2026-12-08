@@ -1,5 +1,5 @@
 /* เมนูบริการ — บริการ/หมวด/บริการแนะนำจากระบบร้าน (GET /api/public/catalog)
- * เลือกได้หลายบริการ (เก็บใน sessionStorage) แล้วไปจอง → booking.html?service=<ids คั่น ,>
+ * เลือกได้หลายบริการ (เก็บใน sessionStorage) แล้วไปจอง => booking.html?service=<ids คั่น ,>
  */
 (() => {
   const C = window.SalonCatalog;
@@ -12,43 +12,51 @@
   if (!search || !grid) return;
   const KEY = 'salon.services.selection';
 
-  const services = new Map(); // id → service
-  let categories = new Map(); // category_id → name
+  const services = new Map(); // id => service
+  let categories = new Map(); // category_id => name
   let category = 'all';
   let expanded = false;
   let selected = new Set();
   try { selected = new Set((JSON.parse(sessionStorage.getItem(KEY) || '[]') || []).map(Number)); } catch (_) { selected = new Set(); }
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  function photo(name) { const p = el('span', 'service-photo real-photo'); p.setAttribute('role', 'img'); p.setAttribute('aria-label', 'ภาพประกอบบริการ ' + name); return p; }
+  /** ไอคอนจาก assets/ui-icons.svg */
+  function icon(name) {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'ui-icon'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    const use = document.createElementNS(ns, 'use'); use.setAttribute('href', 'assets/ui-icons.svg#' + name); svg.append(use);
+    return svg;
+  }
+  // รูปประกอบ: ภาพบริการจากแผ่นรวมภาพของดีไซน์ เลือกตามชื่อบริการ/หมวด (service-photo.js) — ภาพประกอบ ไม่ใช่ผลงานจริง
+  function photo(s) { const p = el('span', 'service-photo service-photo-' + window.MY88ServicePhoto.photoFor(s.service_name, categories.get(s.category_id))); p.setAttribute('role', 'img'); p.setAttribute('aria-label', 'ภาพประกอบบริการ ' + s.service_name); return p; }
+  function setSelectLabel(b, on) { b.replaceChildren(icon(on ? 'check' : 'plus'), on ? ' เลือกแล้ว' : ' เลือกบริการ'); }
   function selectButton(s, cls) {
-    const b = el('button', cls, '+ เลือกบริการ'); b.type = 'button';
+    const b = el('button', cls); b.type = 'button'; setSelectLabel(b, false);
     b.dataset.selectService = String(s.service_id);
     b.setAttribute('aria-label', 'เลือกบริการ' + s.service_name); b.setAttribute('aria-pressed', 'false');
     return b;
   }
-  const priceText = (s) => `เริ่มต้น ${C.baht(s.price)}`;
+  const priceText = (s) => `${C.baht(s.price)} · ${C.minutes(s.duration_minutes)}`;
 
   function catalogCard(s) {
     const card = el('article', 'service-catalog-card');
     card.dataset.serviceCategory = String(s.category_id);
     card.dataset.serviceSearch = `${s.service_name} ${categories.get(s.category_id) || ''}`;
     const top = el('div', 'catalog-card-top');
-    const icon = el('span', 'catalog-icon', '✂'); icon.setAttribute('aria-hidden', 'true');
-    top.append(icon, el('span', 'catalog-category', categories.get(s.category_id) || ''));
+    const badge = el('span', 'catalog-icon'); badge.setAttribute('aria-hidden', 'true'); badge.append(icon('scissors'));
+    top.append(badge, el('span', 'catalog-category', categories.get(s.category_id) || ''));
     const bottom = el('div', 'catalog-card-bottom'), info = el('div');
-    info.append(el('small', null, 'ประมาณ ' + C.minutes(s.duration_minutes)), el('strong', null, priceText(s)));
+    info.append(el('small', null, 'ราคาและระยะเวลา'), el('strong', null, priceText(s)));
     bottom.append(info, selectButton(s, 'service-card-link'));
-    card.append(photo(s.service_name), top, el('h3', null, s.service_name), bottom);
+    card.append(photo(s), top, el('h3', null, s.service_name), bottom);
     return card;
   }
   function recommendCard(s) {
     const card = el('article', 'recommend-service');
-    const icon = el('span', 'recommend-icon', '✧'); icon.setAttribute('aria-hidden', 'true');
+    const badge = el('span', 'recommend-icon'); badge.setAttribute('aria-hidden', 'true'); badge.append(icon('sparkle'));
     const bottom = el('div');
     bottom.append(el('strong', null, priceText(s)), selectButton(s, 'recommend-select'));
-    card.append(photo(s.service_name), icon, el('span', 'recommend-label', categories.get(s.category_id) || ''), el('h3', null, s.service_name),
-      el('p', null, 'ประมาณ ' + C.minutes(s.duration_minutes)), bottom);
+    card.append(photo(s), badge, el('span', 'recommend-label', categories.get(s.category_id) || ''), el('h3', null, s.service_name), bottom);
     return card;
   }
 
@@ -87,7 +95,7 @@
       remove.addEventListener('click', () => { selected.delete(id); window.MY88ServiceMotion?.cancel(String(id)); updateSelection(); announce(id, false); });
       row.append(el('span', null, s.service_name), remove); list.append(row);
     });
-    document.querySelectorAll('[data-select-service]').forEach((b) => { const on = selected.has(Number(b.dataset.selectService)); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✓ เลือกแล้ว' : '+ เลือกบริการ'; });
+    document.querySelectorAll('[data-select-service]').forEach((b) => { const on = selected.has(Number(b.dataset.selectService)); b.setAttribute('aria-pressed', String(on)); setSelectLabel(b, on); });
     selectedCount.textContent = selected.size + ' รายการ';
     badge.textContent = selected.size;
     toggle.setAttribute('aria-label', (expanded ? 'ซ่อน' : 'ดู') + 'บริการที่เลือก ' + selected.size + ' รายการ');

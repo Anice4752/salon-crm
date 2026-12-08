@@ -1,70 +1,128 @@
-/* หน้าสรุปการจอง — อ่าน draft จาก booking.html แล้วส่งคำขอจองจริง (POST /api/me/appointments) */
+/* หน้าสรุปการจอง — อ่านร่างจาก booking.html แล้วส่งคำขอจองจริง (POST /api/me/appointments พร้อมโต๊ะ)
+ * - โต๊ะไม่ว่าง/เต็ม (409 TABLE_TAKEN / NO_TABLE) => แสดงข้อความของระบบ + ลิงก์กลับไปเลือกใหม่ ร่างยังอยู่
+ * - ยกเลิก: ก่อนส่ง = ลบร่าง, หลังส่ง = ยกเลิกนัดที่เพิ่งสร้าง (POST /api/me/appointments/:id/cancel)
+ */
 (() => {
   if (!window.SalonApi.requireLogin()) return;
-  const C = window.SalonCatalog;
+  const C = window.SalonCatalog, R = window.MY88BookingRules;
   const DRAFT_KEY = 'salon.booking.draft';
   const $ = (id) => document.getElementById(id);
-  let draft = null;
-  try { draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) { draft = null; }
-  const hasDraft = Boolean(draft && Array.isArray(draft.service_ids) && draft.service_ids.length && draft.date && draft.time);
+  const draft = R.draftFromStorage((() => { try { return sessionStorage.getItem(DRAFT_KEY) || ''; } catch (_) { return ''; } })());
+  const hasDraft = Boolean(draft.serviceIds.length && draft.date && draft.time);
   $('booking-empty').hidden = hasDraft;
   $('booking-preview').hidden = !hasDraft;
   if (!hasDraft) return;
 
-  const confirmButton = $('confirm-booking'), error = $('confirmation-error');
+  const confirmButton = $('confirm-booking'), cancelButton = $('cancel-booking'), dialog = $('cancel-dialog'), error = $('confirmation-error');
   const result = $('confirmation-result'), resultTitle = $('confirmation-result-title'), resultMessage = $('confirmation-result-message'), reference = $('confirmation-reference');
   const lang = () => (document.documentElement.lang === 'en' ? 'en-GB' : 'th-TH');
-  let catalog = null;
+  let catalog = null, tableLabel = draft.tableNumber, booked = null;
 
   function render() {
     const byId = new Map((catalog?.services || []).map((s) => [s.service_id, s]));
-    const list = draft.service_ids.map((id) => byId.get(id)).filter(Boolean);
+    const list = draft.serviceIds.map((id) => byId.get(id)).filter(Boolean);
     $('booking-service').textContent = list.length ? list.map((s) => s.service_name).join(' และ ') : '—';
-    const stylist = (catalog?.stylists || []).find((s) => s.staff_id === draft.staff_id);
+    const stylist = (catalog?.stylists || []).find((s) => s.staff_id === draft.staffId);
     $('booking-stylist').textContent = stylist ? stylist.staff_name : 'ไม่ระบุช่าง';
     $('booking-date').textContent = new Date(draft.date + 'T12:00:00').toLocaleDateString(lang(), { day: 'numeric', month: 'long', year: 'numeric' });
-    $('booking-time').textContent = draft.time + (document.documentElement.lang === 'en' ? '' : ' น.');
+    const unit = document.documentElement.lang === 'en' ? '' : ' น.';
+    $('booking-time').textContent = draft.time + unit;
+    const minutes = list.reduce((s, x) => s + Number(x.duration_minutes || 0), 0);
+    $('booking-end-time').textContent = list.length ? R.toHHMM(R.toMin(draft.time) + minutes) + unit : '—';
+    $('booking-table').textContent = booked?.table_display_name || booked?.table_number
+      || (draft.tableMode === 'manual' ? tableLabel : 'ร้านจัดโต๊ะให้');
     $('booking-note-row').hidden = !draft.note;
     $('booking-note').textContent = draft.note || '—';
     $('booking-estimates').hidden = !list.length;
     $('booking-estimate-price').textContent = C.baht(list.reduce((s, x) => s + Number(x.price || 0), 0));
-    $('booking-estimate-duration').textContent = C.minutes(list.reduce((s, x) => s + Number(x.duration_minutes || 0), 0));
+    $('booking-estimate-duration').textContent = C.minutes(minutes);
   }
 
   // ผู้จองจากบัญชี
   $('booking-name').textContent = window.SalonApi.currentUser()?.name || '—';
   window.SalonApi.api('/me').then((me) => {
     $('booking-name').textContent = me.customer_name;
-    $('booking-email').textContent = me.email || me.phone || '—';
-    if (!me.email) $('booking-email').previousElementSibling.textContent = 'เบอร์โทร';
+    $('booking-phone').textContent = me.phone || '—';
+    $('booking-email').textContent = me.email || '—';
   }).catch(() => {});
 
-  C.load().then((cat) => { catalog = cat; render(); }).catch(() => render());
+  C.load().then(async (cat) => {
+    catalog = cat; render();
+    if (draft.tableMode !== 'manual') return;
+    // ชื่อโต๊ะที่ลูกค้าเห็น (display_name)
+    try {
+      const q = new URLSearchParams({ date: draft.date, time: draft.time, service_ids: draft.serviceIds.join(',') });
+      const r = await window.SalonApi.api('/public/tables?' + q, { auth: false });
+      const t = (r.tables || []).find((x) => x.table_number === draft.tableNumber);
+      if (t) { tableLabel = t.display_name || t.table_number; render(); }
+    } catch (_) { /* แสดงเลขโต๊ะแทน */ }
+  }).catch(() => render());
   render();
   document.addEventListener('my88-languagechange', render);
 
+  function backToBooking(message) {
+    error.replaceChildren(message + ' ');
+    const link = document.createElement('a'); link.href = 'booking.html?edit=1#booking-seats'; link.textContent = 'กลับไปเลือกเวลาหรือโต๊ะใหม่';
+    error.append(link);
+    error.hidden = false;
+  }
   confirmButton.addEventListener('click', async () => {
     confirmButton.disabled = true;
     error.hidden = true;
     try {
-      const a = await window.SalonApi.api('/me/appointments', {
+      booked = await window.SalonApi.api('/me/appointments', {
         method: 'POST',
-        body: { service_ids: draft.service_ids, staff_id: draft.staff_id ?? null, note: draft.note || null, appointment_time: `${draft.date}T${draft.time}:00` },
+        body: {
+          service_ids: draft.serviceIds, staff_id: draft.staffId, note: draft.note || null,
+          appointment_time: `${draft.date}T${draft.time}:00`,
+          table_mode: draft.tableMode, table_number: draft.tableMode === 'manual' ? draft.tableNumber : null,
+        },
       });
       try { sessionStorage.removeItem(DRAFT_KEY); } catch (_) { /* ignore */ }
+      render();
       result.hidden = false;
       resultTitle.textContent = 'ส่งคำขอจองแล้ว รอร้านยืนยัน';
       resultMessage.replaceChildren();
-      const link = document.createElement('a'); link.href = 'account.html#bookings'; link.textContent = 'ดูนัดของฉัน';
+      const link = document.createElement('a'); link.href = 'account.html#account-bookings'; link.textContent = 'ดูนัดของฉัน';
       resultMessage.append(link);
       reference.hidden = false;
-      reference.textContent = 'เลขนัด #' + a.appointment_id;
+      reference.textContent = 'เลขนัด #' + booked.appointment_id;
       $('confirmation-actions').hidden = true;
+      cancelButton.hidden = false;
+      $('confirmation-actions').after(cancelButton);
       $('start-new-booking').hidden = false;
     } catch (e) {
-      error.textContent = e.message || 'ส่งคำขอจองไม่สำเร็จ กรุณาลองอีกครั้ง';
-      error.hidden = false;
+      if (['TABLE_TAKEN', 'NO_TABLE', 'TABLE_INCOMPATIBLE', 'STYLIST_BUSY', 'FULLY_BOOKED', 'DUPLICATE_APPOINTMENT', 'OUTSIDE_HOURS'].includes(e.code)) backToBooking(e.message);
+      else { error.textContent = e.message || 'ส่งคำขอจองไม่สำเร็จ กรุณาลองอีกครั้ง'; error.hidden = false; }
       confirmButton.disabled = false;
     }
+  });
+
+  // ยกเลิก
+  $('cancel-dialog-description').textContent = 'รายละเอียดการจองที่เลือกไว้จะถูกลบออก';
+  cancelButton.addEventListener('click', () => {
+    $('cancel-dialog-description').textContent = booked ? 'นัดนี้จะถูกยกเลิกและแจ้งไปที่ร้าน' : 'รายละเอียดการจองที่เลือกไว้จะถูกลบออก';
+    $('cancel-dialog-error').hidden = true;
+    dialog.showModal(); $('cancel-back').focus();
+  });
+  $('cancel-back').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => cancelButton.focus());
+  $('cancel-confirm').addEventListener('click', async () => {
+    const button = $('cancel-confirm'); button.disabled = true;
+    try {
+      if (booked) await window.SalonApi.api(`/me/appointments/${booked.appointment_id}/cancel`, { method: 'POST' });
+      try { sessionStorage.removeItem(DRAFT_KEY); } catch (_) { /* ignore */ }
+      dialog.close();
+      $('confirmation-actions').hidden = true;
+      cancelButton.hidden = true;
+      result.hidden = false;
+      resultTitle.textContent = booked ? 'ยกเลิกนัดแล้ว' : 'ยกเลิกรายการแล้ว';
+      resultMessage.textContent = booked ? 'ร้านได้รับแจ้งการยกเลิกแล้ว' : 'ยังไม่ได้ส่งคำขอจองถึงร้าน';
+      reference.hidden = true;
+      $('start-new-booking').hidden = false;
+    } catch (e) {
+      $('cancel-dialog-error').textContent = e.message || 'ยกเลิกไม่สำเร็จ กรุณาลองอีกครั้ง';
+      $('cancel-dialog-error').hidden = false;
+    } finally { button.disabled = false; }
   });
 })();

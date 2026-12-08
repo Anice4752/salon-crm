@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MY88 Salon - Services</title>
-    <link rel="stylesheet" href="styles.css?v=2" /><script src="animations.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="config.js"></script><script src="api-client.js"></script><script src="navbar.js?v=12" defer></script><script src="service-motion.js?v=1" defer></script><script src="catalog.js"></script><script src="services.js?v=7" defer></script>
+    <script src="config.js"></script><script src="api-client.js"></script>
+    <link rel="stylesheet" href="styles.css?v=2" /><script src="motion-refined.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="ui-icons.js?v=1" defer></script><script src="navbar.js?v=13" defer></script><script src="service-motion.js?v=1" defer></script>
   <link rel="stylesheet" href="luxury.css?v=18" />
   <script src="i18n.js?v=13" defer></script>
   <link rel="stylesheet" href="typography.css?v=1" />
   <link rel="stylesheet" href="service-motion.css?v=1" />
-  <link rel="stylesheet" href="navbar-avatar.css?v=5" /><link rel="stylesheet" href="simple-hero.css?v=1" /><link rel="stylesheet" href="real-data.css?v=1" /></head>
+  <link rel="stylesheet" href="navbar-avatar.css?v=5" /><link rel="stylesheet" href="simple-hero.css?v=1" /><link rel="stylesheet" href="interior-pages.css?v=1" /><link rel="stylesheet" href="booking-services.css?v=3" /><link rel="stylesheet" href="motion-refined.css?v=1" /><link rel="stylesheet" href="production-shell.css?v=1" /><link rel="stylesheet" href="ui-icons.css?v=1" /><link rel="stylesheet" href="real-data.css" /><script src="catalog.js" defer></script><script src="service-photo.js" defer></script><script src="services.js" defer></script></head>
   <body class="page-services">
     <header class="site-header">
       <a class="brand" href="index.html">
@@ -22,7 +23,7 @@
         <a href="about.html">ABOUT US</a>
         <a class="active" href="services.html">SERVICES</a>
         <a href="gift-voucher.html">GIFT CARDS</a>
-        <a href="store.html">STORE</a>
+        <a href="store.html">ผลิตภัณฑ์</a>
       </nav>
 
       <div class="header-actions" aria-label="Quick actions"><a class="header-book-now" href="booking.html">BOOK NOW</a>
@@ -39,7 +40,7 @@
           <p class="section-mark">OUR TREATMENTS</p>
           <h1>เมนูบริการของเรา</h1>
           <p class="section-copy">
-            เลือกบริการที่สนใจ แล้วส่งคำขอจองถึงร้าน ร้านจะยืนยันรายละเอียดและวันเวลาให้อีกครั้ง
+            เลือกบริการ ดูราคาและระยะเวลา แล้วเลือกวันเวลาที่สะดวก
           </p>
         </div>
         <div class="simple-hero-media">
@@ -48,28 +49,26 @@
         </div>
       </section>
 
-<nav class="booking-steps" aria-label="ขั้นตอนการจอง"><span aria-current="step">1 เลือกบริการ</span><span class="step-separator">→</span><span>2 เลือกวันและเวลา</span><span class="step-separator">→</span><span>3 ตรวจสอบข้อมูล</span></nav>
+<nav class="booking-steps" aria-label="ขั้นตอนการจอง"><span aria-current="step">1 เลือกบริการ</span><span class="step-separator"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-right"></use></svg></span><span>2 เลือกวันและเวลา</span><span class="step-separator"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-right"></use></svg></span><span>3 ตรวจสอบข้อมูล</span></nav>
       <section class="recommended-section section-pad" aria-labelledby="recommended-title">
-        <div class="catalog-heading"><div><p class="section-mark">OUR FAVORITES</p><h2 id="recommended-title">บริการแนะนำ</h2><p>เริ่มต้นสำรวจบริการที่น่าสนใจสำหรับคุณ ภาพบริการเป็นภาพประกอบ</p></div><a href="#services" class="catalog-text-link">ดูบริการทั้งหมด ↓</a></div>
-        <div class="recommend-grid" id="recommend-grid"></div>
+        <div class="catalog-heading"><div><p class="section-mark">OUR FAVORITES</p><h2 id="recommended-title">บริการแนะนำ</h2><p>เริ่มต้นสำรวจบริการที่น่าสนใจสำหรับคุณ ภาพบริการเป็นภาพประกอบ</p></div><a href="#services" class="catalog-text-link">ดูบริการทั้งหมด <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-down"></use></svg></a></div>
+        <div class="recommend-grid" id="recommend-grid" aria-live="polite"></div>
       </section>
       <section class="services section-pad service-catalog" id="services" aria-labelledby="service-catalog-title">
-        <div class="catalog-heading"><div><p class="section-mark">FIND YOUR TREATMENT</p><h2 id="service-catalog-title">เลือกบริการที่ใช่สำหรับคุณ</h2><p>ราคาเริ่มต้นและเวลาโดยประมาณ ขึ้นอยู่กับรายละเอียดบริการ ร้านจะยืนยันอีกครั้ง</p></div></div>
+        <div class="catalog-heading"><div><p class="section-mark">FIND YOUR TREATMENT</p><h2 id="service-catalog-title">เลือกบริการที่ใช่สำหรับคุณ</h2><p>ดูราคาและระยะเวลาโดยประมาณ แล้วเลือกบริการที่ต้องการ</p><p id="services-guest-signin" class="booking-guest-signin" hidden>เป็นสมาชิก MY88 SALON อยู่แล้ว? <a href="login.html?return=services">เข้าสู่ระบบเพื่อจองคิวได้รวดเร็วยิ่งขึ้น</a></p></div></div>
         <div class="service-search-wrap"><label for="service-search">ค้นหาบริการ</label><div class="service-search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.3-4.3m1.3-5.2a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" /></svg><input type="search" id="service-search" placeholder="ค้นหา เช่น ทำสีผม ทาสีเจล หรือสปาเท้า" autocomplete="off" /><button type="button" id="service-search-clear" hidden>ล้าง</button></div></div>
-        <div class="service-category-filters" role="group" aria-label="หมวดหมู่บริการ">
-          <button type="button" class="active" data-service-filter="all" aria-pressed="true">ทั้งหมด</button>
-        </div>
+        <div class="service-category-filters" role="group" aria-label="หมวดหมู่บริการ"></div>
         <p class="service-result-count" id="service-result-count" role="status"></p>
-        <div class="service-catalog-grid" id="service-catalog-grid"></div>
+        <div class="service-catalog-grid" id="service-catalog-grid" aria-live="polite"></div>
         <p id="selection-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
         <div class="selection-widget">
         <aside class="selection-summary" id="selection-summary" aria-labelledby="selection-title" aria-hidden="true" inert>
-          <div class="selection-header"><div><h2 id="selection-title">บริการที่เลือก <span id="selection-count">0 รายการ</span></h2><p>เลือกได้หลายบริการ แล้วตรวจสอบรายการก่อนจอง</p></div><button class="selection-close" id="selection-close" type="button" aria-label="ซ่อนรายการบริการ">×</button></div>
+          <div class="selection-header"><div><h2 id="selection-title">รายการจองของคุณ <span id="selection-count">0 รายการ</span></h2><p>เลือกได้หลายบริการ แล้วตรวจสอบรายการก่อนจอง</p></div><button class="selection-close" id="selection-close" type="button" aria-label="ซ่อนรายการบริการ"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#close"></use></svg></button></div>
           <button class="selection-clear" id="selection-clear" type="button" hidden>ล้างทั้งหมด</button>
           <p class="selection-empty" id="selection-empty">ยังไม่ได้เลือกบริการ</p>
           <ul class="selection-list" id="selection-list"></ul>
-          <div class="selection-footer"><div><span>ราคาเริ่มต้นรวมโดยประมาณ</span><strong id="selection-total">—</strong><span>ระยะเวลาโดยประมาณ</span><strong id="selection-duration">—</strong></div><button class="auth-button selection-book" id="selection-book" type="button" disabled>จองบริการ</button></div>
-          <p class="selection-note">ราคาและเวลาเป็นค่าประมาณ ร้านจะยืนยันอีกครั้ง</p>
+          <div class="selection-footer"><div><span>ราคารวมโดยประมาณ</span><strong id="selection-total">—</strong><span>ระยะเวลาโดยประมาณ</span><strong id="selection-duration">—</strong></div><button class="auth-button selection-book" id="selection-book" type="button" disabled>จองบริการ</button></div>
+          <p class="selection-note">ราคาและระยะเวลาโดยประมาณ</p>
         </aside>
         <button class="selection-fab" id="selection-toggle" type="button" aria-expanded="false" aria-controls="selection-summary" aria-label="ดูบริการที่เลือก 0 รายการ">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Zm4 0V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -78,44 +77,28 @@
         </button>
         </div>
         <div class="service-empty" id="service-empty" hidden><strong>ไม่พบบริการที่ค้นหา</strong><p>ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่น</p><button type="button" id="service-reset">แสดงบริการทั้งหมด</button></div>
-        <div class="catalog-help"><div><p class="section-mark">NEED SOME ADVICE?</p><h2>ยังไม่แน่ใจว่าจะเลือกบริการไหนดี?</h2><p>พูดคุยกับทีม MY88 เพื่อปรึกษาบริการที่เหมาะกับคุณ</p></div><a class="dark-pill" href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">ปรึกษาทาง LINE ↗</a></div>
+        <div class="catalog-help"><div><p class="section-mark">NEED SOME ADVICE?</p><h2>ยังไม่แน่ใจว่าจะเลือกบริการไหนดี?</h2><p>พูดคุยกับทีม MY88 เพื่อปรึกษาบริการที่เหมาะกับคุณ</p></div><a class="dark-pill" href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">ปรึกษาทาง LINE <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-up-right"></use></svg></a></div>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="footer-grid">
-        <div class="footer-brand">
-          <h2>MY88 SALON</h2>
-          <small>HAIR &amp; BEAUTY</small>
+        <section class="footer-brand" aria-label="MY88 SALON">
+          <h2>MY88 SALON</h2><small>HAIR &amp; BEAUTY</small>
           <p>ร้านทำผมและความงามในพิษณุโลก พร้อมดูแลคุณในทุกวันพิเศษ</p>
-          <div class="socials">
-            
-            
-            
-          </div>
-        </div>
-
-        <div>
-          <h3>นำทาง</h3>
-          <a href="about.html">ปรัชญา</a>
-          <a href="services.html">เมนูบริการ</a>
-          <a href="index.html#team">ทีมงาน</a>
-          
-        </div>
-
-        <div><h3>ติดตามเรา</h3><a href="line-oa.html">LINE OA</a></div>
-
-        <div>
-          <h3>สอบถามข้อมูล</h3>
-          <a href="line-oa.html">LINE OA</a>
-        </div>
+          <address>88/2–3 ถนนพระองค์ขาว ตำบลในเมือง อำเภอเมืองพิษณุโลก จังหวัดพิษณุโลก 65000</address>
+          <a class="footer-directions" href="https://maps.app.goo.gl/EdfTSwnakKWfSRCx5" target="_blank" rel="noopener noreferrer">ดูเส้นทาง <span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-up-right"></use></svg></span></a>
+        </section>
+        <nav class="footer-nav" aria-label="นำทาง"><h2>นำทาง</h2>
+          <a href="services.html">บริการและราคา</a><a href="about.html">เกี่ยวกับร้าน</a><a href="store.html">ผลิตภัณฑ์</a><a href="gift-voucher.html">บัตรของขวัญ</a>
+        </nav>
+        <section class="footer-contact"><h2>ติดต่อร้าน</h2>
+          <a href="tel:0992399535">099 239 9535</a><a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">แชทกับร้านทาง LINE</a>
+        </section>
+        <section class="footer-hours"><h2>เวลาทำการ</h2><p>จันทร์–เสาร์ 10:00–20:00 น.</p><p>อาทิตย์ 13:00–20:00 น.</p></section>
       </div>
-
-      <div class="footer-wordmark">MY88 SALON</div>
-      <div class="footer-bottom">
-        <span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span>
-        
-      </div>
+      <div class="footer-wordmark-wrap" aria-hidden="true"><div class="footer-wordmark">MY88 SALON</div></div>
+      <div class="footer-bottom"><span>© <span data-footer-year>2026</span> MY88 SALON. <span>สงวนลิขสิทธิ์ทั้งหมด</span></span><a class="footer-back-top" href="#top">กลับด้านบน <span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-up"></use></svg></span></a></div>
     </footer>
   </body>
 </html>

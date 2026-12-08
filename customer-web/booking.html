@@ -4,23 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MY88 Salon - Booking</title>
-    <link rel="stylesheet" href="styles.css?v=2" /><script src="animations.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="config.js"></script><script src="api-client.js"></script><script src="navbar.js?v=12" defer></script>
+    <script src="config.js"></script><script src="api-client.js"></script>
+    <link rel="stylesheet" href="styles.css?v=2" /><script src="motion-refined.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="ui-icons.js?v=1" defer></script><script src="navbar.js?v=13" defer></script>
   <link rel="stylesheet" href="luxury.css?v=18" />
   <script src="i18n.js?v=13" defer></script>
   
   <link rel="stylesheet" href="typography.css?v=1" />
   <link rel="stylesheet" href="functional-ui.css?v=1" />
-  <link rel="stylesheet" href="booking-services.css?v=3" />
+  <link rel="stylesheet" href="booking-services.css?v=5" />
   <link rel="stylesheet" href="service-motion.css?v=1" />
   <script src="service-motion.js?v=1" defer></script>
-  <script src="booking-motion.js?v=4" defer></script>
-  <script src="catalog.js"></script>
-  <link rel="stylesheet" href="navbar-avatar.css?v=5" /></head>
+  <script src="booking-motion.js?v=3" defer></script>
+  
+  <link rel="stylesheet" href="navbar-avatar.css?v=5" /><link rel="stylesheet" href="interior-pages.css?v=1" /><link rel="stylesheet" href="motion-refined.css?v=1" /><link rel="stylesheet" href="production-shell.css?v=1" /><link rel="stylesheet" href="ui-icons.css?v=1" /><link rel="stylesheet" href="real-data.css" /><script src="catalog.js" defer></script><script src="booking-search.js" defer></script><script src="booking-rules.js" defer></script><script src="table-picker.js" defer></script><script src="booking-page.js" defer></script></head>
   <body class="page-booking">
     <header class="site-header">
       <a class="brand" href="index.html"><span>MY88 SALON</span><small>HAIR &amp; BEAUTY</small></a>
       <nav class="main-nav" aria-label="Main navigation">
-        <a href="index.html">HOME</a><a href="about.html">ABOUT US</a><a href="services.html">SERVICES</a><a href="gift-voucher.html">GIFT CARDS</a><a href="store.html">STORE</a>
+        <a href="index.html">HOME</a><a href="about.html">ABOUT US</a><a href="services.html">SERVICES</a><a href="gift-voucher.html">GIFT CARDS</a><a href="store.html">ผลิตภัณฑ์</a>
       </nav>
       <div class="header-actions" aria-label="Quick actions"><a class="header-book-now" href="booking.html">BOOK NOW</a>
         <a href="login.html" aria-label="Account">
@@ -30,42 +31,46 @@
     </header>
 
     <main class="booking-page">
-<nav class="booking-steps" aria-label="ขั้นตอนการจอง"><a href="#booking-service-label">1 เลือกบริการ</a><span class="step-separator">→</span><span aria-current="step">2 เลือกวันและเวลา</span><span class="step-separator">→</span><span>3 ตรวจสอบข้อมูล</span></nav>
+<nav class="booking-steps" aria-label="ขั้นตอนการจอง"><a href="#booking-service-label">1 เลือกบริการ</a><span class="step-separator"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-right"></use></svg></span><span aria-current="step">2 เลือกช่าง วัน เวลา และโต๊ะ</span><span class="step-separator"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-right"></use></svg></span><span>3 ตรวจสอบข้อมูล</span></nav>
       <section class="booking-layout">
         <div class="booking-copy">
           <p class="section-mark">BOOKING SERVICE</p>
           <h1>จองคิวรับบริการ</h1>
-          <p class="section-copy" style="margin-top: 18px;">เลือกบริการและวันเวลาที่ต้องการ แล้วส่งคำขอจอง ร้านจะยืนยันนัดหมายให้อีกครั้ง</p>
+          <p class="section-copy" style="margin-top: 18px;">เลือกบริการ ช่าง วันและเวลา แล้วตรวจสอบรายละเอียดการจอง</p>
           <div class="booking-points">
-            <span>ตรวจสอบรายละเอียดก่อนส่งคำขอ</span>
-            <span>เลือกบริการและเวลาที่ต้องการ</span>
-            <span>ร้านยืนยันนัดหมายให้อีกครั้ง</span>
+            <span>เลือกบริการได้หลายรายการ</span>
+            <span>เลือกช่างและเวลาที่ต้องการ</span>
+            <span>ตรวจสอบรายละเอียดก่อนยืนยัน</span>
           </div>
         </div>
 
         <form class="booking-form" id="booking-form">
           <p class="form-hint">* ข้อมูลที่จำเป็นสำหรับการติดต่อกลับ</p>
+          <section id="booking-member-summary" class="booking-member-summary" aria-labelledby="booking-member-title"><div class="booking-member-avatar" id="booking-member-avatar" aria-hidden="true"></div><div class="booking-member-details"><h2 id="booking-member-title">ข้อมูลผู้จอง</h2><strong id="booking-member-name"></strong><p id="booking-member-contact"></p><p class="booking-member-hint">ข้อมูลจากบัญชีสมาชิกของคุณ</p></div></section>
           <div id="selected-package" class="selected-package" hidden></div><h2 class="form-section-title">รายละเอียดการนัดหมาย</h2>
           <div class="field-grid">
-            <div class="field"><label for="name">ชื่อของคุณ *</label><input id="name" placeholder="กรอกชื่อเต็ม" required /></div>
-            <div class="field"><label for="email">อีเมล *</label><input id="email" type="email" placeholder="name@example.com" required /></div>
             <div class="field">
               <label for="stylist">ความต้องการช่าง</label>
-              <select id="stylist">
-                <option value="">ไม่ระบุช่าง</option>
-              </select>
+              <select id="stylist"><option value="">ไม่ระบุช่าง</option></select>
             </div>
-            <div class="field booking-service-field" role="group" aria-labelledby="booking-service-label" aria-describedby="booking-service-error"><div class="booking-services-header"><div><p class="booking-services-kicker">YOUR SERVICES</p><span id="booking-service-label" class="booking-field-label">บริการที่เลือก *</span><p class="booking-services-intro">เลือกบริการที่ต้องการ แล้วเพิ่มการดูแลที่เหมาะกับคุณ</p><p id="booking-selection-count" class="booking-selection-count">เลือกแล้ว 0 รายการ</p></div><a class="booking-edit-services" href="services.html?bookingEdit=1#services">ดูเมนูบริการ</a></div><p class="booking-service-selected" id="booking-selected-text" hidden>ยังไม่ได้เลือกบริการ</p><div class="booking-selection-list" id="booking-selection-list" aria-live="polite"></div><details class="booking-service-options"><summary><span><strong id="booking-options-title">เลือกบริการ</strong><small>เพิ่มหรือแก้ไขบริการได้ตามต้องการ</small></span><span class="booking-options-icon" aria-hidden="true"></span></summary><div class="booking-options-content"><p class="booking-options-note">ราคาเริ่มต้นและเวลาโดยประมาณ ร้านจะยืนยันอีกครั้ง</p><div class="booking-service-search"><label for="booking-service-search">ค้นหาบริการ</label><div class="booking-service-search-row"><input type="search" id="booking-service-search" placeholder="ค้นหา เช่น ทำสี, ยืด" autocomplete="off" enterkeyhint="search" /><button type="button" id="booking-service-search-clear" hidden>ล้าง</button></div><p class="booking-service-count" id="booking-service-count" role="status"></p></div><div class="booking-service-grid" id="booking-service-grid"></div><p class="booking-service-empty" id="booking-service-empty" hidden></p></div></details><p class="booking-service-error" id="booking-service-error" role="alert" hidden>กรุณาเลือกอย่างน้อยหนึ่งบริการ</p></div>
+            <div class="field booking-service-field" role="group" aria-labelledby="booking-service-label" aria-describedby="booking-service-error"><div class="booking-services-header"><div><p class="booking-services-kicker">YOUR SERVICES</p><span id="booking-service-label" class="booking-field-label">บริการที่เลือก *</span><p class="booking-services-intro">เลือกบริการที่ต้องการ แล้วเพิ่มการดูแลที่เหมาะกับคุณ</p><p id="booking-selection-count" class="booking-selection-count">เลือกแล้ว 0 รายการ</p></div><a class="booking-edit-services" href="services.html?bookingEdit=1#services">ดูเมนูบริการ</a></div><p class="booking-service-selected" id="booking-selected-text" hidden>ยังไม่ได้เลือกบริการ</p><div class="booking-selection-list" id="booking-selection-list" aria-live="polite"></div><details class="booking-service-options"><summary><span><strong id="booking-options-title">เลือกบริการ</strong><small>เพิ่มหรือแก้ไขบริการได้ตามต้องการ</small></span><span class="booking-options-icon" aria-hidden="true"></span></summary><div class="booking-options-content"><p class="booking-options-note">ราคาและระยะเวลาโดยประมาณ</p><div class="booking-service-search"><label for="booking-service-search">ค้นหาบริการ</label><div class="booking-service-search-row"><input type="search" id="booking-service-search" placeholder="ค้นหา เช่น ทำสี, ยืด" autocomplete="off" enterkeyhint="search" /><button type="button" id="booking-service-search-clear" hidden>ล้าง</button></div><p class="booking-service-count" id="booking-service-count" role="status"></p></div><div class="booking-service-grid" id="booking-service-grid"></div><p class="booking-service-empty" id="booking-service-empty" hidden></p></div></details><p class="booking-service-error" id="booking-service-error" role="alert" hidden>กรุณาเลือกอย่างน้อยหนึ่งบริการ</p></div>
           </div>
 
           <div class="field-grid booking-datetime">
             <div class="field"><label for="date">วันที่ต้องการ *</label><small class="hours-hint">จันทร์–เสาร์ 10:00–20:00 น. อาทิตย์ 13:00–20:00 น.</small><input id="date" type="date" required /></div>
-            <div class="field"><label for="time">เวลาที่ต้องการ *</label><select id="time" required aria-describedby="time-help duration-hint"><option value="">เลือกเวลา</option></select><small id="time-help" class="hours-hint">เวลาที่เลือกเป็นเพียงคำขอ ไม่ใช่เวลาว่างที่ยืนยันแล้ว</small></div>
+            <div class="field"><label for="time">เวลาที่ต้องการ *</label><select id="time" required aria-describedby="time-help duration-hint"><option value="">เลือกเวลา</option></select><small id="time-help" class="hours-hint">เลือกเวลาเริ่มต้นที่ต้องการ</small></div>
           </div>
-          <div class="field booking-notes"><label for="booking-note">หมายเหตุสำหรับร้าน (ถ้ามี)</label><textarea id="booking-note" rows="3" maxlength="500" placeholder="เช่น ความต้องการเกี่ยวกับบริการ"></textarea><small>กรุณาอย่าระบุข้อมูลสุขภาพหรือข้อมูลอ่อนไหวในช่องนี้</small></div><p class="booking-disclaimer" id="duration-hint" aria-live="polite"></p>
-          <div class="booking-live-summary" aria-live="polite"><strong>รายการที่เลือก</strong><p id="booking-live-service">บริการ: ยังไม่ได้เลือก</p><p id="booking-live-stylist">ช่าง: ไม่ระบุช่าง</p><p id="booking-live-date">วันและเวลา: ยังไม่ได้เลือก</p><div class="booking-estimate-box"><div><span>ราคาเริ่มต้นรวมโดยประมาณ</span><strong id="booking-live-estimate">—</strong></div><div><span>ระยะเวลาโดยประมาณ</span><strong id="booking-live-duration">—</strong></div></div><p class="booking-estimate-note">ราคาและเวลาเป็นค่าประมาณ ร้านจะยืนยันอีกครั้ง</p></div>
-          <p class="booking-disclaimer">วันและเวลานี้เป็นคำขอจอง ร้านจะยืนยันนัดหมายให้อีกครั้ง</p>
-          <button type="submit" class="button">ตรวจสอบรายละเอียด →</button>
+          <section class="booking-seat-section" id="booking-seats" aria-labelledby="booking-seat-title">
+            <p class="booking-services-kicker">YOUR SEAT</p><h2 id="booking-seat-title">เลือกโต๊ะรับบริการ</h2>
+            <p class="seat-description">เลือกโต๊ะหรือให้ร้านช่วยจัดโต๊ะที่เหมาะสมกับบริการของคุณ</p>
+            
+            <p class="seat-hint">เลือกวันและเวลาเพื่อดูโต๊ะที่ว่าง</p>
+            <div class="seat-controls" hidden><button type="button" class="seat-auto" aria-pressed="false"><span><strong>ให้ร้านเลือกโต๊ะให้</strong><small>ทางร้านจะจัดโต๊ะที่เหมาะสมกับบริการของคุณ</small></span><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#check"></use></svg></span></button><p class="seat-legend"><span class="legend-available">ว่าง</span><span class="legend-selected">เลือกแล้ว</span><span class="legend-unavailable">ไม่ว่าง</span></p><div class="seat-grid" role="group" aria-label="โต๊ะรับบริการ"></div></div><p class="seat-status" role="status" aria-live="polite"></p>
+          </section>
+          <div class="field booking-notes"><label for="booking-note">หมายเหตุสำหรับร้าน (ถ้ามี)</label><select id="booking-note"><option value="">ไม่มีหมายเหตุเพิ่มเติม</option><option value="ต้องการปรึกษาก่อนรับบริการ">ต้องการปรึกษาก่อนรับบริการ</option><option value="ต้องการให้ติดต่อก่อนนัด">ต้องการให้ติดต่อก่อนนัด</option></select></div><p class="booking-disclaimer" id="duration-hint" aria-live="polite"></p>
+          <section class="booking-live-summary" aria-labelledby="booking-live-title" aria-live="polite"><p class="booking-summary-kicker">YOUR APPOINTMENT</p><h2 id="booking-live-title">สรุปก่อนยืนยัน</h2><ul id="booking-live-service" class="booking-summary-services"><li>ยังไม่ได้เลือกบริการ</li></ul><p id="booking-live-stylist">ช่าง: ไม่ระบุช่าง</p><p id="booking-live-date">วันและเวลา: ยังไม่ได้เลือก</p><p id="booking-live-seat">โต๊ะรับบริการ: ให้ร้านเลือกโต๊ะให้</p><div class="booking-estimate-box"><div><span>ราคาเริ่มต้นรวมโดยประมาณ</span><strong id="booking-live-estimate">—</strong></div><div><span>ระยะเวลาโดยประมาณ</span><strong id="booking-live-duration">—</strong></div></div><p class="booking-estimate-note">ราคาและระยะเวลาโดยประมาณ</p></section>
+          <p class="booking-disclaimer">ตรวจสอบบริการและวันเวลาที่ต้องการก่อนดำเนินการต่อ</p>
+          <button type="submit" class="button">ตรวจสอบรายละเอียด <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-right"></use></svg></button>
         </form>
       </section>
       <a class="booking-cart-shortcut" id="booking-cart-shortcut" href="#booking-service-label" hidden><span>บริการที่เลือก</span><span class="booking-cart-shortcut-count" id="booking-cart-shortcut-count">0</span></a>
@@ -73,15 +78,23 @@
 
     <footer class="site-footer">
       <div class="footer-grid">
-        <div class="footer-brand"><h2>MY88 SALON</h2><small>HAIR &amp; BEAUTY</small><p>ร้านทำผมและความงามในพิษณุโลก พร้อมดูแลคุณในทุกวันพิเศษ</p></div>
-        <div><h3>นำทาง</h3><a href="about.html">เรื่องราวของเรา</a><a href="gift-voucher.html">บัตรของขวัญ</a><a href="store.html">สินค้าและผลิตภัณฑ์</a><a href="booking.html">จองบริการ</a></div>
-        <div><h3>ติดตามเรา</h3><a href="line-oa.html">LINE OA</a></div>
-        <div><h3>ติดต่อเรา</h3><a href="tel:0992399535">โทร 099-239-9535</a><a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">ติดต่อร้านทาง LINE ↗</a></div>
+        <section class="footer-brand" aria-label="MY88 SALON">
+          <h2>MY88 SALON</h2><small>HAIR &amp; BEAUTY</small>
+          <p>ร้านทำผมและความงามในพิษณุโลก พร้อมดูแลคุณในทุกวันพิเศษ</p>
+          <address>88/2–3 ถนนพระองค์ขาว ตำบลในเมือง อำเภอเมืองพิษณุโลก จังหวัดพิษณุโลก 65000</address>
+          <a class="footer-directions" href="https://maps.app.goo.gl/EdfTSwnakKWfSRCx5" target="_blank" rel="noopener noreferrer">ดูเส้นทาง <span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-up-right"></use></svg></span></a>
+        </section>
+        <nav class="footer-nav" aria-label="นำทาง"><h2>นำทาง</h2>
+          <a href="services.html">บริการและราคา</a><a href="about.html">เกี่ยวกับร้าน</a><a href="store.html">ผลิตภัณฑ์</a><a href="gift-voucher.html">บัตรของขวัญ</a>
+        </nav>
+        <section class="footer-contact"><h2>ติดต่อร้าน</h2>
+          <a href="tel:0992399535">099 239 9535</a><a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">แชทกับร้านทาง LINE</a>
+        </section>
+        <section class="footer-hours"><h2>เวลาทำการ</h2><p>จันทร์–เสาร์ 10:00–20:00 น.</p><p>อาทิตย์ 13:00–20:00 น.</p></section>
       </div>
-      <div class="footer-wordmark">MY88 SALON</div>
-      <div class="footer-bottom"><span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span></div>
+      <div class="footer-wordmark-wrap" aria-hidden="true"><div class="footer-wordmark">MY88 SALON</div></div>
+      <div class="footer-bottom"><span>© <span data-footer-year>2026</span> MY88 SALON. <span>สงวนลิขสิทธิ์ทั้งหมด</span></span><a class="footer-back-top" href="#top">กลับด้านบน <span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#arrow-up"></use></svg></span></a></div>
     </footer>
-    <script src="booking-search.js?v=1" defer></script>
-    <script src="booking-page.js?v=2" defer></script>
+    
   </body>
 </html>

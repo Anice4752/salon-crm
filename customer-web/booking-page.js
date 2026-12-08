@@ -1,63 +1,65 @@
-/* หน้าจองคิว — บริการ/ช่าง/เวลาเปิดร้านจากระบบจริง แล้วส่งต่อไปหน้าสรุปผ่าน sessionStorage['salon.booking.draft']
- * draft = { service_ids: number[], staff_id: number|null, date: 'YYYY-MM-DD', time: 'HH:MM', note: string }
+/* หน้าจองคิว — บริการ/ช่าง/เวลาเปิดร้าน/โต๊ะจากระบบจริง แล้วส่งต่อไปหน้าสรุปผ่าน sessionStorage['salon.booking.draft']
+ * ร่างการจอง (booking-rules.js): { serviceIds, staffId, date, time, tableMode: 'auto'|'manual', tableNumber, note }
+ * ต้องล็อกอินก่อน (หน้าล็อกอินพากลับมาหน้านี้ ร่างใน sessionStorage ยังอยู่)
  */
 (() => {
   if (!window.SalonApi.requireLogin()) return;
-  const C = window.SalonCatalog;
+  const C = window.SalonCatalog, R = window.MY88BookingRules;
   const DRAFT_KEY = 'salon.booking.draft';
   const $ = (id) => document.getElementById(id);
   const form = $('booking-form'), grid = $('booking-service-grid'), stylist = $('stylist');
-  const date = $('date'), timeInput = $('time'), note = $('booking-note'), nameInput = $('name'), contact = $('email');
+  const date = $('date'), timeInput = $('time'), note = $('booking-note');
   const panel = document.querySelector('.booking-service-options');
   const params = new URLSearchParams(location.search);
 
-  let draft = {};
-  try { draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || '{}') || {}; } catch (_) { draft = {}; }
-  const services = new Map(); // service_id → service
+  let draft = R.emptyDraft();
+  try { draft = R.draftFromStorage(sessionStorage.getItem(DRAFT_KEY) || ''); } catch (_) { /* ใช้ร่างว่าง */ }
+  const services = new Map(); // service_id => service
   let selectedOrder = [];
-  let shop = { open: '10:00', close: '20:00' };
+  let hours = [];
   let stylistIds = [];
   let busy = { date: '', list: [] }; // ช่วงที่ช่างไม่ว่างของวันที่เลือก (GET /api/public/availability)
+  let ready = false;
 
-  // ---- ผู้จอง: ข้อมูลจากบัญชี (แก้ไม่ได้ในหน้านี้) ----
-  nameInput.readOnly = true; contact.readOnly = true;
-  nameInput.value = window.SalonApi.currentUser()?.name || '';
-  window.SalonApi.api('/me').then((me) => {
-    nameInput.value = me.customer_name || nameInput.value;
-    if (me.email) { contact.value = me.email; return; }
-    contact.type = 'tel'; contact.value = me.phone || '';
-    const label = document.querySelector('label[for="email"]'); if (label) label.textContent = 'เบอร์โทร';
-  }).catch(() => { /* ชื่อจาก token ยังแสดงอยู่ */ });
+  // ---- ผู้จอง: ข้อมูลจากบัญชี ----
+  const memberName = $('booking-member-name'), memberContact = $('booking-member-contact'), avatar = $('booking-member-avatar');
+  function showMember(name, contact) {
+    memberName.textContent = name || '';
+    memberContact.textContent = contact || '';
+    const [first, ...rest] = String(name || '').trim().split(/\s+/);
+    avatar.textContent = window.getUserInitials ? window.getUserInitials({ firstName: first, lastName: rest.join(' ') }) : '';
+  }
+  showMember(window.SalonApi.currentUser()?.name, '');
+  window.SalonApi.api('/me').then((me) => showMember(me.customer_name, [me.phone, me.email].filter(Boolean).join(' · '))).catch(() => { /* ชื่อจาก token ยังแสดงอยู่ */ });
 
-  // ---- เวลา: นับตามเวลาประเทศไทย ----
+  // ---- เวลา: ตามเวลาประเทศไทย + เวลาเปิดของแต่ละวัน + บริการต้องเสร็จก่อนร้านปิด ----
   function thailandNow() {
     const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
     const v = Object.fromEntries(parts.map((p) => [p.type, p.value]));
     return { date: `${v.year}-${v.month}-${v.day}`, time: `${v.hour}:${v.minute}` };
   }
-  const toMin = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + (m || 0); };
-  const toHHMM = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
-  function renderTimes() {
-    const keep = timeInput.value || draft.time || '';
-    timeInput.replaceChildren(new Option('เลือกเวลา', ''));
-    for (let m = toMin(shop.open); m < toMin(shop.close); m += 30) timeInput.append(new Option(toHHMM(m), toHHMM(m)));
-    timeInput.value = keep;
-  }
-  // กันจองทับ (กติกาเดียวกับ server): ช่างหนึ่งคนรับทีละคิว นับเวลาตามบริการที่เลือก;
-  // "ไม่ระบุช่าง" ต้องเหลือช่างว่าง 1 คน — server ตรวจซ้ำอีกครั้งตอนส่งจอง
   function selectedMinutes() {
     const total = selectedOrder.reduce((sum, id) => sum + Number(services.get(id)?.duration_minutes || 60), 0);
     return total || 60;
   }
-  function slotTaken(hhmm) {
-    if (busy.date !== date.value || !busy.list.length) return false;
-    const start = toMin(hhmm), end = start + selectedMinutes();
-    const overlap = busy.list.filter((b) => toMin(b.start) < end && toMin(b.end) > start);
-    const taken = new Set(overlap.filter((b) => b.staff_id != null).map((b) => b.staff_id));
-    const unassigned = overlap.filter((b) => b.staff_id == null).length;
-    const free = stylistIds.filter((id) => !taken.has(id)).length;
+  function renderTimes() {
+    const keep = timeInput.value || draft.time || '';
+    const now = thailandNow();
+    date.min = now.date;
+    const day = date.value && date.value >= now.date ? date.value : '';
+    const minutes = selectedMinutes();
+    const slots = R.slotsFor(day, hours, minutes);
     const staff = stylist.value ? Number(stylist.value) : null;
-    return staff != null ? taken.has(staff) || free - 1 < unassigned : free - unassigned < 1;
+    const free = new Set(busy.date === day ? R.freeSlots(slots, busy.list, staff, minutes, stylistIds) : slots);
+    timeInput.replaceChildren(new Option(day ? (slots.length ? 'เลือกเวลา' : 'ไม่มีเวลาที่ว่างพอสำหรับบริการนี้') : 'เลือกวันก่อน', ''));
+    slots.forEach((hhmm) => {
+      const past = day === now.date && hhmm <= now.time;
+      const o = new Option(free.has(hhmm) ? hhmm : hhmm + ' (ไม่ว่าง)', hhmm);
+      o.disabled = past || !free.has(hhmm);
+      timeInput.append(o);
+    });
+    timeInput.value = [...timeInput.options].some((o) => o.value === keep && !o.disabled) ? keep : '';
+    date.setCustomValidity(date.value && date.value < now.date ? 'กรุณาเลือกวันที่ไม่ย้อนหลังตามเวลาประเทศไทย' : '');
   }
   async function loadBusy() {
     const day = date.value;
@@ -66,24 +68,21 @@
       const r = await window.SalonApi.api('/public/availability?date=' + encodeURIComponent(day), { auth: false });
       if (date.value !== day) return; // เปลี่ยนวันระหว่างโหลด
       busy = { date: day, list: r.busy || [] };
-      updateAvailableTimes(); updatePreview(); saveDraft();
-    } catch (_) { /* โหลดไม่ได้ → ยังเลือกได้ทุกเวลา server จะแจ้งถ้าไม่ว่าง */ }
-  }
-  function updateAvailableTimes() {
-    const now = thailandNow();
-    date.min = now.date;
-    // วันอาทิตย์ร้านเปิด 13:00 (ตามเวลาเปิดที่ร้านแจ้งไว้บนหน้านี้)
-    const sunday = date.value && new Date(date.value + 'T00:00:00Z').getUTCDay() === 0;
-    [...timeInput.options].forEach((o) => {
-      const full = !!o.value && slotTaken(o.value);
-      o.disabled = !!o.value && (full || (!date.value || date.value < now.date) || (sunday && o.value < '13:00') || (date.value === now.date && o.value <= now.time));
-      if (o.value) o.textContent = full ? o.value + ' (ไม่ว่าง)' : o.value;
-    });
-    if (timeInput.selectedOptions[0]?.disabled) timeInput.value = '';
-    date.setCustomValidity(date.value && date.value < now.date ? 'กรุณาเลือกวันที่ไม่ย้อนหลังตามเวลาประเทศไทย' : '');
+      refreshAll();
+    } catch (_) { /* โหลดไม่ได้ => ยังเลือกได้ทุกเวลา server จะแจ้งถ้าไม่ว่าง */ }
   }
 
-  // ---- การ์ดบริการ (โครงเดียวกับดีไซน์เดิม) ----
+  // ---- โต๊ะ ----
+  const picker = window.MY88TablePicker({ root: $('booking-seats'), initial: draft, onChange: () => { updatePreview(); saveDraft(); } });
+  let tableKey = '';
+  function refreshTables() {
+    const key = [date.value, timeInput.value, selectedOrder.slice().sort((a, b) => a - b).join(',')].join('|');
+    if (key === tableKey) return;
+    tableKey = key;
+    picker.refresh({ date: date.value, time: timeInput.value, serviceIds: selectedOrder });
+  }
+
+  // ---- การ์ดบริการ ----
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function card(s, categoryName) {
     const label = el('label', 'booking-service-card');
@@ -92,12 +91,11 @@
     const heading = el('span', 'service-card-heading');
     const mark = el('span', 'service-card-mark'); mark.setAttribute('aria-hidden', 'true');
     heading.append(el('strong', 'service-card-name', s.service_name), mark);
-    const meta = el('span', 'service-card-meta', `เริ่มต้น ${C.baht(s.price)} · ประมาณ ${C.minutes(s.duration_minutes)}`);
     const state = el('span', 'service-card-state'); state.setAttribute('aria-hidden', 'true');
     state.append(el('span', 'state-unselected', 'เพิ่มบริการ'), el('span', 'state-selected', 'เลือกแล้ว'));
     content.append(heading);
     if (categoryName) content.append(el('span', 'service-card-description', categoryName));
-    content.append(meta, state);
+    content.append(el('span', 'service-card-meta', `${C.baht(s.price)} · ${C.minutes(s.duration_minutes)}`), state);
     label.append(input, content);
     return label;
   }
@@ -142,12 +140,14 @@
     $('booking-options-title').textContent = names.length ? 'เพิ่มหรือแก้ไขบริการ' : 'เลือกบริการ';
     $('booking-selection-count').textContent = 'เลือกแล้ว ' + names.length + ' รายการ';
     $('booking-selected-text').textContent = names.length ? names.join(' และ ') : 'ยังไม่ได้เลือกบริการ';
-    $('booking-live-service').textContent = 'บริการ: ' + (names.length ? names.join(' และ ') : 'ยังไม่ได้เลือก');
+    const live = $('booking-live-service');
+    live.replaceChildren(...(names.length ? names : ['ยังไม่ได้เลือกบริการ']).map((n) => el('li', null, n)));
     if (names.length) $('booking-service-error').hidden = true;
     $('booking-live-stylist').textContent = 'ช่าง: ' + (stylist.selectedOptions[0]?.textContent || 'ไม่ระบุช่าง');
     const price = list.reduce((s, x) => s + Number(x.price || 0), 0), mins = list.reduce((s, x) => s + Number(x.duration_minutes || 0), 0);
     $('booking-live-estimate').textContent = names.length ? C.baht(price) : '—';
     $('booking-live-duration').textContent = names.length ? C.minutes(mins) : '—';
+    $('duration-hint').textContent = names.length ? `ใช้เวลาประมาณ ${C.minutes(mins)} — เลือกได้เฉพาะเวลาที่บริการเสร็จก่อนร้านปิด` : '';
     const box = $('booking-selection-list');
     box.replaceChildren();
     if (!names.length) box.append(el('p', 'booking-selection-empty', 'ยังไม่ได้เลือกบริการ'));
@@ -163,37 +163,42 @@
     $('booking-live-date').textContent = 'วันและเวลา: '
       + (date.value ? new Date(date.value + 'T12:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }) : 'ยังไม่ได้เลือกวัน')
       + (timeInput.value ? ' เวลา ' + timeInput.value + ' น.' : ' ยังไม่ได้เลือกเวลา');
+    const t = picker.selection();
+    $('booking-live-seat').textContent = 'โต๊ะรับบริการ: ' + (t.tableMode === 'manual' ? t.label : 'ร้านจัดโต๊ะให้');
   }
 
   function currentDraft() {
+    const t = picker.selection();
     return {
-      service_ids: selectedOrder.slice(),
-      staff_id: stylist.value ? Number(stylist.value) : null,
-      date: date.value, time: timeInput.value, note: note.value.trim(),
+      serviceIds: selectedOrder.slice(), staffId: stylist.value ? Number(stylist.value) : null,
+      date: date.value, time: timeInput.value, tableMode: t.tableMode, tableNumber: t.tableNumber, note: note.value,
     };
   }
-  function saveDraft() { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(currentDraft())); } catch (_) { /* ฟอร์มยังใช้ได้ */ } }
+  function saveDraft() { if (!ready) return; try { sessionStorage.setItem(DRAFT_KEY, R.draftToStorage(currentDraft())); } catch (_) { /* ฟอร์มยังใช้ได้ */ } }
+  /** เวลา => โต๊ะ => สรุป => ร่าง (เรียกเมื่อบริการ/ช่าง/วัน/เวลาเปลี่ยน) */
+  function refreshAll() { renderTimes(); refreshTables(); updatePreview(); saveDraft(); }
 
   grid.addEventListener('change', (e) => {
     const input = e.target.closest('input[name="service"]'); if (!input) return;
     const id = Number(input.value);
     selectedOrder = input.checked ? [...selectedOrder.filter((x) => x !== id), id] : selectedOrder.filter((x) => x !== id);
-    updateAvailableTimes(); updatePreview(); saveDraft();
+    refreshAll();
   });
-  [stylist, date, timeInput].forEach((x) => x.addEventListener('change', () => { updateAvailableTimes(); updatePreview(); }));
-  date.addEventListener('change', loadBusy);
-  form.addEventListener('input', saveDraft);
-  form.addEventListener('change', saveDraft);
+  stylist.addEventListener('change', refreshAll);
+  date.addEventListener('change', () => { refreshAll(); loadBusy(); });
+  timeInput.addEventListener('change', refreshAll);
+  note.addEventListener('change', saveDraft);
   document.addEventListener('my88-languagechange', updatePreview);
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    updateAvailableTimes();
-    if (!date.reportValidity() || !timeInput.reportValidity()) return;
+    renderTimes();
     if (!selectedOrder.length) {
       $('booking-service-error').hidden = false; panel.open = true; inputs()[0]?.focus();
       return;
     }
+    if (!date.reportValidity() || !timeInput.reportValidity()) return;
+    if (!picker.valid()) { $('booking-seats').scrollIntoView({ block: 'center' }); picker.focus(); return; }
     saveDraft();
     location.href = 'booking-summary.html';
   });
@@ -202,30 +207,27 @@
     grid.replaceChildren(el('p', 'booking-selection-empty', 'กำลังโหลดบริการ…'));
     try {
       const cat = await C.load();
-      shop = { open: cat.shop.open || shop.open, close: cat.shop.close || shop.close };
+      hours = cat.shop?.hours || [];
       services.clear();
       cat.services.forEach((s) => services.set(s.service_id, s));
       catalogCategories = cat.service_categories;
       renderServiceCards(cat.services, cat.service_categories);
-      // ช่าง: "ไม่ระบุช่าง" + ช่างทุกคน + เจ้าของร้าน
       stylist.replaceChildren(new Option('ไม่ระบุช่าง', ''), ...cat.stylists.map((s) => new Option(s.staff_name, String(s.staff_id))));
       stylistIds = cat.stylists.map((s) => s.staff_id);
-      const wantStylist = params.get('stylist') ?? (draft.staff_id != null ? String(draft.staff_id) : '');
+      const wantStylist = params.get('stylist') ?? (draft.staffId != null ? String(draft.staffId) : '');
       if ([...stylist.options].some((o) => o.value === wantStylist)) stylist.value = wantStylist;
-      // บริการ: จาก draft เดิม + ?service=1,4 (ลิงก์จากหน้าบริการ)
+      // บริการ: จากร่างเดิม + ?service=1,4 (ลิงก์จากหน้าบริการ)
       const requested = params.getAll('service').flatMap((v) => v.split(',')).map(Number).filter(Boolean);
-      selectedOrder = [...new Set([...(Array.isArray(draft.service_ids) ? draft.service_ids : []), ...requested])].filter((id) => services.has(id));
+      selectedOrder = [...new Set([...draft.serviceIds, ...requested])].filter((id) => services.has(id));
       inputs().forEach((i) => { i.checked = selectedOrder.includes(Number(i.value)); });
       if (requested.length || params.has('stylist')) {
         try { const url = new URL(location.href); url.searchParams.delete('service'); url.searchParams.delete('stylist'); history.replaceState(history.state, '', url.pathname + url.search + url.hash); } catch (_) { /* ignore */ }
       }
       if (!selectedOrder.length) panel.open = true;
-      renderTimes();
       date.value = draft.date || '';
-      note.value = draft.note || '';
-      updateAvailableTimes();
-      updatePreview();
-      saveDraft();
+      if ([...note.options].some((o) => o.value === draft.note)) note.value = draft.note;
+      ready = true;
+      refreshAll();
       loadBusy();
       applySearch();
     } catch (error) {
@@ -234,6 +236,5 @@
     }
   }
   renderTimes();
-  updateAvailableTimes();
   init();
 })();
