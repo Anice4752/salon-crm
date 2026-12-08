@@ -12,6 +12,7 @@ import { claimAppointment, linkTodaysAppointment, releaseAppointment } from '../
 import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-services.js';
 import { assertBookable, bookingMinutes, lockBookings } from '../lib/availability.js';
 import { todayInBangkok, withBirthday } from '../lib/birthday.js';
+import { ALERT_SQL } from '../lib/health-records.js';
 import { applyPreset, dispatchAlerts, editServiceFormula, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
 
 export const router = Router();
@@ -21,7 +22,7 @@ router.get('/tables', requireStaff(), ah(async (_req, res) => {
   const { rows } = await query(
     `SELECT t.table_number, t.is_reserved, t.reserved_note,
             s.session_id, s.opened_at, s.customer_id, s.staff_id, s.order_id,
-            c.customer_name, c.phone, c.dob, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
+            c.customer_name, c.phone, c.dob, ${ALERT_SQL('c')} AS allergy_alert,
             st.staff_name,
             FLOOR(EXTRACT(EPOCH FROM (NOW() - s.opened_at)) / 60)::int AS elapsed_minutes
        FROM salon_tables t
@@ -34,6 +35,7 @@ router.get('/tables', requireStaff(), ah(async (_req, res) => {
   const next = await nextAppointmentsToday({ query });
   res.json(rows.map(({ dob, ...r }) => ({
     ...withBirthday({ ...r, dob }, today), dob: undefined,
+    has_allergy: Boolean(r.allergy_alert),
     status: r.session_id ? 'BUSY' : r.is_reserved ? 'RESERVED' : 'FREE',
     next_appointment: next.get(r.table_number) || null,
   })));
@@ -87,7 +89,7 @@ router.post('/sessions', requireStaff(), ah(async (req, res) => {
 
 export async function sessionDetail(sessionId, db = { query }) {
   const { rows: [s] } = await db.query(
-    `SELECT s.*, c.customer_name, c.phone, c.allergies, c.dob, st.staff_name,
+    `SELECT s.*, c.customer_name, c.phone, c.allergies, ${ALERT_SQL('c')} AS allergy_alert, c.dob, st.staff_name,
             ap.service_id AS booked_service_id, bs.service_name AS booked_service_name,
             FLOOR(EXTRACT(EPOCH FROM (COALESCE(s.closed_at, NOW()) - s.opened_at)) / 60)::int AS elapsed_minutes,
             o.total_amount, o.discount_amount, o.net_amount, o.status AS order_status
@@ -121,7 +123,7 @@ export async function sessionDetail(sessionId, db = { query }) {
   const formulaOf = new Map();
   for (const { order_detail_id: id, ...u } of formula.rows) formulaOf.set(id, [...(formulaOf.get(id) || []), u]);
   lines.rows = lines.rows.map((l) => ({ ...l, formula: formulaOf.get(l.order_detail_id) || [] }));
-  return { ...withBirthday(s), has_allergy: Boolean(s.allergies && s.allergies.trim()), lines: lines.rows, history: history.rows };
+  return { ...withBirthday(s), has_allergy: Boolean(s.allergy_alert), lines: lines.rows, history: history.rows };
 }
 
 router.get('/sessions/:id', requireStaff(), ah(async (req, res) => res.json(await sessionDetail(Number(req.params.id)))));
@@ -211,7 +213,7 @@ router.get('/appointments', requireStaff(), ah(async (req, res) => {
   const day = z.iso.date(); // ปฏิเสธวันที่ไม่มีจริง เช่น 2026-02-31 (เดิมได้ 500)
   const { from, to } = parse(z.object({ from: day.optional(), to: day.optional() })
     .refine((q) => Boolean(q.from) === Boolean(q.to), 'ต้องระบุ from และ to พร้อมกัน'), req.query);
-  const cols = `SELECT a.*, c.customer_name, c.phone, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
+  const cols = `SELECT a.*, c.customer_name, c.phone, ${ALERT_SQL('c')} AS allergy_alert,
             s.service_name, s.duration_minutes, st.staff_name, tb.display_name AS table_display_name, ${SERVICES_SQL}
        FROM appointments a
        JOIN customers c USING (customer_id)
@@ -222,7 +224,7 @@ router.get('/appointments', requireStaff(), ah(async (req, res) => {
     ? await query(`${cols} WHERE a.appointment_time >= $1::date AND a.appointment_time < $2::date ORDER BY a.appointment_time`, [from, to])
     : await query(`${cols} WHERE a.appointment_time::date = $1::date ORDER BY a.appointment_time`,
       [req.query.date || new Date().toLocaleDateString('sv-SE')]);
-  res.json(rows);
+  res.json(rows.map((a) => ({ ...a, has_allergy: Boolean(a.allergy_alert) })));
 }));
 
 router.post('/appointments', requireStaff(), ah(async (req, res) => {

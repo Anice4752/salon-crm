@@ -17,15 +17,21 @@ import { PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/cus
 import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-services.js';
 import { assertBookable, bookingMinutes, lockBookings } from '../lib/availability.js';
 import { listStylists } from '../lib/stylists.js';
+import { healthSchema } from '../lib/health-answers.js';
+import { ALERT_SQL, addHealthRecord, assertHealthConsent, healthHistory, latestHealth } from '../lib/health-records.js';
 
 export const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
 
 const PUBLIC_COLS = `customer_id, customer_name, phone, dob, address, allergies, notes, pdpa_consent_at, created_at, ${PROFILE_FIELDS.join(', ')}`;
 
+/** แถบเตือนแพ้ (ข้อความพนักงาน + ฉบับล่าสุดที่ลูกค้าแจ้ง) — ใช้กับ SELECT จากตาราง customers */
+const ALERT_COLS = `${ALERT_SQL('customers')} AS allergy_alert`;
+const withAlertFlag = (c) => ({ ...c, has_allergy: Boolean(c.allergy_alert) });
+
 /** ข้อมูลลูกค้าที่ต้องแสดงทันที: ประวัติแพ้ + ประวัติทำผม + voucher (FR-10) */
 async function customerProfile(id) {
-  const { rows: [c] } = await query(`SELECT ${PUBLIC_COLS}, (password_hash IS NOT NULL) AS has_account FROM customers WHERE customer_id=$1`, [id]);
+  const { rows: [c] } = await query(`SELECT ${PUBLIC_COLS}, ${ALERT_COLS}, (password_hash IS NOT NULL) AS has_account FROM customers WHERE customer_id=$1`, [id]);
   if (!c) throw notFound('ไม่พบลูกค้า');
   const [history, vouchers] = await Promise.all([
     query(
@@ -38,7 +44,7 @@ async function customerProfile(id) {
         WHERE h.customer_id=$1 ORDER BY h.created_at DESC LIMIT 50`, [id]),
     customerVouchers(id),
   ]);
-  return { ...withBirthday(c), has_allergy: Boolean(c.allergies && c.allergies.trim()), history: history.rows, vouchers };
+  return { ...withAlertFlag(withBirthday(c)), history: history.rows, vouchers };
 }
 
 export async function customerVouchers(customerId) {
@@ -57,10 +63,10 @@ router.get('/', requireStaff(), ah(async (req, res) => {
   if (q.length < 2) return res.json([]);
   const digits = q.replace(/\D/g, '');
   const { rows } = await query(
-    `SELECT ${PUBLIC_COLS} FROM customers
+    `SELECT ${PUBLIC_COLS}, ${ALERT_COLS} FROM customers
       WHERE ($1 <> '' AND phone LIKE $1 || '%') OR customer_name ILIKE '%' || $2 || '%' OR email ILIKE $2 || '%'
       ORDER BY (phone = $1) DESC, customer_name LIMIT 20`, [digits, q]);
-  res.json(rows.map((c) => ({ ...c, has_allergy: Boolean(c.allergies && c.allergies.trim()) })));
+  res.json(rows.map(withAlertFlag));
 }));
 
 const customerSchema = z.object({
@@ -89,8 +95,11 @@ router.post('/', requireStaff(), ah(async (req, res) => {
 // ลูกค้าที่เกิดเดือนนี้ (ต้องอยู่ก่อน /:id) — ใช้ใน Dashboard และหน้าแจ้งเตือน
 router.get('/birthdays', requireStaff(), ah(async (_req, res) => res.json(await birthdaysThisMonth({ query }))));
 
+// พนักงานเห็นทุกฉบับของข้อมูลสุขภาพที่ลูกค้าแจ้ง (ใหม่สุดก่อน)
 router.get('/:id', requireStaff(), ah(async (req, res) => {
-  res.json(await customerProfile(Number(req.params.id)));
+  const id = Number(req.params.id);
+  const profile = await customerProfile(id);
+  res.json({ ...profile, health_records: await healthHistory({ query }, id) });
 }));
 
 // ลืมรหัสผ่าน: ลูกค้าแจ้งพนักงานที่ร้าน พนักงานตั้งรหัสใหม่ให้ (ไม่มีระบบส่ง SMS/อีเมล)
@@ -181,22 +190,32 @@ router.post('/:id/vouchers', requireStaff(), ah(async (req, res) => {
 // ---------------- Customer self-service (QR) ----------------
 export const meRouter = Router();
 meRouter.use(requireCustomer);
-meRouter.get('/', ah(async (req, res) => res.json(await customerProfile(req.user.sub))));
+// ลูกค้าเห็นข้อมูลสุขภาพฉบับล่าสุดของตัวเอง (health = null ถ้ายังไม่เคยแจ้ง) — ไม่เห็นประวัติฉบับเก่า
+meRouter.get('/', ah(async (req, res) => {
+  const profile = await customerProfile(req.user.sub);
+  res.json({ ...profile, health: await latestHealth({ query }, req.user.sub) });
+}));
+// แก้ข้อมูลส่วนตัว: ช่อง allergies เป็นของพนักงาน ลูกค้าแก้ผ่าน PUT /me/health แทน (ส่ง allergies มาจะถูกละไว้)
 meRouter.put('/', ah(async (req, res) => {
   const d = parse(z.object({
     customer_name: z.string().trim().min(1).max(100),
     dob: z.string().date().optional().nullable(),
     address: z.string().max(500).optional().nullable(),
-    allergies: z.string().max(1000).optional().nullable(),
   }).extend(profileFieldsSchema.shape), req.body);
   await assertEmailFree({ query }, d.email, req.user.sub);
   // ช่องใหม่ของเว็บลูกค้า: ไม่ได้ส่งมา = คงค่าเดิม (เว็บ/แอปเดิมไม่รู้จักช่องเหล่านี้), ส่ง null = ล้าง
   const extra = PROFILE_FIELDS.filter((f) => d[f] !== undefined);
-  const sets = extra.map((f, i) => `, ${f}=$${i + 6}`).join('');
+  const sets = extra.map((f, i) => `, ${f}=$${i + 5}`).join('');
   const { rows: [c] } = await query(
-    `UPDATE customers SET customer_name=$1, dob=$2, address=$3, allergies=$4${sets} WHERE customer_id=$5 RETURNING ${PUBLIC_COLS}`,
-    [d.customer_name, d.dob || null, d.address ?? null, normalizeAllergies(d.allergies), req.user.sub, ...extra.map((f) => d[f])]);
+    `UPDATE customers SET customer_name=$1, dob=$2, address=$3${sets} WHERE customer_id=$4 RETURNING ${PUBLIC_COLS}`,
+    [d.customer_name, d.dob || null, d.address ?? null, req.user.sub, ...extra.map((f) => d[f])]);
   res.json(c);
+}));
+// แก้ข้อมูลสุขภาพ: ต้องยินยอมทุกครั้ง, เพิ่มเป็นฉบับใหม่ (ฉบับเก่าเก็บไว้เป็นหลักฐาน)
+meRouter.put('/health', ah(async (req, res) => {
+  const d = parse(z.object({ health: healthSchema.optional().nullable(), health_consent: z.boolean().optional() }), req.body);
+  assertHealthConsent(d.health, d.health_consent);
+  res.status(201).json(await addHealthRecord({ query }, req.user.sub, d.health, 'account'));
 }));
 
 const MY_APPOINTMENT_SQL = `SELECT a.*, s.service_name, st.staff_name, t.display_name AS table_display_name, ${SERVICES_SQL}

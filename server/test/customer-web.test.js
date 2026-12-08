@@ -107,11 +107,11 @@ test('appointment_services cascades on delete', () => inTx(async (db) => {
 }));
 
 // ---------------- Task 3: สมัคร + ล็อกอินด้วยเบอร์หรืออีเมล ----------------
-const register = (body) => request(app).post('/api/auth/customer/register').send({ password: '123456', pdpa_consent: true, ...body });
+const register = (body) => request(app).post('/api/auth/customer/register').send({ password: '123456', pdpa_consent: true, health_consent: true, health: { chemical_allergy: 'no' }, ...body });
 const login = (body) => request(app).post('/api/auth/customer/login').send(body);
 const customerRow = async (where, params) => (await pool.query(`SELECT * FROM customers WHERE ${where}`, params)).rows[0];
 
-test('register stores new fields and health as allergies', async () => {
+test('register stores new fields and health as the first health record', async () => {
   const r = await register({
     customer_name: 'มะลิ ใจงาม', phone: '0990000501', email: '  Mali@Test.invalid ', nickname: 'ลิ', line_id: 'mali',
     media_consent: 'anonymous', province: 'กรุงเทพฯ', health: { chemical_allergy: 'yes', chemical_details: 'แพ้ PPD' },
@@ -123,7 +123,10 @@ test('register stores new fields and health as allergies', async () => {
   assert.equal(c.line_id, 'mali');
   assert.equal(c.province, 'กรุงเทพฯ');
   assert.equal(c.media_consent, 'anonymous');
-  assert.equal(c.allergies, 'แพ้สารเคมี (ยืด/ดัด/ฟอก/ทำสี): แพ้ PPD');
+  assert.equal(c.allergies, null);
+  const { rows: [h] } = await pool.query('SELECT alert_text, source FROM customer_health_records WHERE customer_id=$1', [c.customer_id]);
+  assert.equal(h.alert_text, 'แพ้สารเคมี (ยืด/ดัด/ฟอก/ทำสี): แพ้ PPD');
+  assert.equal(h.source, 'register');
 });
 
 test('register rejects password shorter than 6', async () => {

@@ -185,7 +185,8 @@ test('FR-09/10: ลูกค้าลงทะเบียนเองต้อ�
   const bad = await request(app).post('/api/auth/customer/register').send({ customer_name: 'ก', phone: '0811111111', password: 'secret1' });
   assert.equal(bad.status, 400);
   const ok = await request(app).post('/api/auth/customer/register')
-    .send({ customer_name: 'ลูกค้าใหม่', phone: '0811111111', password: 'secret1', allergies: 'แพ้แอมโมเนีย', pdpa_consent: true });
+    .send({ customer_name: 'ลูกค้าใหม่', phone: '0811111111', password: 'secret1', pdpa_consent: true,
+      health_consent: true, health: { chemical_allergy: 'yes', chemical_details: 'แพ้แอมโมเนีย' } });
   assert.equal(ok.status, 201);
   const me = await request(app).get('/api/me').set({ Authorization: `Bearer ${ok.body.accessToken}` });
   assert.equal(me.body.customer_name, 'ลูกค้าใหม่');
@@ -194,7 +195,7 @@ test('FR-09/10: ลูกค้าลงทะเบียนเองต้อ�
 
   const found = await request(app).get('/api/customers?q=0811111111').set(as('staff'));
   assert.equal(found.body[0].has_allergy, true);
-  assert.equal(found.body[0].allergies, 'แพ้แอมโมเนีย');
+  assert.equal(found.body[0].allergy_alert, 'แพ้สารเคมี (ยืด/ดัด/ฟอก/ทำสี): แพ้แอมโมเนีย');
 });
 
 test('Security: ใส่รหัสผิดเกินกำหนดแล้วบัญชีถูกล็อก', async () => {

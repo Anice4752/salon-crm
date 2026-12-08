@@ -8,8 +8,8 @@ import { ah, badRequest, conflict, unauthorized } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { authenticate, signAccessToken } from '../middleware/auth.js';
-import { normalizeAllergies } from '../lib/allergy.js';
-import { healthSchema, healthToAllergies } from '../lib/health-answers.js';
+import { healthSchema } from '../lib/health-answers.js';
+import { addHealthRecord, assertHealthConsent } from '../lib/health-records.js';
 import { PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
 
 export const router = Router();
@@ -66,16 +66,16 @@ const registerSchema = z.object({
   password: z.string().min(6, 'รหัสผ่านอย่างน้อย 6 ตัวอักษร'),
   dob: z.string().date().optional().nullable(),
   address: z.string().max(500).optional().nullable(),
-  allergies: z.string().max(1000).optional().nullable(),
   pdpa_consent: z.literal(true, { error: 'ต้องยินยอมการเก็บข้อมูลส่วนบุคคล' }),
-  health: healthSchema.optional().nullable(),   // ฟอร์มของเว็บลูกค้า (customer-web)
+  health: healthSchema.optional().nullable(),   // คำตอบส่วนข้อมูลสุขภาพของฟอร์มสมัคร (เว็บลูกค้า)
+  health_consent: z.boolean().optional(),       // ยินยอมให้ร้านเก็บข้อมูลสุขภาพ (บังคับ)
 }).extend(profileFieldsSchema.shape);
 
+// สมัครสมาชิกมีทางเดียวคือเว็บลูกค้า (spec ส่วนที่ 5) → ต้องส่งข้อมูลสุขภาพ + ยินยอมทุกครั้ง; คำตอบเก็บเป็นฉบับแรก ไม่เขียนลงช่อง allergies ของพนักงาน
 router.post('/customer/register', ah(async (req, res) => {
   const d = parse(registerSchema, req.body);
+  assertHealthConsent(d.health, d.health_consent);
   const hash = await bcrypt.hash(d.password, 10);
-  // เว็บลูกค้าส่งคำตอบสุขภาพแบบแยกข้อ → รวมเป็นข้อความแพ้สาร; เว็บ/แอปเดิมส่ง allergies ตรง ๆ
-  const allergies = d.health ? healthToAllergies(d.health) : normalizeAllergies(d.allergies);
   const profile = PROFILE_FIELDS.map((f) => d[f] ?? null);
   const result = await withTransaction(async (db) => {
     const existing = await db.query('SELECT customer_id, password_hash FROM customers WHERE phone=$1 FOR UPDATE', [d.phone]);
@@ -85,19 +85,21 @@ router.post('/customer/register', ah(async (req, res) => {
     let c;
     if (row) {
       // ลูกค้าเก่าที่พนักงานสร้างไว้ให้ แต่ยังไม่มีรหัสผ่าน → ให้ตั้งรหัสเองได้ (ช่องที่ไม่ได้กรอกคงค่าเดิม)
-      const sets = PROFILE_FIELDS.map((f, i) => `${f}=COALESCE($${i + 7}, ${f})`).join(', ');
+      // ช่อง allergies ที่พนักงานเขียนไว้คงเดิม
+      const sets = PROFILE_FIELDS.map((f, i) => `${f}=COALESCE($${i + 6}, ${f})`).join(', ');
       ({ rows: [c] } = await db.query(
-        `UPDATE customers SET customer_name=$1, dob=$2, address=$3, allergies=COALESCE($4, allergies), password_hash=$5, pdpa_consent_at=NOW(), ${sets}
-          WHERE customer_id=$6 RETURNING customer_id, customer_name`,
-        [d.customer_name, d.dob || null, d.address || null, allergies, hash, row.customer_id, ...profile]));
+        `UPDATE customers SET customer_name=$1, dob=$2, address=$3, password_hash=$4, pdpa_consent_at=NOW(), ${sets}
+          WHERE customer_id=$5 RETURNING customer_id, customer_name`,
+        [d.customer_name, d.dob || null, d.address || null, hash, row.customer_id, ...profile]));
     } else {
       const cols = PROFILE_FIELDS.join(', ');
-      const vals = PROFILE_FIELDS.map((_, i) => `$${i + 7}`).join(', ');
+      const vals = PROFILE_FIELDS.map((_, i) => `$${i + 6}`).join(', ');
       ({ rows: [c] } = await db.query(
-        `INSERT INTO customers (customer_name, phone, dob, address, allergies, password_hash, pdpa_consent_at, ${cols})
-         VALUES ($1,$2,$3,$4,$5,$6,NOW(), ${vals}) RETURNING customer_id, customer_name`,
-        [d.customer_name, d.phone, d.dob || null, d.address || null, allergies, hash, ...profile]));
+        `INSERT INTO customers (customer_name, phone, dob, address, password_hash, pdpa_consent_at, ${cols})
+         VALUES ($1,$2,$3,$4,$5,NOW(), ${vals}) RETURNING customer_id, customer_name`,
+        [d.customer_name, d.phone, d.dob || null, d.address || null, hash, ...profile]));
     }
+    await addHealthRecord(db, c.customer_id, d.health, 'register');
     const tokens = await issueTokens(db, { customerId: c.customer_id }, customerClaims(c));
     return { ...tokens, user: customerClaims(c) };
   });
