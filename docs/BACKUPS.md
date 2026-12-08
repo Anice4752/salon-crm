@@ -34,6 +34,7 @@
 | 20 | 8 ธ.ค. 2026 | `backup/before-customer-web` | `932c47a` | `salon-crm-before-customer-web-932c47a.zip` + `neon-data-before-customer-web-2026-12-08.json` | เหมือนข้อ 19 (push แล้ว) + เอกสารออกแบบและแผน customer-web — ก่อนเพิ่มคอลัมน์ใน Neon และทำเว็บลูกค้า; JSON คือข้อมูล Neon ทุกตาราง (29 ตาราง รวมรูป ~0.7 MB) |
 | 21 | 8 ธ.ค. 2026 | `release/customer-web` | `aabe772` | `salon-crm-after-customer-web-aabe772.zip` | เว็บลูกค้า customer-web (ดีไซน์ MY88 + ข้อมูลจริง), server รองรับอีเมล/หลายบริการ/catalog สาธารณะ, เว็บพนักงานแสดงข้อมูลใหม่ — push แล้ว 8 ธ.ค. 2026 (หลังเจ้าของร้านเทส + แก้กันจองทับเวลา `21d4ad2`; ดู CHANGES ข้อ 20); Neon เพิ่มคอลัมน์แล้วตั้งแต่ข้อ 20 (ไม่มีข้อมูลเปลี่ยนเพิ่ม จึงไม่ได้ dump ใหม่) |
 | 22 | 8 ธ.ค. 2026 | `backup/before-voucher-admin` | `72bc3c0` | `salon-crm-before-voucher-admin-72bc3c0.zip` + `neon-data-before-voucher-admin-2026-12-08.json` | เว็บลูกค้าขึ้น Vercel แล้ว (push แล้ว) — ก่อนเพิ่มคอลัมน์ `vouchers.is_active` และหน้าจัดการ Voucher; JSON คือข้อมูล Neon ทุกตาราง (30 ตาราง ~1 MB) |
+| 23 | 8 ธ.ค. 2026 | `backup/before-customer-web-redesign` | `40979e8` | `salon-crm-before-customer-web-redesign-40979e8.zip` + `neon-data-before-customer-web-redesign-2026-12-08.json` | เหมือนข้อ 22 (push แล้วถึง `6167141`) + เอกสารออกแบบ/แผน "ย้ายดีไซน์ใหม่ของเพื่อน + จองโต๊ะ" — ก่อนแก้เวลาเปิดร้าน กันจองทับ เพิ่มโต๊ะ/ข้อมูลสุขภาพใน Neon; JSON คือข้อมูล Neon ทุกตาราง (30 ตาราง ~1 MB) งานทำบน branch `feat/customer-web-redesign` |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
