@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="booking-services.css?v=2" />
   <link rel="stylesheet" href="service-motion.css?v=1" />
   <script src="service-motion.js?v=1" defer></script>
-  <script src="booking-motion.js?v=3" defer></script>
-  <script src="local-data.js?v=3"></script><script src="booking-catalog.js"></script>
+  <script src="booking-motion.js?v=4" defer></script>
+  <script src="catalog.js"></script>
   <link rel="stylesheet" href="navbar-avatar.css?v=5" /></head>
   <body class="page-booking">
     <header class="site-header">
@@ -35,11 +35,11 @@
         <div class="booking-copy">
           <p class="section-mark">BOOKING SERVICE</p>
           <h1>จองคิวรับบริการ</h1>
-          <p class="section-copy" style="margin-top: 18px;">เลือกบริการและวันเวลาที่ต้องการ แล้วติดต่อร้านเพื่อยืนยันนัดหมาย</p>
+          <p class="section-copy" style="margin-top: 18px;">เลือกบริการและวันเวลาที่ต้องการ แล้วส่งคำขอจอง ร้านจะยืนยันนัดหมายให้อีกครั้ง</p>
           <div class="booking-points">
-            <span>ตรวจสอบรายละเอียดก่อนติดต่อร้าน</span>
+            <span>ตรวจสอบรายละเอียดก่อนส่งคำขอ</span>
             <span>เลือกบริการและเวลาที่ต้องการ</span>
-            <span>กรุณาติดต่อร้านเพื่อยืนยันนัดหมาย</span>
+            <span>ร้านยืนยันนัดหมายให้อีกครั้ง</span>
           </div>
         </div>
 
@@ -52,19 +52,19 @@
             <div class="field">
               <label for="stylist">ความต้องการช่าง</label>
               <select id="stylist">
-                <option value="any">ไม่ระบุช่าง</option><option value="will">วิลล่า เวน (ข้อมูลประกอบ)</option><option value="elena">เอลานา ครูซ (ข้อมูลประกอบ)</option><option value="marc">มาร์ก โอแบร์ (ข้อมูลประกอบ)</option>
+                <option value="">ไม่ระบุช่าง</option>
               </select>
             </div>
-            <div class="field booking-service-field" role="group" aria-labelledby="booking-service-label" aria-describedby="booking-service-error"><div class="booking-services-header"><div><p class="booking-services-kicker">YOUR SERVICES</p><span id="booking-service-label" class="booking-field-label">บริการที่เลือก *</span><p class="booking-services-intro">เลือกบริการที่ต้องการ แล้วเพิ่มการดูแลที่เหมาะกับคุณ</p><p id="booking-selection-count" class="booking-selection-count">เลือกแล้ว 0 รายการ</p></div><a class="booking-edit-services" href="services.html?bookingEdit=1#services">ดูเมนูบริการ</a></div><p class="booking-service-selected" id="booking-selected-text" hidden>ยังไม่ได้เลือกบริการ</p><div class="booking-selection-list" id="booking-selection-list" aria-live="polite"></div><details class="booking-service-options"><summary><span><strong id="booking-options-title">เลือกบริการ</strong><small>เพิ่มหรือแก้ไขบริการได้ตามต้องการ</small></span><span class="booking-options-icon" aria-hidden="true"></span></summary><div class="booking-options-content"><p class="booking-options-note">กรุณาสอบถามราคาและระยะเวลากับร้าน</p><div class="booking-service-grid"><label class="booking-service-card"><input type="checkbox" name="service" value="cut" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">สระผมและตัดผม</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">สระและตัดแต่งทรงผมให้เหมาะกับสไตล์ของคุณ</span><span class="service-card-meta" data-service-meta="cut">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="color" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">ทำสีผม</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">ปรึกษาเฉดสีและเลือกเทคนิคให้เหมาะกับสภาพเส้นผม</span><span class="service-card-meta" data-service-meta="color">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="perm" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">ดัดวอลลุ่ม</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">เพิ่มลอนและวอลลุ่มให้เข้ากับลุคที่ต้องการ</span><span class="service-card-meta" data-service-meta="perm">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="straight" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">ยืดผม</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">ปรึกษาและเลือกแนวทางยืดผมให้เหมาะกับเส้นผม</span><span class="service-card-meta" data-service-meta="straight">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="scalp" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">ดูแลหนังศีรษะ</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">ปรึกษาสภาพหนังศีรษะและเลือกการดูแลที่เหมาะสม</span><span class="service-card-meta" data-service-meta="scalp">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="treatment" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">ทรีตเมนต์บำรุงผม</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">ดูแลเส้นผมด้วยทรีตเมนต์เพื่อความนุ่มลื่น</span><span class="service-card-meta" data-service-meta="treatment">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="gel" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">ทาสีเจล</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">เลือกสีเล็บและลุคที่เหมาะกับคุณ</span><span class="service-card-meta" data-service-meta="gel">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="nail-extension" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">ต่อเล็บ</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">ออกแบบความยาวและทรงเล็บตามที่ต้องการ</span><span class="service-card-meta" data-service-meta="nail-extension">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="spa" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">สปาเท้า</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">ดูแลและผ่อนคลายเท้าด้วยบริการสปา</span><span class="service-card-meta" data-service-meta="spa">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="hand-spa" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">สปามือ</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">ดูแลมือและผิวด้วยขั้นตอนสปาอย่างอ่อนโยน</span><span class="service-card-meta" data-service-meta="hand-spa">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="lash" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">ลิฟขนตา</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">ปรึกษาลุคขนตาที่เหมาะกับรูปตาของคุณ</span><span class="service-card-meta" data-service-meta="lash">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="brow" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">ลิฟคิ้ว</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">จัดแต่งคิ้วให้ได้รูปตามสไตล์ที่ชอบ</span><span class="service-card-meta" data-service-meta="brow">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label><label class="booking-service-card"><input type="checkbox" name="service" value="wax" /><span class="service-card-content"><span class="service-card-heading"><strong class="service-card-name">แว็กซ์ขน</strong><span class="service-card-mark" aria-hidden="true"></span></span><span class="service-card-description">ปรึกษาบริเวณที่ต้องการดูแลและตัวเลือกแว็กซ์</span><span class="service-card-meta" data-service-meta="wax">สอบถามราคาและระยะเวลากับร้าน</span><span class="service-card-state" aria-hidden="true"><span class="state-unselected">เพิ่มบริการ</span><span class="state-selected">เลือกแล้ว</span></span></span></label></div></div></details><p class="booking-service-error" id="booking-service-error" role="alert" hidden>กรุณาเลือกอย่างน้อยหนึ่งบริการ</p></div>
+            <div class="field booking-service-field" role="group" aria-labelledby="booking-service-label" aria-describedby="booking-service-error"><div class="booking-services-header"><div><p class="booking-services-kicker">YOUR SERVICES</p><span id="booking-service-label" class="booking-field-label">บริการที่เลือก *</span><p class="booking-services-intro">เลือกบริการที่ต้องการ แล้วเพิ่มการดูแลที่เหมาะกับคุณ</p><p id="booking-selection-count" class="booking-selection-count">เลือกแล้ว 0 รายการ</p></div><a class="booking-edit-services" href="services.html?bookingEdit=1#services">ดูเมนูบริการ</a></div><p class="booking-service-selected" id="booking-selected-text" hidden>ยังไม่ได้เลือกบริการ</p><div class="booking-selection-list" id="booking-selection-list" aria-live="polite"></div><details class="booking-service-options"><summary><span><strong id="booking-options-title">เลือกบริการ</strong><small>เพิ่มหรือแก้ไขบริการได้ตามต้องการ</small></span><span class="booking-options-icon" aria-hidden="true"></span></summary><div class="booking-options-content"><p class="booking-options-note">ราคาเริ่มต้นและเวลาโดยประมาณ ร้านจะยืนยันอีกครั้ง</p><div class="booking-service-grid" id="booking-service-grid"></div></div></details><p class="booking-service-error" id="booking-service-error" role="alert" hidden>กรุณาเลือกอย่างน้อยหนึ่งบริการ</p></div>
           </div>
 
           <div class="field-grid booking-datetime">
             <div class="field"><label for="date">วันที่ต้องการ *</label><small class="hours-hint">จันทร์–เสาร์ 10:00–20:00 น. อาทิตย์ 13:00–20:00 น.</small><input id="date" type="date" required /></div>
-            <div class="field"><label for="time">เวลาที่ต้องการ *</label><select id="time" required aria-describedby="time-help duration-hint"><option value="">เลือกเวลา</option><option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option><option>12:00</option><option>12:30</option><option>13:00</option><option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option><option>16:00</option><option>16:30</option><option>17:00</option><option>17:30</option><option>18:00</option><option>18:30</option><option>19:00</option><option>19:30</option></select><small id="time-help" class="hours-hint">เวลาที่เลือกเป็นเพียงคำขอ ไม่ใช่เวลาว่างที่ยืนยันแล้ว</small></div>
+            <div class="field"><label for="time">เวลาที่ต้องการ *</label><select id="time" required aria-describedby="time-help duration-hint"><option value="">เลือกเวลา</option></select><small id="time-help" class="hours-hint">เวลาที่เลือกเป็นเพียงคำขอ ไม่ใช่เวลาว่างที่ยืนยันแล้ว</small></div>
           </div>
           <div class="field booking-notes"><label for="booking-note">หมายเหตุสำหรับร้าน (ถ้ามี)</label><textarea id="booking-note" rows="3" maxlength="500" placeholder="เช่น ความต้องการเกี่ยวกับบริการ"></textarea><small>กรุณาอย่าระบุข้อมูลสุขภาพหรือข้อมูลอ่อนไหวในช่องนี้</small></div><p class="booking-disclaimer" id="duration-hint" aria-live="polite"></p>
-          <div class="booking-live-summary" aria-live="polite"><strong>รายการที่เลือก</strong><p id="booking-live-service">บริการ: ยังไม่ได้เลือก</p><p id="booking-live-stylist">ช่าง: ไม่ระบุช่าง</p><p id="booking-live-date">วันและเวลา: ยังไม่ได้เลือก</p><div class="booking-estimate-box"><div><span>ราคาเริ่มต้นรวมโดยประมาณ</span><strong id="booking-live-estimate">—</strong></div><div><span>ระยะเวลาโดยประมาณ</span><strong id="booking-live-duration">—</strong></div></div><p class="booking-estimate-note">กรุณาสอบถามราคาและระยะเวลากับร้าน</p></div>
-          <p class="booking-disclaimer">วันและเวลานี้เป็นเพียงความต้องการของคุณ กรุณาติดต่อร้านเพื่อยืนยันก่อนเข้ารับบริการ</p>
+          <div class="booking-live-summary" aria-live="polite"><strong>รายการที่เลือก</strong><p id="booking-live-service">บริการ: ยังไม่ได้เลือก</p><p id="booking-live-stylist">ช่าง: ไม่ระบุช่าง</p><p id="booking-live-date">วันและเวลา: ยังไม่ได้เลือก</p><div class="booking-estimate-box"><div><span>ราคาเริ่มต้นรวมโดยประมาณ</span><strong id="booking-live-estimate">—</strong></div><div><span>ระยะเวลาโดยประมาณ</span><strong id="booking-live-duration">—</strong></div></div><p class="booking-estimate-note">ราคาและเวลาเป็นค่าประมาณ ร้านจะยืนยันอีกครั้ง</p></div>
+          <p class="booking-disclaimer">วันและเวลานี้เป็นคำขอจอง ร้านจะยืนยันนัดหมายให้อีกครั้ง</p>
           <button type="submit" class="button">ตรวจสอบรายละเอียด →</button>
         </form>
       </section>
@@ -81,143 +81,6 @@
       <div class="footer-wordmark">MY88 SALON</div>
       <div class="footer-bottom"><span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span></div>
     </footer>
-    <script>
-      const serviceInputs = [...document.querySelectorAll('input[name="service"]')];
-      const stylist = document.getElementById('stylist');
-      const serviceLabels = new Map(serviceInputs.map(input => [input.value, input.parentElement.querySelector('.service-card-name').textContent]));
-      const stylistLabels = new Map([...stylist.options].map(option => [option.value, option.textContent]));
-      const params = new URLSearchParams(location.search);
-      if ([...stylist.options].some(option => option.value === params.get('stylist'))) stylist.value = params.get('stylist');
-      // Legacy package keys are retained in storage only until verified catalog data is available.
-      let previous = {};
-      try { previous = JSON.parse(sessionStorage.getItem('my88Booking') || '{}'); } catch (error) { previous = {}; }
-      let draft = {};
-      try { draft = JSON.parse(sessionStorage.getItem('my88BookingDraft') || '{}'); } catch (error) {}
-      // Starting a new booking must not overwrite an already saved request.
-      // Explicit edit navigation keeps the existing request ID and updates that record.
-      try {
-        const savedPrevious=previous.recordId ? window.MY88Data.bookings.get(previous.recordId) : null;
-        if (savedPrevious?.status==='cancelled_locally' || (savedPrevious?.status==='pending_confirmation' && params.get('edit')!=='1')) {
-          if (draft.recordId===previous.recordId) draft={};
-          previous={};
-        }
-      } catch (_) { /* Existing session remains available if storage is unavailable. */ }
-      // Do not apply an unrelated unsaved tab draft over a saved record.
-      if (previous.recordId && draft.recordId !== previous.recordId) draft = {};
-      const requestedServices = params.getAll('service');
-      const previousServices = Array.isArray(previous.serviceKeys) ? previous.serviceKeys : (previous.serviceKey ? [previous.serviceKey] : []);
-      const currentServices = window.MY88Data.selections.current();
-      // Recover legacy drafts only when no cart has ever been saved; an empty cart is intentional.
-      const existingServices = currentServices ?? (Array.isArray(draft.serviceKeys) ? draft.serviceKeys : previousServices);
-      const initialServices = [...existingServices, ...requestedServices];
-      let selectedOrder = [...new Set(initialServices)].filter(key => serviceLabels.has(key));
-      serviceInputs.forEach(input => { input.checked = selectedOrder.includes(input.value); });
-      // A service link adds to the cart once; refreshing must not restore a subsequently removed item.
-      if (requestedServices.length) { try { const url=new URL(location.href); url.searchParams.delete('service'); history.replaceState(history.state,'',url.pathname+url.search+url.hash); } catch (_) {} }
-      if (!selectedOrder.length) document.querySelector('.booking-service-options').open = true;
-      const selectedServices = () => selectedOrder.map(key => serviceInputs.find(input => input.value === key)).filter(input => input && input.checked);
-      const selectedNames = () => selectedServices().map(input => serviceLabels.get(input.value));
-      // Draft is local to this tab; an integration should submit only after explicit confirmation.
-      const restored = Object.assign({}, previous, draft);
-      if (!params.has('stylist') && [...stylist.options].some(option => option.value === restored.stylistKey)) stylist.value = restored.stylistKey;
-      document.getElementById('name').value = restored.name || '';
-      document.getElementById('email').value = restored.email || '';
-      document.getElementById('booking-note').value = restored.note || '';
-      document.getElementById('time').value = restored.time || '';
-      const date = document.getElementById('date');
-      date.value = restored.date || '';
-      const timeInput = document.getElementById('time');
-      // Requests are evaluated against the salon's local calendar, regardless of visitor timezone.
-      function thailandNow() {
-        const parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Bangkok', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date());
-        const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
-        return { date: value.year + '-' + value.month + '-' + value.day, time: value.hour + ':' + value.minute };
-      }
-      // Frontend display catalog only. Replace with verified API data before using for transactions.
-      const catalog = window.MY88_VERIFIED_CATALOG || {};
-      const getEstimate = () => {
-        const items = selectedServices().map(input => catalog[input.value]);
-        if (!items.length || items.some(item => !item || !Number.isFinite(item.price) || !Number.isFinite(item.minutes))) return null;
-        return items.reduce((sum, item) => ({price:sum.price + item.price, minutes:sum.minutes + item.minutes}), {price:0, minutes:0});
-      };
-      serviceInputs.forEach(input => {
-        const info = catalog[input.value], meta = input.parentElement.querySelector('[data-service-meta]');
-        if (info) meta.textContent = 'ราคาอ้างอิงเริ่มต้น ฿' + info.price.toLocaleString('th-TH') + ' · ประมาณ ' + info.minutes + ' นาที';
-      });
-      const updateAvailableTimes = () => {
-        const now = thailandNow();
-        date.min = now.date;
-        const sunday = date.value && new Date(date.value + 'T00:00:00Z').getUTCDay() === 0;
-        [...timeInput.options].forEach(option => {
-          option.disabled = !!option.value && ((!date.value || date.value < now.date) || (sunday && option.value < '13:00') || (date.value === now.date && option.value <= now.time));
-        });
-        if (timeInput.selectedOptions[0]?.disabled) timeInput.value = '';
-        date.setCustomValidity(date.value && date.value < now.date ? 'กรุณาเลือกวันที่ไม่ย้อนหลังตามเวลาประเทศไทย' : '');
-        document.getElementById('duration-hint').textContent = 'กรุณาสอบถามราคาและระยะเวลาบริการกับร้าน';
-      };
-      date.addEventListener('change', updateAvailableTimes);
-      timeInput.addEventListener('change', updateAvailableTimes);
-      updateAvailableTimes();
-      const updateBookingPreview = () => {
-        const names = selectedNames();
-        document.getElementById('booking-options-title').textContent = names.length ? 'เพิ่มหรือแก้ไขบริการ' : 'เลือกบริการ';
-        document.getElementById('booking-selection-count').textContent = 'เลือกแล้ว ' + names.length + ' รายการ';
-        document.getElementById('booking-selected-text').textContent = names.length ? names.join(' และ ') : 'ยังไม่ได้เลือกบริการ';
-        document.getElementById('booking-live-service').textContent = 'บริการ: ' + (names.length ? names.join(' และ ') : 'ยังไม่ได้เลือก');
-        if (names.length) document.getElementById('booking-service-error').hidden = true;
-        document.getElementById('booking-live-stylist').textContent = 'ช่าง: ' + stylistLabels.get(stylist.value);
-        const estimate = getEstimate();
-        document.getElementById('booking-live-estimate').textContent = estimate ? '฿' + estimate.price.toLocaleString('th-TH') : (names.length ? 'สอบถามร้าน' : '—');
-        document.getElementById('booking-live-duration').textContent = estimate ? estimate.minutes + ' นาที' : (names.length ? 'สอบถามร้าน' : '—');
-        const list = document.getElementById('booking-selection-list');
-        list.replaceChildren();
-        if (!names.length) {
-          const empty = document.createElement('p'); empty.className = 'booking-selection-empty'; empty.textContent = 'ยังไม่ได้เลือกบริการ'; list.append(empty);
-        }
-        selectedServices().forEach((input, index) => {
-          const row = document.createElement('div'); row.className = 'booking-selection-row';
-          const detail = document.createElement('span'); detail.className = 'booking-selection-detail';
-          const type = document.createElement('small'); type.textContent = index === 0 ? 'บริการหลัก' : 'บริการเพิ่มเติม';
-          const name = document.createElement('strong'); name.textContent = serviceLabels.get(input.value);
-          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'booking-selection-remove'; remove.textContent = 'นำออก'; remove.setAttribute('aria-label', 'นำ ' + serviceLabels.get(input.value) + ' ออกจากรายการ');
-          remove.addEventListener('click', () => { input.click(); document.querySelector('.booking-service-options summary').focus(); });
-          detail.append(type, name); row.append(detail, remove); list.append(row);
-        });
-        const time = document.getElementById('time').value;
-        document.getElementById('booking-live-date').textContent = 'วันและเวลา: ' + (date.value ? new Date(date.value + 'T12:00:00').toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'th-TH', {day:'numeric', month:'short', year:'numeric'}) : 'ยังไม่ได้เลือกวัน') + (time ? ' เวลา ' + time + ' น.' : ' ยังไม่ได้เลือกเวลา');
-      };
-      function saveDraft() {
-        const draftData = { recordId: restored.recordId || '', note: document.getElementById('booking-note').value, name: document.getElementById('name').value, email: document.getElementById('email').value, stylistKey: stylist.value, date: date.value, time: timeInput.value, serviceKeys: selectedServices().map(input => input.value) };
-        try { sessionStorage.setItem('my88BookingDraft', JSON.stringify(draftData)); } catch (error) { /* The form remains usable without storage. */ }
-      }
-      document.getElementById('booking-form').addEventListener('input', saveDraft);
-      document.getElementById('booking-form').addEventListener('change', saveDraft);
-      serviceInputs.forEach(input => input.addEventListener('change', () => {
-        selectedOrder = input.checked ? [...selectedOrder.filter(key => key !== input.value), input.value] : selectedOrder.filter(key => key !== input.value);
-        window.MY88Data.selections.saveCurrent(selectedServices().map(item => item.value));
-        updateAvailableTimes();
-        updateBookingPreview();
-      }));
-      [stylist, date, document.getElementById('time')].forEach(el => el.addEventListener('change', updateBookingPreview));
-      document.addEventListener('my88-languagechange', updateBookingPreview);
-      window.MY88Data.selections.saveCurrent(selectedServices().map(item => item.value));
-      updateBookingPreview();
-      document.getElementById('booking-form').addEventListener('submit' , function (event) {
-        event.preventDefault();
-        updateAvailableTimes();
-        if (!date.reportValidity() || !timeInput.reportValidity()) return;
-        if (!selectedServices().length) {
-          document.getElementById('booking-service-error').hidden = false;
-          document.querySelector('.booking-service-options').open = true;
-          serviceInputs[0].focus();
-          return;
-        }
-        const booking = {recordId: restored.recordId || '', note: document.getElementById('booking-note').value.trim(), package: '', packageKey: '', name: document.getElementById('name').value.trim(), email: document.getElementById('email').value.trim(), service: selectedNames().join(' และ '), serviceKeys: selectedServices().map(input => input.value), stylist: stylistLabels.get(stylist.value), stylistKey: stylist.value, date: date.value, time: document.getElementById('time').value, estimatePrice:getEstimate()?.price ?? null, estimateMinutes:getEstimate()?.minutes ?? null, estimateSource: getEstimate() ? 'verified-catalog-v1' : ''};
-        // API hook: replace this preview-only persistence when booking integration is available.
-        sessionStorage.setItem('my88Booking', JSON.stringify(booking));
-        sessionStorage.removeItem('my88BookingDraft');
-        location.href = 'booking-summary.html';
-      });
-    </script>
+    <script src="booking-page.js" defer></script>
   </body>
 </html>

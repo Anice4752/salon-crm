@@ -25,8 +25,8 @@
 
     <main class="summary-page">
 <nav class="booking-steps" aria-label="ขั้นตอนการจอง"><a href="booking.html?edit=1#booking-service-label">1 เลือกบริการ</a><span class="step-separator">→</span><a href="booking.html?edit=1">2 เลือกวันและเวลา</a><span class="step-separator">→</span><span aria-current="step">3 ตรวจสอบข้อมูล</span></nav>
-      <div class="summary-heading"><p class="section-mark">BOOKING PREVIEW</p><h1>สรุปการนัดหมาย</h1><p class="section-copy">ตรวจสอบรายละเอียดก่อนติดต่อร้านเพื่อยืนยันการนัดหมาย</p></div>
-      <div id="booking-empty" class="booking-empty" hidden role="status"><h2>ยังไม่มีรายละเอียดการจอง</h2><p>เลือกบริการและวันเวลาที่ต้องการเพื่อเริ่มต้น จากนั้นติดต่อร้านเพื่อยืนยัน</p><a class="button" href="services.html#services">เลือกบริการ</a></div>
+      <div class="summary-heading"><p class="section-mark">BOOKING PREVIEW</p><h1>สรุปการนัดหมาย</h1><p class="section-copy">ตรวจสอบรายละเอียดก่อนส่งคำขอจอง ร้านจะยืนยันนัดหมายให้อีกครั้ง</p></div>
+      <div id="booking-empty" class="booking-empty" hidden role="status"><h2>ยังไม่มีรายละเอียดการจอง</h2><p>เลือกบริการและวันเวลาที่ต้องการ แล้วส่งคำขอจองถึงร้าน</p><a class="button" href="services.html#services">เลือกบริการ</a></div>
       <div class="summary-board booking-preview" id="booking-preview">
         <section class="summary-card"><h2>รายละเอียดการนัดหมาย</h2><div class="summary-lines">
           <div class="summary-row"><span>บริการ</span><strong id="booking-service">—</strong></div>
@@ -34,11 +34,11 @@
           <div class="summary-row"><span>เวลา</span><strong id="booking-time">—</strong></div>
           <div class="summary-row"><span>ชื่อผู้จอง</span><strong id="booking-name">—</strong></div>
           <div class="summary-row"><span>อีเมล</span><strong id="booking-email">—</strong></div><div class="summary-row" id="booking-note-row" hidden><span>หมายเหตุ</span><strong id="booking-note">—</strong></div>
-          <div class="summary-estimates" id="booking-estimates" hidden><div class="summary-row"><span>ราคาเริ่มต้นรวมโดยประมาณ</span><strong id="booking-estimate-price">—</strong></div><div class="summary-row"><span>ระยะเวลาโดยประมาณ</span><strong id="booking-estimate-duration">—</strong></div></div><p class="summary-estimate-note" id="booking-estimate-note">กรุณาสอบถามราคาและระยะเวลาบริการกับร้าน</p>
+          <div class="summary-estimates" id="booking-estimates" hidden><div class="summary-row"><span>ราคาเริ่มต้นรวมโดยประมาณ</span><strong id="booking-estimate-price">—</strong></div><div class="summary-row"><span>ระยะเวลาโดยประมาณ</span><strong id="booking-estimate-duration">—</strong></div></div><p class="summary-estimate-note" id="booking-estimate-note">ราคาและเวลาเป็นค่าประมาณ ร้านจะยืนยันอีกครั้ง</p>
         </div></section>
-        <aside class="summary-card preview-next" aria-labelledby="confirmation-title"><p class="section-mark">YOUR BOOKING REQUEST</p><h2 id="confirmation-title">ตรวจสอบคำขอจอง</h2><p id="confirmation-description">ปุ่มด้านล่างบันทึกข้อมูลไว้ในอุปกรณ์เท่านั้น ร้านยังไม่ได้รับคำขอ กรุณาติดต่อร้านเพื่อยืนยันวันและเวลา</p><div id="confirmation-result" class="confirmation-result" role="status" aria-live="polite" hidden><strong id="confirmation-result-title"></strong><p id="confirmation-result-message"></p><p id="confirmation-reference" hidden></p></div><p id="confirmation-error" class="confirmation-error" role="alert" hidden></p><div id="confirmation-actions" class="confirmation-actions"><button id="confirm-booking" class="confirmation-primary" type="button">บันทึกคำขอในอุปกรณ์</button><a class="outline-button confirmation-edit" href="booking.html?edit=1">แก้ไขการจอง</a><button id="cancel-booking" class="confirmation-cancel" type="button">ยกเลิกการจอง</button></div><a id="start-new-booking" class="outline-button confirmation-new" href="booking.html" hidden>เริ่มคำขอใหม่</a></aside>
+        <aside class="summary-card preview-next" aria-labelledby="confirmation-title"><p class="section-mark">YOUR BOOKING REQUEST</p><h2 id="confirmation-title">ตรวจสอบคำขอจอง</h2><p id="confirmation-description">กดยืนยันเพื่อส่งคำขอจองถึงร้าน ร้านจะยืนยันวันและเวลาให้อีกครั้ง</p><div id="confirmation-result" class="confirmation-result" role="status" aria-live="polite" hidden><strong id="confirmation-result-title"></strong><p id="confirmation-result-message"></p><p id="confirmation-reference" hidden></p></div><p id="confirmation-error" class="confirmation-error" role="alert" hidden></p><div id="confirmation-actions" class="confirmation-actions"><button id="confirm-booking" class="confirmation-primary" type="button">ยืนยันการจอง</button><a class="outline-button confirmation-edit" href="booking.html?edit=1">แก้ไขการจอง</a></div><a id="start-new-booking" class="outline-button confirmation-new" href="booking.html" hidden>เริ่มคำขอใหม่</a></aside>
       </div>
-      <dialog id="cancel-dialog" class="cancel-dialog" aria-labelledby="cancel-dialog-title" aria-describedby="cancel-dialog-description"><div class="cancel-dialog-body"><p class="section-mark">BOOKING REQUEST</p><h2 id="cancel-dialog-title">ต้องการยกเลิกการจองนี้หรือไม่?</h2><p id="cancel-dialog-description">หากยกเลิก รายละเอียดคำขอจองที่ยังไม่ได้ส่งจะถูกลบออก</p><p id="cancel-dialog-error" class="confirmation-error" role="alert" hidden></p><div class="cancel-dialog-actions"><button type="button" id="cancel-back" class="outline-button">กลับไปตรวจสอบ</button><button type="button" id="cancel-confirm" class="cancel-confirm">ยืนยันการยกเลิก</button></div></div></dialog>
+      
     </main>
 
     <footer class="site-footer">
@@ -51,6 +51,6 @@
       <div class="footer-wordmark">MY88 SALON</div>
       <div class="footer-bottom"><span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span></div>
     </footer>
-    <script src="local-data.js?v=3"></script><script src="booking-confirmation.js?v=2" defer></script>
+    <script src="catalog.js"></script><script src="booking-confirmation.js?v=3" defer></script>
   </body>
 </html>

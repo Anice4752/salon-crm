@@ -24,21 +24,22 @@
   panel.addEventListener('toggle', updateShortcut);
   window.addEventListener('scroll', schedule, {passive:true});
   window.addEventListener('resize', schedule, {passive:true});
-  document.querySelectorAll('input[name="service"]').forEach(input => {
-    let revision = 0;
-    input.addEventListener('change', () => {
-      const current = ++revision;
-      window.MY88ServiceMotion?.cancel(input.value);
+  const revisions = new WeakMap();
+  document.addEventListener('change', event => {
+    const input = event.target.closest?.('input[name="service"]');
+    if (!input) return;
+    const current = (revisions.get(input) || 0) + 1; revisions.set(input, current);
+    const revision = () => revisions.get(input);
+    window.MY88ServiceMotion?.cancel(input.value);
+    updateShortcut();
+    if (!input.checked) return;
+    // The summary above the cards grows on selection. Wait for scroll anchoring to settle
+    // before measuring either endpoint; selection state has already been committed.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (current !== revision() || !input.checked || !input.isConnected || !panel.open) return;
       updateShortcut();
-      if (!input.checked) return;
-      // The summary above the cards grows on selection. Wait for scroll anchoring to settle
-      // before measuring either endpoint; selection state has already been committed.
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (current !== revision || !input.checked || !input.isConnected || !panel.open) return;
-        updateShortcut();
-        window.MY88ServiceMotion?.fly(input.closest('.booking-service-card'), shortcut.hidden ? heading : shortcut, input.value);
-      }));
-    });
+      window.MY88ServiceMotion?.fly(input.closest('.booking-service-card'), shortcut.hidden ? heading : shortcut, input.value);
+    }));
   });
   updateShortcut();
 })();
