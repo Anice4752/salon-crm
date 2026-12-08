@@ -15,9 +15,6 @@
 ลืมรหัสผ่าน? ติดต่อร้านเพื่อตั้งรหัสใหม่	Forgot your password? Contact the salon to reset it.
 กำลังเข้าสู่ระบบ…	Signing in…
 สมัครสมาชิกแล้ว กรุณาเข้าสู่ระบบ	You are signed up. Please sign in.
-ระบบทดลอง: รายการนี้ไม่ใช่การจองหรือการชำระเงินจริง	Preview only: this is not a real booking or payment.
-รายการทดลอง · ไม่ใช่ใบเสร็จหรือหลักฐานการชำระเงิน	Preview summary · not a receipt or proof of payment
-ราคาในรายการนี้เป็นข้อมูลทดลอง ไม่ใช่ยอดชำระเงินจริง	These are preview prices, not a real payment.
 รายการเดิมไม่มีข้อมูลราคาที่บันทึกไว้	No price was saved for this earlier item.
 ไม่มีการส่งข้อมูลถึงร้านหรือเรียกเก็บเงินจริง	No information was sent to the salon and no real payment was charged.
 ไม่สามารถดำเนินรายการได้ในขณะนี้ กรุณาติดต่อร้าน	This service is currently unavailable. Please contact the salon.
@@ -25,22 +22,13 @@
 ผลิตภัณฑ์สำหรับดูแลเส้นผมในทุกวัน	Products for everyday hair care
 ดูสินค้าทั้งหมด →	View all products →
 กรอกข้อมูลเพื่อดูการจองและคำสั่งซื้อของคุณ	Enter your details to view your bookings and orders.
-บัญชีทดลองนี้ไม่ใช่บัญชีจริง กรุณาใช้รหัสผ่านสำหรับการทดลองเท่านั้น	This is a preview account. Use a password made only for testing.
-บัญชีสำหรับระบบทดลอง กรุณาใช้รหัสผ่านสำหรับการทดลองเท่านั้น	This is a preview account. Use a password made only for testing.
 * จำเป็นต้องกรอก	* Required
 ตัวเลข 10 หลัก	10 digits
 อย่างน้อย 8 ตัวอักษร	At least 8 characters
 แสดงรหัสผ่าน	Show password
 ซ่อนรหัสผ่าน	Hide password
-เงื่อนไขและความเป็นส่วนตัวของระบบทดลอง	Preview terms and privacy
-ข้อมูลที่กรอกใช้สำหรับทดลองบนเบราว์เซอร์นี้เท่านั้น และไม่ได้ส่งไปยังร้าน โปรดอย่ากรอกข้อมูลสุขภาพหรือรหัสผ่านที่ใช้จริง	Information is used only for this preview in this browser and is not sent to the salon. Do not enter health information or a real password.
-ยอมรับเงื่อนไขและความเป็นส่วนตัวของระบบทดลอง *	I accept the preview terms and privacy notice *
-กำลังสมัครสมาชิก…	Creating preview account…
-สมัครสมาชิกทดลองสำเร็จ กรุณาเข้าสู่ระบบ	Preview account created. Please sign in.
 ลืมรหัสผ่าน?	Forgot your password?
-ทดลองขั้นตอนกู้บัญชีด้วยอีเมลที่ใช้สมัคร	Preview account recovery with your registration email.
 ดำเนินการต่อ	Continue
-นี่เป็นตัวอย่างขั้นตอนกู้บัญชี ไม่มีการส่งอีเมลหรือเปลี่ยนรหัสผ่านจริง	This is a recovery preview. No email is sent and no password is changed.
 กรุณากรอกอีเมลให้ถูกต้อง	Please enter a valid email address.
 
 แชทกับร้านทาง LINE	Chat with us on LINE
@@ -48,7 +36,6 @@
 เวลาทำการ	Opening hours
 จองคิวรับบริการ	Book an appointment
 ดูบริการและราคา	Services and prices
-ระบบทดลอง — ไม่มีการจองหรือชำระเงินจริง	Preview mode — no real bookings or payments
 ร้านทำผมและความงาม MY 88 by อ.รัตน์\tMY 88 Hair & Beauty by Ajarn Rat
 ดูแลความงามในแบบที่เป็นคุณ ด้วยบริการที่หลากหลายในที่เดียว\tBeauty care tailored to you, with a variety of services in one place.
 ภาพบริการเป็นภาพประกอบ\tService images are illustrative.
@@ -68,13 +55,10 @@
 MY 88 by อ.รัตน์ เป็นร้านเสริมสวยและเสริมหล่อในพิษณุโลก ให้บริการทำผม ทำเล็บ แว็กซ์ขน และสปามือเท้าสำหรับทุกวัย เราเลือกใช้ผลิตภัณฑ์เกรดพรีเมียม พร้อมให้คำปรึกษาเรื่องหนังศีรษะ เส้นผม ผิว ขน เล็บ มือ และเท้า\tMY 88 by Ajarn Rat is a family beauty salon in Phitsanulok, offering hair, nail, waxing and hand and foot spa services for all ages. We use premium products and offer consultations on hair, scalp, skin, nails, hands and feet.
 เราเชี่ยวชาญด้านการทำสีผมและฟื้นฟูหนังศีรษะและเส้นผม ดูแลโดย อ.รัตน์ ผู้ก่อตั้งร้านทำผม The Looks เป็นเวลา 7 ปี ก่อนมาเป็น MY Salon & barber 88\tWe specialize in hair color and hair and scalp care. The salon is led by Ajarn Rat, founder of The Looks for seven years before MY Salon & barber 88.
 อ่านเพิ่มเติม\tRead more
-ภาพและรายชื่อทีมงานตัวอย่าง\tTeam names and images are examples.
 ทำความรู้จักกับสไตลิสต์และแนวทางการดูแลของทีม MY88 คลิกที่รูปหรือชื่อเพื่อดูประวัติ\tMeet the MY88 stylists and learn about their approach. Select a photo or name to view a profile.
 วิลล่า เวน\tVilla Vane
 เอลานา ครูซ\tElana Cruz
 มาร์ก โอแบร์\tMarc Aubert
-สไตลิสต์อาวุโส (ตัวอย่าง)\tSenior stylist (example)
-สไตลิสต์ (ตัวอย่าง)\tStylist (example)
 จองมาสเตอร์ →\tBook a master stylist →
 จองซีเนียร์ →\tBook a senior stylist →
 จองสไตลิสต์ →\tBook a stylist →
@@ -109,8 +93,6 @@ TikTok: สอบถามร้าน\tTikTok: ask the salon
 ติดตามเรา\tFollow us
 สอบถามข้อมูล\tEnquiries
 ติดต่อเรา\tContact us
-LINE OA (หน้าจอจำลอง)\tLINE OA (demo)
-LINE OA จำลอง\tLINE OA (demo)
 ติดต่อร้านทาง LINE ↗\tContact us on LINE ↗
 โทร 099-239-9535\tCall 099-239-9535
 © 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด\t© 2026 MY88 SALON. All rights reserved.
@@ -142,7 +124,6 @@ LINE OA จำลอง\tLINE OA (demo)
 `.trim();
   const servicePairs = `
 เมนูบริการของเรา\tOur services
-ทุกทรีตเมนต์เริ่มต้นด้วยการปรึกษาภาพรวมเพื่อความเข้าใจความต้องการและไลฟ์สไตล์ของคุณ ราคาบนหน้านี้เป็นราคาจำลอง และอาจแตกต่างจากราคาจริง\tEvery treatment begins with a consultation to understand your needs and lifestyle. Prices shown are examples and may differ from actual prices.
 ขั้นตอนการจอง\tBooking steps
 1 เลือกบริการ\t1 Choose services
 2 เลือกวันและเวลา\t2 Choose date and time
@@ -165,7 +146,6 @@ LINE OA จำลอง\tLINE OA (demo)
 เลือกสีเล็บและลุคที่เหมาะกับคุณ\tChoose nail colors and a look to suit you.
 เริ่มต้น ฿350\tFrom ฿350
 เลือกบริการที่ใช่สำหรับคุณ\tFind the right service for you
-ราคาและเวลาเป็นตัวอย่าง อาจเปลี่ยนตามสภาพเส้นผม ความยาว และรายละเอียดบริการ กรุณายืนยันกับร้าน\tPrices and durations are examples and may vary by hair condition, length and service. Please confirm with the salon.
 ค้นหาบริการ\tSearch services
 ค้นหา เช่น ทำสีผม ทาสีเจล หรือสปาเท้า\tSearch for hair color, gel polish or a foot spa
 ล้าง\tClear
@@ -194,21 +174,13 @@ LINE OA จำลอง\tLINE OA (demo)
 ลิฟคิ้ว\tBrow lift
 จัดแต่งคิ้วให้ได้รูปตามสไตล์ที่ชอบ\tShape and style brows to suit your look.
 ปรึกษาบริเวณที่ต้องการดูแลและตัวเลือกแว็กซ์\tDiscuss the areas and waxing options you prefer.
-เวลาประมาณ 45–60 นาที (ตัวอย่าง)\tApprox. 45–60 minutes (example)
-เวลาประมาณ 2–3 ชั่วโมง (ตัวอย่าง)\tApprox. 2–3 hours (example)
-เวลาประมาณ 60 นาที (ตัวอย่าง)\tApprox. 60 minutes (example)
-เวลาประมาณ 90–120 นาที (ตัวอย่าง)\tApprox. 90–120 minutes (example)
-เวลาประมาณ 45 นาที (ตัวอย่าง)\tApprox. 45 minutes (example)
-เวลาประมาณ 30–60 นาที (ตัวอย่าง)\tApprox. 30–60 minutes (example)
 บริการที่เลือก\tSelected services
 0 รายการ\t0 services
 เลือกได้หลายบริการ แล้วตรวจสอบรายการก่อนจอง\tSelect multiple services and review them before booking.
 ซ่อนรายการบริการ\tHide selected services
 ล้างทั้งหมด\tClear all
 ยังไม่ได้เลือกบริการ\tNo services selected yet
-ราคารวมเริ่มต้น (ตัวอย่าง)\tStarting total (example)
 จองบริการ\tBook services
-ราคาเป็นตัวอย่าง กรุณาสอบถามร้านเพื่อยืนยันราคาจริง\tPrices are examples. Please confirm actual prices with the salon.
 ไม่พบบริการที่ค้นหา\tNo matching services
 ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่น\tTry another search or choose a different category.
 แสดงบริการทั้งหมด\tShow all services
@@ -218,14 +190,12 @@ LINE OA จำลอง\tLINE OA (demo)
 ลบ\tRemove
 จองคิวรับบริการ\tBook an appointment
 เลือกบริการและวันเวลาที่ต้องการ แล้วติดต่อร้านเพื่อยืนยันนัดหมาย\tChoose your services and preferred date and time, then contact the salon to confirm.
-แสดงตัวอย่างสรุปการนัดหมาย\tPreview your appointment summary
 เลือกบริการและเวลาที่ต้องการ\tChoose services and a preferred time
 กรุณาติดต่อร้านเพื่อยืนยันนัดหมาย\tPlease contact the salon to confirm your appointment.
 รายละเอียดการนัดหมาย\tAppointment details
 ชื่อของคุณ *\tYour name *
 กรอกชื่อเต็ม\tEnter your full name
 อีเมล *\tEmail *
-คุณ@ตัวอย่าง.com\tyou@example.com
 เลือกช่าง\tChoose a stylist
 ช่างที่ว่าง\tAvailable stylist
 บริการที่เลือก *\tSelected services *
@@ -240,7 +210,6 @@ LINE OA จำลอง\tLINE OA (demo)
 วันและเวลานี้เป็นเพียงความต้องการของคุณ กรุณาติดต่อร้านเพื่อยืนยันก่อนเข้ารับบริการ\tThis is your preferred date and time. Please contact the salon to confirm before visiting.
 ตรวจสอบรายละเอียด →\tReview details →
 สรุปการนัดหมาย\tAppointment summary
-ตัวอย่างรายละเอียดที่คุณเลือก กรุณาติดต่อร้านเพื่อยืนยันการนัดหมายจริง\tA preview of your selected details. Contact the salon to confirm the appointment.
 แพ็กเกจที่สนใจ\tPackage of interest
 บริการ\tService
 ช่าง\tStylist
@@ -252,7 +221,6 @@ LINE OA จำลอง\tLINE OA (demo)
 วันและเวลานี้ยังไม่ได้รับการยืนยัน และยังไม่มีการชำระเงิน\tThe date and time are not yet confirmed and no payment has been made.
 ติดต่อร้านทาง LINE\tContact the salon on LINE
 แก้ไขรายละเอียด\tEdit details
-ดูตัวอย่างใบเสร็จ →\tView sample receipt →
 `.trim();
   const memberPairs = `
 เข้าสู่ระบบ\tSign in
@@ -349,7 +317,6 @@ LINE OA จำลอง\tLINE OA (demo)
 ยังไม่มีคูปองในขณะนี้\tNo coupons at the moment
 ดูบัตรของขวัญ →\tView gift cards →
 แพ็กเกจแนะนำ\tRecommended packages
-ตัวอย่างแพ็กเกจแนะนำ สอบถามรายละเอียดปัจจุบันได้ที่ร้าน\tExample packages. Contact the salon for current details.
 ราคา\tPrice
 ดูแพ็กเกจ\tView package
 `.trim();
@@ -357,12 +324,10 @@ LINE OA จำลอง\tLINE OA (demo)
 เลือกของขวัญให้คนพิเศษ\tChoose a gift for someone special
 ← กลับหน้าบัตรของขวัญ\t← Back to gift cards
 เลือกหนึ่งแพ็กเกจที่ชอบ แล้วตรวจสอบรายละเอียดก่อนติดต่อร้าน\tChoose a package and review the details before contacting the salon.
-รายละเอียดและราคาเป็นตัวอย่างจำลอง กรุณาติดต่อร้านเพื่อยืนยันก่อนซื้อ\tDetails and prices are examples. Contact the salon to confirm before purchasing.
 แพ็กเกจของขวัญ\tGift packages
 เลือกได้ 1 แพ็กเกจ\tChoose one package
 เลือกแพ็กเกจบัตรของขวัญ\tChoose a gift card package
 สไลด์และออกแบบซิลลูเอต\tSignature cut and silhouette design
-เหมาะกับผู้ที่อยากเปลี่ยนลุค ใช้เวลาประมาณ 60–90 นาที (ตัวอย่าง)\tFor a new look. Approximately 60–90 minutes (example).
 ปรึกษาทรงผม\tHair consultation
 สระและตัดแต่งทรง\tWash and haircut
 จัดแต่งทรงหลังบริการ\tFinishing and styling
@@ -370,18 +335,15 @@ LINE OA จำลอง\tLINE OA (demo)
 แนะนำ\tRecommended
 ดัดผมสถาปัตยกรรมและออกแบบทรง\tSculpted perm and styling
 ดัดผมสถาปัตยกรรม & ออกแบบทรง\tSculpted perm and styling
-เหมาะกับผู้ที่ชอบผมมีวอลลุ่ม ใช้เวลาประมาณ 2–3 ชั่วโมง (ตัวอย่าง)\tFor added volume. Approximately 2–3 hours (example).
 ปรึกษาสภาพเส้นผม\tHair consultation
 ออกแบบและดัดลอน\tCurl design and perm
 แนะนำการดูแลหลังบริการ\tAftercare advice
 ฟื้นฟูเส้นผมและดูแลหนังศีรษะ\tHair restoration and scalp care
-เหมาะกับผู้ที่อยากผ่อนคลายและดูแลผม ใช้เวลาประมาณ 90 นาที (ตัวอย่าง)\tFor relaxation and hair care. Approximately 90 minutes (example).
 ปรึกษาสภาพผมและหนังศีรษะ\tHair and scalp consultation
 ทรีตเมนต์บำรุงเส้นผม\tNourishing hair treatment
 สรุปแพ็กเกจ\tPackage summary
 ยังไม่ได้เลือกแพ็กเกจ\tNo package selected yet
 เลือกแพ็กเกจเพื่อดูรายละเอียดที่นี่\tChoose a package to see details here.
-ราคาแพ็กเกจตัวอย่าง\tExample package price
 ติดต่อร้านเพื่อซื้อ →\tContact the salon to purchase →
 กรุณาแจ้งชื่อแพ็กเกจและยืนยันราคาและเงื่อนไขกับร้าน ไม่มีการชำระเงินผ่านหน้านี้\tTell the salon your chosen package and confirm the price and terms. No payment is made on this page.
 แพ็กเกจที่เลือก\tSelected package
@@ -390,7 +352,6 @@ LINE OA จำลอง\tLINE OA (demo)
 ซื้อบัตรของขวัญ\tBuy a gift card
 ดูแพ็กเกจทั้งหมด →\tView all packages →
 โปรโมชั่นนักเรียนลด 50%\tStudent promotion: 50% off
-ตัวอย่างแพ็กเกจและราคา กรุณาสอบถามร้านเพื่อยืนยันรายละเอียดปัจจุบัน\tExample packages and prices. Contact the salon to confirm current details.
 ตัดแต่งทรงผมที่เน้นโครงสร้างสไลด์อย่างละเอียด เพื่อให้เข้ากับรูปหน้าและดูแลทรงเองได้ง่าย\tA carefully tailored cut designed for your features and easy styling.
 ออกแบบลอนผมและดัดเชิงสถาปัตยกรรม เพิ่มมิติและความพริ้วไหวให้เส้นผม\tCustom curl design and perming for dimension and movement.
 ทรีตเมนต์บำรุงเส้นผมพร้อมดูแลหนังศีรษะ\tA nourishing hair treatment with scalp care.
@@ -402,11 +363,9 @@ LINE OA จำลอง\tLINE OA (demo)
 เข้าใช้บริการ\tEnjoy your service
 นัดหมายกับร้านและแจ้งรายละเอียดบัตรก่อนเข้ารับบริการ\tBook with the salon and provide the card details before your visit.
 พร้อมมอบของขวัญที่ไม่เหมือนใคร?\tReady to give a special gift?
-ภาพและรายละเอียดเป็นตัวอย่างจำลอง โดยใช้ภาพประกอบซ้ำในบางรายการ\tImages and details are examples; some images are reused.
 ดูบริการทั้งหมด →\tView all services →
 เลือกหมวดหมู่ผลงาน\tChoose a portfolio category
 งานขนตา\tLashes
-แสดงผลงานตัวอย่างทั้งหมด 6 รายการ\tShowing all 6 examples
 สีผมโทนธรรมชาติ\tNatural hair color
 ไอเดียสีผมที่ดูนุ่มนวลและเข้ากับลุคประจำวัน\tSoft hair color ideas for an everyday look.
 เล็บสไตล์มินิมอล\tMinimalist nails
@@ -422,7 +381,6 @@ LINE OA จำลอง\tLINE OA (demo)
 อยากปรึกษาลุคที่เหมาะกับคุณ?\tWant advice on your look?
 พูดคุยกับทีม MY88 เพื่อเลือกบริการที่ตอบโจทย์\tTalk to our team about the right service for you.
 จองปรึกษา →\tBook a consultation →
-ตัวอย่างผลิตภัณฑ์สำหรับการดูแลเส้นผม สอบถามสินค้าและราคาปัจจุบันได้ที่ร้าน\tExample hair-care products. Contact the salon for current availability and prices.
 ผลิตภัณฑ์ดูแลผม\tHair-care products
 ผลิตภัณฑ์บำรุงผม\tHair care
 เครื่องมือจัดแต่งทรง\tStyling tools
@@ -448,9 +406,6 @@ LINE OA จำลอง\tLINE OA (demo)
 ออยล์บำรุงสกัดจากพืชออร์แกนิก เพิ่มความเงางามและปกป้องผมจากความร้อน\tPlant-based organic oil for shine and heat protection.
 `.trim();
   const extraPairs = `
-ตัวอย่างหน้าจอแชทและเมนูสำหรับเข้าสู่เว็บไซต์ MY88 Salon\tA demo chat and menu for visiting the MY88 Salon website.
-ตัวอย่างแชท LINE OA\tLINE OA chat demo
-Official Account · หน้าจอจำลอง\tOfficial Account · demo
 สวัสดีค่ะ ยินดีต้อนรับสู่ MY88 Salon\tHello and welcome to MY88 Salon.
 สมัครสมาชิกใหม่หรือเข้าสู่ระบบเพื่อดูแลทุกการนัดหมายของคุณได้ที่เมนูด้านล่างค่ะ ✨\tRegister or sign in using the menu below to manage your appointments. ✨
 ยินดีต้อนรับสู่ครอบครัว MY88\tWelcome to the MY88 family
@@ -459,9 +414,7 @@ Official Account · หน้าจอจำลอง\tOfficial Account · demo
 ข้อความ\tMessage
 สไตลิสต์\tStylist
 สไตลิสต์อาวุโส\tSenior stylist
-ภาพ ชื่อ และประวัตินี้เป็นข้อมูลตัวอย่างสำหรับหน้าทีมงาน\tThis photo, name and profile are examples for the team page.
 เกี่ยวกับช่าง\tAbout the stylist
-ประวัติการทำงาน (ตัวอย่าง)\tExperience (example)
 มีประสบการณ์ให้คำปรึกษาและดูแลลูกค้าในร้านซาลอน โดยเริ่มจากการประเมินความต้องการ วางแผนบริการ และแนะนำการดูแลต่อที่บ้าน\tSalon consultation and client care experience, from assessing needs and planning services to advising on home care.
 ความถนัดและบริการ\tSpecialties and services
 การทำสีและการดูแลเส้นผม\tHair color and hair care
@@ -499,19 +452,14 @@ Official Account · หน้าจอจำลอง\tOfficial Account · demo
 ตรวจสอบข้อมูลสำคัญ\tReview important information
 `.trim();
   const remainingPairs = `
-ตัวอย่างนัดหมาย รอการยืนยันจากร้าน\tExample appointment awaiting salon confirmation
 ดูรายละเอียด →\tView details →
 ยังไม่ได้เลือก\tNot selected
 MY88 Salon - ลงทะเบียนสมาชิก\tMY88 Salon - Register
-MY88 Salon - LINE OA จำลอง\tMY88 Salon - LINE OA demo
 เลือกแพ็กเกจของขวัญ | MY88 Salon\tChoose a gift package | MY88 Salon
 ผลงานของเรา | MY88 Salon\tOur portfolio | MY88 Salon
 วิลล่า เวน | MY88 Salon\tVilla Vane | MY88 Salon
 เอลานา ครูซ | MY88 Salon\tElana Cruz | MY88 Salon
 มาร์ก โอแบร์ | MY88 Salon\tMarc Aubert | MY88 Salon
-ภาพตัวอย่าง วิลล่า เวน\tExample photo of Villa Vane
-ภาพตัวอย่าง เอลานา ครูซ\tExample photo of Elana Cruz
-ภาพตัวอย่าง มาร์ก โอแบร์\tExample photo of Marc Aubert
 เปิดการค้นหา\tOpen search
 ปิดการค้นหา\tClose search
 ค้นหาในเว็บไซต์\tSearch the website
@@ -526,7 +474,6 @@ MY88 Salon - LINE OA จำลอง\tMY88 Salon - LINE OA demo
 ร้านค้า\tProducts
 MY88 Salon และข้อมูลติดต่อ\tMY88 Salon and contact details
 เรื่องราวและผลงานของร้าน\tOur story and portfolio
-ผลงานตัวอย่างทำผม ทำเล็บ และขนตา\tExample hair, nail and lash work
 ทำผม ทำสี สปา และดูแลหนังศีรษะ\tHaircuts, color, spa and scalp care
 เลือกบริการ ช่าง และเวลาที่ต้องการ\tChoose services, a stylist and your preferred time
 เปรียบเทียบและเลือกแพ็กเกจของขวัญ\tCompare and choose gift packages
@@ -555,9 +502,6 @@ MY88 Salon และข้อมูลติดต่อ\tMY88 Salon and contact
 แพ็กเกจฟื้นฟูโครงสร้าง & สปาลึก\tRestorative treatment and deep spa package
 ศาสตร์แห่งการดูแลจากธรรมชาติ ผสานเคราตินแบบปิ้ง ฟื้นฟูความแข็งแรงของเส้นใยตั้งแต่รากผมจรดปลายในบรรยากาศผ่อนคลายสูงสุด\tA relaxing treatment combining natural care and keratin to nourish hair from root to tip.
 สถาปัตยกรรมและการออกแบบเส้นผมเชิงโครงสร้าง ความแม่นยำทุกองศาเพื่อสอดรับกับสรีระและโครงหน้าของคุณอย่างสมบูรณ์แบบ\tThoughtful hair design tailored to your features.
-วิลล่า เวน (ตัวอย่าง)\tVilla Vane (example)
-เอลานา ครูซ (ตัวอย่าง)\tElana Cruz (example)
-มาร์ก โอแบร์ (ตัวอย่าง)\tMarc Aubert (example)
 บริการ: ยังไม่ได้เลือก\tServices: none selected
 ช่าง: ช่างที่ว่าง\tStylist: available stylist
 วันและเวลา: ยังไม่ได้เลือก\tDate and time: not selected
@@ -573,22 +517,15 @@ MY88 Salon และข้อมูลติดต่อ\tMY88 Salon and contact
 5 จาก 5 ดาว\t5 out of 5 stars
 หน้าร้าน MY88 Salon\tMY88 Salon storefront
 โทรหาร้าน\tCall the salon
-ตัวอย่างงานผมโทนธรรมชาติ\tExample of natural hair color
 HAIR · งานผม\tHAIR
-ตัวอย่างงานเล็บโทนเรียบ\tExample of minimal nail art
 NAILS · งานเล็บ\tNAILS
-ตัวอย่างงานขนตาลุคธรรมชาติ\tExample of natural lashes
 LASH · งานขนตา\tLASH
 ภาพประกอบไอเดียจัดแต่งทรงผม\tIllustrative hairstyle
 ภาพประกอบไอเดียสีเล็บ\tIllustrative nail colors
 ภาพประกอบไอเดียดูแลขนตา\tIllustrative lash care
-ตัวอย่างใบเสร็จรับเงิน\tSample receipt
-เอกสารตัวอย่างสำหรับแสดงรูปแบบใบเสร็จ ไม่ใช่หลักฐานการชำระเงินจริง\tThis sample illustrates the receipt format and is not proof of payment.
 ● ชำระเงินสำเร็จ\t● Payment successful
 วันที่ออกใบเสร็จ 2 พ.ค. 2569 - 14:32 น.\tIssued 2 May 2026 - 14:32
-พิมพ์ตัวอย่าง\tPrint sample
 บันทึกเป็น PDF\tSave as PDF
-เอกสารตัวอย่าง · ไม่ใช่หลักฐานการชำระเงินจริง\tSample document · not proof of payment
 88/2-3 ถนนพระองค์ขาว ตำบลในเมือง อำเภอเมืองพิษณุโลก จังหวัดพิษณุโลก 65000\t88/2–3 Phra Ong Khao Road, Nai Mueang, Mueang Phitsanulok, Phitsanulok 65000
 ใบเสร็จรับเงิน / หลักฐานการชำระเงิน\tReceipt / proof of payment
 วันที่ชำระเงิน\tPayment date
@@ -611,29 +548,14 @@ LASH · งานขนตา\tLASH
 ยอดรับชำระ\tAmount paid
 ชำระเต็มจำนวน\tPaid in full
 ได้รับชำระเรียบร้อยแล้ว\tPayment received
-เอกสารนี้ใช้เพื่อแสดงตัวอย่างรูปแบบใบเสร็จเท่านั้น\tThis document is only an example of a receipt.
 ← กลับหน้าแรกการจอง\t← Back to booking
 เอกสารนี้สร้างโดยระบบอัตโนมัติ ไม่จำเป็นต้องมีลายเซ็น\tThis document was generated automatically and does not require a signature.
 `.trim();
   const auditPairs = `
-เข้าสู่ระบบตัวอย่าง	Demo sign-in
-หน้านี้เป็นการจำลอง ไม่มีการตรวจสอบรหัสผ่านหรือสร้างบัญชีจริง โปรดอย่าใช้ข้อมูลส่วนตัวหรือรหัสผ่านจริง	This is a demonstration. Passwords are not checked and no real account is created. Do not use personal information or a real password.
-เข้าสู่หน้าบัญชีตัวอย่างด้วยข้อมูลสมมติในเบราว์เซอร์นี้เท่านั้น	Open a sample account using fictional information in this browser only.
-เปิดบัญชีตัวอย่าง	Open demo account
-แบบฟอร์มจำลองสำหรับทดลองใช้งาน โปรดใช้ข้อมูลสมมติเท่านั้น	This form is a demonstration. Please use fictional information only.
-ระบบสมาชิกนี้เป็นเพียงตัวอย่าง ข้อมูลที่กรอกบางส่วนเก็บชั่วคราวในเบราว์เซอร์ ไม่ได้สร้างบัญชีจริง โปรดใช้ข้อมูลสมมติและอย่ากรอกรหัสผ่านหรือข้อมูลสุขภาพจริง	This is a demonstration. Some sample data is stored temporarily in your browser; no real account is created. Do not enter real passwords or health information.
-ข้อมูลสุขภาพ (ปิดรับในระบบตัวอย่าง)	Health information (disabled in this demo)
 เพื่อความเป็นส่วนตัว ส่วนนี้ปิดรับข้อมูล โปรดแจ้งร้านโดยตรงเมื่อเข้ารับบริการจริง	For privacy, this section is disabled. Discuss relevant information directly with the salon at your actual appointment.
-ระบบตัวอย่างไม่รับหรือจัดเก็บรหัสผ่าน	This demo does not accept or store passwords.
-ปิดรับรหัสผ่านในระบบตัวอย่าง	Passwords are disabled in this demo
-บันทึกข้อมูลตัวอย่าง	Save sample information
-ส่วนนี้จำลองหน้าจอเท่านั้น ไม่ใช่การให้ความยินยอมจริงหรือการสมัครสมาชิกกับร้าน	This screen is a demonstration, not actual consent or registration with the salon.
-รับทราบว่านี่เป็นระบบตัวอย่างและจะใช้ข้อมูลสมมติ *	I understand this is a demonstration and will use fictional information. *
-บัญชีตัวอย่างในเบราว์เซอร์นี้เท่านั้น ไม่ใช่บัญชีสมาชิกจริง และไม่มีการยืนยันตัวตน	This is a sample account in this browser only, not a real membership or authenticated account.
 เวลาที่เลือกเป็นเพียงคำขอ ไม่ใช่เวลาว่างที่ยืนยันแล้ว	Your preferred time is a request, not confirmed availability.
 กรุณาเลือกบริการเพื่อดูระยะเวลาโดยประมาณ	Select services to see an estimated duration.
 ไม่มีการชำระเงินจริง	No real payment was made
-ตัวอย่างเอกสาร · ไม่มีการชำระเงิน	Sample document · no payment made
 * ข้อมูลที่จำเป็นสำหรับการติดต่อกลับ	* Required contact details
 ยังไม่มีรายละเอียดการจอง	No booking details yet
 เลือกบริการและวันเวลาที่ต้องการเพื่อเริ่มต้น จากนั้นติดต่อร้านเพื่อยืนยัน	Choose your services and preferred date and time, then contact the salon to confirm.
@@ -719,17 +641,11 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
 ภาพประกอบและรายละเอียด กรุณาสอบถามร้านเพื่อยืนยันข้อมูลปัจจุบัน	Images are illustrative. Please contact the salon to confirm current details.
 `.trim();
   const presentationPairs = `
-หน้านี้ใช้สำหรับนำเสนอ ไม่มีการตรวจสอบรหัสผ่านหรือสร้างบัญชีจริง โปรดใช้ข้อมูลสมมติเท่านั้น	This presentation does not verify passwords or create accounts. Please use fictional information.
-ทดลองเปิดหน้าบัญชีด้วยข้อมูลที่บันทึกไว้ในเบราว์เซอร์นี้	Open a sample account using information stored in this browser.
 อีเมลหรือหมายเลขโทรศัพท์ (ไม่บังคับ)	Email or phone number (optional)
-กรอกข้อมูลสมมติ	Enter fictional information
 ใช้แสดงในหน้าบัญชีเท่านั้น ไม่มีการตรวจสอบตัวตน	Shown on the account page only; identity is not verified.
-ไม่ใช้รหัสผ่านในหน้านำเสนอ	Passwords are not used in this presentation
 กรุณาอย่าใช้รหัสผ่านจริง	Please do not use a real password.
-บัญชีสำหรับนำเสนอ ข้อมูลเก็บชั่วคราวในเบราว์เซอร์นี้และไม่ได้ยืนยันตัวตน	This presentation account is stored temporarily in this browser and is not authenticated.
 ข้อมูลที่ใช้เปิดบัญชี	Account identifier
 ยินดีต้อนรับ	Welcome
-ข้อมูลสำหรับการนำเสนอในเบราว์เซอร์นี้	Presentation information stored in this browser.
 ยังไม่มีข้อมูลนัดหมาย	No appointment information yet.
 ออกจากระบบ	Sign out
 `.trim();
@@ -748,8 +664,6 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
 การตั้งค่ารูปภาพ	Photo preferences
 การเผยแพร่รูปหรือวิดีโอ *	Photo and video sharing *
 การบันทึกข้อมูล	Saving information
-ข้อมูลและการตั้งค่านี้ยังไม่ได้ส่งถึงร้าน กรุณาแจ้งความประสงค์กับร้านโดยตรง	These details and preferences have not been sent to the salon. Please discuss your preferences with the salon directly.
-รับทราบว่าข้อมูลยังไม่ได้ส่งถึงร้าน *	I understand that this information has not been sent to the salon. *
 บันทึกข้อมูล	Save information
 ข้อมูลเก็บชั่วคราวในเบราว์เซอร์นี้ และยังไม่มีการยืนยันตัวตน	Information is stored temporarily in this browser and identity has not been verified.
 ดูข้อมูลที่บันทึกไว้ในเบราว์เซอร์นี้	View the information saved in this browser.
@@ -799,9 +713,7 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
 กลับไปหน้าบัญชี	Back to account
 ดูบริการทั้งหมด	View all services
 ข้อความประกอบ	Illustrative messages
-ข้อความประกอบการนำเสนอ ไม่ใช่รีวิวที่ตรวจสอบแล้ว	Illustrative text, not verified customer reviews.
 ทำความรู้จักทีมงาน	Meet the team
-รายชื่อและภาพใช้เพื่อประกอบการนำเสนอ กรุณาสอบถามทีมงานปัจจุบันกับร้าน	Names and images are illustrative. Please contact the salon about the current team.
 หากต้องการติดต่อร้าน กรุณาเปิด LINE โดยตรง	To contact the salon, open LINE directly.
 เปิด LINE ของร้าน	Open the salon's LINE
 `.trim();
@@ -828,7 +740,6 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
 โคลนพอกผมสูตรเข้มข้นสำหรับบำรุงรากผมและหนังศีรษะ สำหรับการดูแลเส้นผมและหนังศีรษะ	A concentrated mask for hair and scalp care.
 ← เลือกสินค้าต่อ	← Continue shopping
 ตะกร้าและสั่งซื้อ	Cart and checkout
-ระบบทดลอง: ไม่มีการส่งคำสั่งซื้อถึงร้านหรือเรียกเก็บเงินจริง	Preview only: no order is sent to the salon and no real payment is charged.
 รายการสินค้า	Your items
 ยังไม่มีสินค้าในตะกร้า	Your cart is empty.
 เลือกสินค้า	Explore products
@@ -842,16 +753,7 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
 รับสินค้าที่ร้าน · ฟรี	Collect at the salon · Free
 จัดส่งถึงบ้าน · 50 บาท (ฟรีเมื่อครบ 1,500 บาท)	Home delivery · ฿50 (free from ฿1,500)
 ที่อยู่จัดส่ง *	Delivery address *
-วิธีชำระเงินจำลอง	Simulated payment method
-PromptPay จำลอง	Simulated PromptPay
-บัตรเครดิตหรือเดบิตจำลอง	Simulated credit or debit card
-ชำระที่ร้านจำลอง (รับที่ร้านเท่านั้น)	Simulated payment at salon (collection only)
 ไม่ต้องกรอกข้อมูลบัตร และไม่มีการตัดเงินจริง	No card details are needed and no real payment is charged.
-ผลการชำระเงินสำหรับการทดลอง	Simulated payment outcome
-จำลองสำเร็จ	Simulate success
-จำลองไม่สำเร็จ	Simulate failure
-ยกเลิกการชำระเงินจำลอง	Cancel simulated payment
-ยืนยันคำสั่งซื้อทดลอง	Confirm preview order
 สรุปคำสั่งซื้อ	Order summary
 ยอดสินค้า	Subtotal
 ค่าจัดส่ง	Delivery
@@ -860,17 +762,10 @@ PromptPay จำลอง	Simulated PromptPay
 จำนวนเกินสินค้าที่มี	The quantity exceeds available stock.
 ไม่สามารถปรับรายการได้	Could not update the cart.
 นำออก	Remove
-ทำรายการทดลองสำเร็จ	Preview order completed
 ไม่มีการส่งคำสั่งซื้อถึงร้านและไม่มีการชำระเงินจริง	No order was sent to the salon and no real payment was charged.
-สถานะทดลอง: รอชำระที่ร้าน	Preview status: awaiting payment at the salon
-สถานะทดลอง: ชำระเงินจำลองแล้ว	Preview status: simulated payment completed
-บัตรของขวัญทดลอง	Preview gift card
-สถานะทดลอง: พร้อมใช้งาน · บัตรทดลอง ไม่ใช่รหัสที่ร้านรับรอง	Preview status: active · This code is not accepted by the salon.
 กลับหน้าแรก	Return home
 ดูบัญชีของฉัน	View my account
 ไม่สามารถทำรายการได้ กรุณาตรวจสอบและลองอีกครั้ง	Could not complete the order. Please check the details and try again.
-การชำระเงินทดลองไม่สำเร็จ กรุณาลองอีกครั้ง	The simulated payment failed. Please try again.
-ยกเลิกการชำระเงินทดลองแล้ว	The simulated payment was cancelled.
 จำนวนสินค้ามีไม่เพียงพอ กรุณาตรวจสอบตะกร้า	There is not enough stock. Please check your cart.
 จำนวนสินค้ามีไม่เพียงพอ	There is not enough stock.
 กรุณากรอกชื่อและเบอร์โทรศัพท์	Please enter a name and phone number.
@@ -882,7 +777,6 @@ PromptPay จำลอง	Simulated PromptPay
 สำหรับคนพิเศษ	for someone special
 เลือกบัตรของขวัญตามมูลค่าหรือแพ็กเกจบริการ พร้อมเขียนข้อความถึงผู้รับ	Choose a gift card by value or service package and add a message for the recipient.
 แพ็กเกจบริการ	Service packages
-บัตรของขวัญทดลองมีอายุ 180 วันนับจากวันที่ซื้อ	Preview gift cards expire 180 days after purchase.
 แพ็กเกจออกแบบทรงผม	Hair design package
 ปรึกษา สระ ตัด และจัดแต่งทรง	Consultation, wash, cut and styling.
 แพ็กเกจจัดแต่งทรงและดัดผม	Hair styling and perm package
@@ -892,7 +786,6 @@ PromptPay จำลอง	Simulated PromptPay
 เลือกแพ็กเกจ	Choose package
 เลือกบัตรตามมูลค่า	Choose a value gift card
 เลือกของขวัญให้คนพิเศษ	Choose a gift for someone special
-เลือกบัตรตามมูลค่าหรือเลือกแพ็กเกจบริการ บัตรทดลองมีอายุ 180 วัน	Choose a value gift card or service package. Preview cards expire after 180 days.
 บัตรตามมูลค่า	Gift card value
 แพ็กเกจออกแบบทรงผม · ฿2,500	Hair design package · ฿2,500
 แพ็กเกจจัดแต่งทรงและดัดผม · ฿4,800	Hair styling and perm package · ฿4,800
@@ -908,8 +801,6 @@ PromptPay จำลอง	Simulated PromptPay
 88/2–3 ถนนพระองค์ขาว ตำบลในเมือง อำเภอเมืองพิษณุโลก จังหวัดพิษณุโลก 65000	88/2–3 Phra Ong Khao Road, Nai Mueang, Mueang Phitsanulok, Phitsanulok 65000
 จันทร์–เสาร์ 10:00–20:00 น.	Monday–Saturday 10:00–20:00
 อาทิตย์ 13:00–20:00 น.	Sunday 13:00–20:00
-บัตรของขวัญต้องชำระเงินทดลองก่อนออกบัตร	Gift cards require simulated payment before they are issued.
-กรุณาเลือกผลการชำระเงินทดลอง	Please choose a simulated payment outcome.
 รายการสินค้าไม่ถูกต้อง	The cart contains an invalid item.
 รายการสินค้าซ้ำ กรุณาตรวจสอบตะกร้า	There are duplicate items. Please check your cart.
 กรุณาลองสั่งซื้ออีกครั้ง	Please try placing the order again.
@@ -921,10 +812,8 @@ PromptPay จำลอง	Simulated PromptPay
 ดูราคาและระยะเวลาโดยประมาณ แล้วเลือกบริการที่ต้องการ	View estimated prices and duration, then choose your services.
 เลือกบริการ วันเวลา และกรอกข้อมูลเพื่อตรวจสอบการจอง	Choose services and a date and time, then enter your details to review your booking.
 ตรวจสอบรายละเอียดก่อนยืนยัน	Review your details before confirming.
-ยืนยันการจองในระบบทดลอง	Confirm your preview booking.
 รายการจองของคุณ	Your booking selection
 ราคารวมโดยประมาณ	Estimated total
-ราคาและระยะเวลาสำหรับระบบทดลอง	Preview prices and duration
 เลือกความยาวผม	Choose hair length
 เลือกราคาที่ตรงกับความยาวผมของคุณ	Choose the option for your hair length.
 ผมสั้น	Short hair
@@ -938,23 +827,11 @@ PromptPay จำลอง	Simulated PromptPay
 ไม่มีหมายเหตุเพิ่มเติม	No additional note
 ต้องการปรึกษาก่อนรับบริการ	Consultation before the service
 ต้องการให้ติดต่อก่อนนัด	Contact me before the appointment
-กำลังตรวจสอบเวลาว่างในระบบทดลอง	Checking preview availability…
-เวลาว่างในระบบทดลอง · เลือกเวลาเริ่มต้น	Preview availability · choose a start time
 ไม่มีเวลาว่างสำหรับวันที่เลือก กรุณาเลือกวันอื่น	No times available on this date. Please choose another date.
 กรุณาเลือกเวลาว่างก่อนดำเนินการต่อ	Choose an available time to continue.
-ระบบทดลอง: การจองจะไม่ส่งถึงร้านและไม่ถือเป็นการยืนยันคิวจริง	Preview only: no booking is sent to the salon or confirmed.
-ตรวจสอบรายละเอียดก่อนยืนยันการจองทดลอง	Review the details before confirming your preview booking.
 เลือกบริการและวันเวลาที่ต้องการเพื่อเริ่มต้น	Choose services and a date and time to get started.
-ระบบทดลอง: รายการนี้ไม่ส่งถึงร้านและไม่ถือเป็นการยืนยันคิวจริง สามารถเปลี่ยนแปลงหรือยกเลิกการจองทดลองได้	Preview only: this is not sent to the salon or a confirmed appointment. You can change or cancel this preview booking.
-ยืนยันการจองทดลอง	Confirm preview booking
-ยืนยันการจองทดลองแล้ว	Preview booking confirmed
-บันทึกการจองทดลองแล้ว	Preview booking saved
-รายการนี้เป็นการทดลอง ร้านยังไม่ได้รับข้อมูลและยังไม่มีการยืนยันคิวจริง	This is a preview. The salon has not received the details and no appointment is confirmed.
-ยกเลิกการจองทดลองแล้ว	Preview booking cancelled
-การยกเลิกนี้เป็นส่วนหนึ่งของระบบทดลอง ร้านไม่ได้รับการแจ้ง	This is a preview cancellation. The salon has not been notified.
 เพิ่มลงปฏิทิน	Add to calendar
 กลับหน้าแรก	Back to home
-ราคารวมและระยะเวลาโดยประมาณสำหรับระบบทดลอง	Estimated preview total and duration
 ไม่สามารถแสดงบริการได้ในขณะนี้	Services are currently unavailable.
 ไม่สามารถดำเนินการจองได้ในขณะนี้	Booking is currently unavailable.
 ไม่สามารถแสดงรายการจองได้ในขณะนี้	Bookings are currently unavailable.
@@ -1001,15 +878,10 @@ PromptPay จำลอง	Simulated PromptPay
 ล้างตัวกรอง	Clear filters
 รายละเอียดประวัติบริการ	Service history details
 ปิดรายละเอียด	Close details
-รอยืนยัน (ทดลอง)	Awaiting confirmation (preview)
-ยืนยันแล้ว (ทดลอง)	Confirmed (preview)
-เสร็จสิ้น (ทดลอง)	Completed (preview)
 ยกเลิกแล้ว	Cancelled
-ชำระแล้ว (ทดลอง)	Paid (preview)
 รอชำระเงิน	Awaiting payment
 กำลังเตรียมสินค้า	Processing
 จัดส่งแล้ว	Shipped
-ใช้งานได้ (ทดลอง)	Active (preview)
 หมดอายุ	Expired
 เปลี่ยนวันและเวลาจอง	Change booking date and time
 วันที่ต้องการ	Preferred date
@@ -1028,7 +900,6 @@ PromptPay จำลอง	Simulated PromptPay
 รายการเดิม	Earlier requests
 ไม่ระบุ	Not specified
 ยกเลิกรายการเดิมแล้ว	Earlier request cancelled
-คำขอเดิมยังไม่ได้ส่งถึงร้าน	The earlier request has not been sent to the salon.
 ยังไม่มีคำสั่งซื้อ	You have no orders yet.
 เลือกซื้อสินค้า	Explore products
 ยังไม่มีบัตรของขวัญ	You have no gift cards yet.
@@ -1085,13 +956,11 @@ PromptPay จำลอง	Simulated PromptPay
 ราคาและระยะเวลาโดยประมาณ	Estimated price and duration
 ตรวจสอบรายละเอียดก่อนยืนยันรายการ	Review the details before confirming.
 ราคารวมและระยะเวลาโดยประมาณ	Estimated total and duration
-รายการนี้ยังไม่ได้ส่งถึงร้าน และยังไม่ได้รับการยืนยันคิว กรุณาติดต่อร้านก่อนเข้ารับบริการ	This request has not been sent to the salon or confirmed. Please contact the salon before visiting.
 ยืนยันรายการ	Confirm details
 บันทึกรายการแล้ว	Details saved
 ร้านยังไม่ได้รับข้อมูลและยังไม่ได้ยืนยันคิว กรุณาติดต่อร้านก่อนเข้ารับบริการ	The salon has not received these details or confirmed the appointment. Please contact the salon before visiting.
 ยกเลิกรายการแล้ว	Entry cancelled
 รายการถูกยกเลิกในหน้านี้ ร้านยังไม่ได้รับแจ้งการยกเลิก	This entry was cancelled here. The salon has not been notified.
-รายการนี้ยังไม่ได้ส่งถึงร้านและไม่ใช่หลักฐานการชำระเงิน	This entry has not been sent to the salon and is not proof of payment.
 สรุปรายการ · ไม่ใช่ใบเสร็จหรือหลักฐานการชำระเงิน	Summary · not a receipt or proof of payment
 ยอดนี้ไม่ใช่ยอดชำระเงินจริง	This is not a real payment.
 รายละเอียดรายการ	Entry details
@@ -1099,20 +968,14 @@ PromptPay จำลอง	Simulated PromptPay
 ไม่พบรายการที่เลือก	The selected entry was not found.
 วิธีชำระเงินที่ต้องการ	Preferred payment method
 ชำระที่ร้าน (รับที่ร้านเท่านั้น)	Pay at the salon (collection only)
-รายการนี้จะไม่ส่งถึงร้าน ไม่มีการชำระเงินจริง และรหัสบัตรของขวัญยังใช้ที่ร้านไม่ได้ กรุณาอย่ากรอกข้อมูลบัตร	This order will not be sent to the salon, no real payment will be made, and gift card codes cannot be redeemed. Please do not enter card details.
-รายการไม่ได้ส่งถึงร้าน ไม่มีการชำระเงินจริง และรหัสบัตรของขวัญยังใช้ที่ร้านไม่ได้	This order was not sent to the salon, no real payment was made, and gift card codes cannot be redeemed.
 สถานะการชำระเงิน: ไม่มีการชำระเงินจริง	Payment status: no real payment was made
 รหัสนี้ยังไม่สามารถใช้ที่ร้านได้	This code cannot be redeemed at the salon.
 บัตรของขวัญมีอายุ 180 วันนับจากวันที่ซื้อ	Gift cards are valid for 180 days from purchase.
 เลือกบัตรตามมูลค่าหรือเลือกแพ็กเกจบริการ บัตรมีอายุ 180 วัน	Choose a gift card value or a service package. Cards are valid for 180 days.
-บัญชีนี้ใช้ได้เฉพาะเบราว์เซอร์นี้ ข้อมูลไม่ได้ส่งถึงร้าน กรุณาอย่าใช้รหัสผ่านที่ใช้จริง	This account is available only in this browser; information is not sent to the salon. Do not use a real password.
 บัญชีนี้ใช้ได้เฉพาะเบราว์เซอร์นี้ จึงไม่สามารถกู้รหัสผ่านทางอีเมลได้	This account is available only in this browser, so email password recovery is unavailable.
 ข้อมูลบัญชีและความเป็นส่วนตัว	Account information and privacy
-ข้อมูลนี้อยู่ในเบราว์เซอร์ที่ใช้งานและไม่ได้ส่งถึงร้าน โปรดอย่ากรอกข้อมูลสุขภาพหรือรหัสผ่านที่ใช้จริง	This information remains in this browser and is not sent to the salon. Do not enter health details or a real password.
 รับทราบข้อมูลบัญชีและความเป็นส่วนตัว *	I acknowledge the account information and privacy notice *
-ข้อมูลบัญชีและรายการอยู่ในเบราว์เซอร์นี้ และไม่ได้ส่งถึงร้าน	Your account and entries remain in this browser and are not sent to the salon.
 สมัครสมาชิกสำเร็จ กรุณาเข้าสู่ระบบ	Registration complete. Please sign in.
-ยังไม่ได้ส่งถึงร้าน	Not sent to the salon
 ยังไม่ได้รับการยืนยันจากร้าน	Not confirmed by the salon
 รายการที่บันทึก	Saved entry
 ยังไม่มีการชำระเงินจริง	No real payment has been made
@@ -1155,15 +1018,12 @@ PromptPay จำลอง	Simulated PromptPay
 ไม่พบผลิตภัณฑ์ที่ค้นหา ลองเปลี่ยนคำค้นหรือหมวดหมู่	No products found. Try another search or category.
 ผลิตภัณฑ์ดูแลเส้นผมและความงามสำหรับการดูแลตัวเองในทุกวัน	Hair and beauty products for everyday care.
 ผลิตภัณฑ์มีจำหน่ายที่ร้าน MY88 SALON · ภาพและข้อมูลเป็นภาพประกอบ กรุณาสอบถามร้านเพื่อยืนยัน	Products are available at MY88 SALON. Images and details are illustrative; please confirm with the salon.
-บัตรของขวัญนี้เป็นรายการทดลอง ยังใช้ที่ร้านไม่ได้ กรุณาสอบถามร้านเพื่อยืนยันรายละเอียด	These gift cards are previews and cannot be redeemed. Please confirm details with the salon.
-เลือกบัตรตามมูลค่าหรือเลือกแพ็กเกจบริการ รายการนี้เป็นรายการทดลองและยังใช้ที่ร้านไม่ได้	Choose a gift value or service package. This is a preview and cannot be redeemed.
 เลือกบริการ ช่าง วันและเวลา แล้วตรวจสอบรายละเอียดการจอง	Choose services, a stylist, date and time, then review your appointment.
 เป็นสมาชิก MY88 SALON อยู่แล้ว?	Already a MY88 SALON member?
 เข้าสู่ระบบเพื่อจองคิวได้รวดเร็วยิ่งขึ้น	Sign in for faster booking
 2 เลือกช่าง วัน เวลา และโต๊ะ	2 Choose stylist, date, time and table
 เลือกโต๊ะรับบริการ	Choose a service table
 เลือกโต๊ะหรือให้ร้านช่วยจัดโต๊ะที่เหมาะสมกับบริการของคุณ	Choose a table or let the salon arrange one suited to your services.
-การเลือกโต๊ะนี้เป็นตัวอย่าง ยังไม่ได้ส่งถึงร้านหรือยืนยันโต๊ะจริง	This table selection is a preview and has not been sent to the salon or confirmed.
 เลือกวันและเวลาเพื่อดูโต๊ะที่ว่าง	Choose a date and time to see available tables.
 ให้ร้านเลือกโต๊ะให้	Let the salon choose
 ทางร้านจะจัดโต๊ะที่เหมาะสมกับบริการของคุณ	The salon will arrange a table suited to your services.
@@ -1185,7 +1045,6 @@ PromptPay จำลอง	Simulated PromptPay
 เปลี่ยนโต๊ะ	Change table
 เปลี่ยนโต๊ะรับบริการ	Change service table
 บันทึกโต๊ะ	Save table
-การเลือกโต๊ะนี้เป็นตัวอย่าง ยังไม่ได้ส่งถึงร้าน	This table selection is a preview and has not been sent to the salon.
 สรุปก่อนยืนยัน	Review summary
 แก้ไข	Edit
 เพิ่มหรือแก้ไขบริการ	Add or edit services
@@ -1203,8 +1062,6 @@ PromptPay จำลอง	Simulated PromptPay
 ประโยชน์	Benefits
 เหมาะสำหรับ	Suitable for
 ตรวจสอบบัตรของขวัญ	Review gift card
-รายการนี้ไม่ได้ส่งถึงร้าน ไม่มีการชำระเงินจริง และรหัสบัตรของขวัญยังใช้ที่ร้านไม่ได้	This is not sent to the salon, no payment is made, and the gift card code cannot be redeemed.
-รายการไม่ได้ส่งถึงร้าน ไม่มีการชำระเงินจริง และรหัสนี้ยังใช้ที่ร้านไม่ได้	This is not sent to the salon, no payment is made, and this code cannot be redeemed.
 บันทึกบัตรของขวัญ	Save gift card
 บันทึกบัตรของขวัญแล้ว	Gift card saved
 แก้ไขข้อมูล	Edit details
@@ -1250,8 +1107,6 @@ PromptPay จำลอง	Simulated PromptPay
       else if ((match = key.match(/^(.*?) · ฿([\d,]+) · (\d+) นาที$/))) result = `${serviceItem(match[1])} · ฿${match[2]} · ${match[3]} min`;
       else if (key.includes(' · ฿') && key.split(' / ').every(part => /^.+ · ฿[\d,]+$/.test(part) && dictionary.has(part.split(' · ')[0].replace(/ \(.+\)$/, '')))) result = key.split(' / ').map(serviceItem).join(' / ');
       else if ((match = key.match(/^โต๊ะรับบริการ: (.+)$/))) result = `Service table: ${dictionary.get(match[1]) || match[1]}`;
-      else if ((match = key.match(/^โต๊ะ (T\d+) \(ตัวอย่าง\)$/))) result = `Table ${match[1]} (preview)`;
-      else if ((match = key.match(/^ให้ร้านเลือกโต๊ะให้ · (T\d+) \(ตัวอย่าง\)$/))) result = `Salon-arranged table · ${match[1]} (preview)`;
       else if ((match = key.match(/^สิ้นสุดโดยประมาณ (\d{2}:\d{2}) น\.$/))) result = `Estimated finish ${match[1]}`;
       else if ((match = key.match(/^หมายเลขการจอง (.+)$/))) result = `Booking reference ${match[1]}`;
       else if ((match = key.match(/^บริการ: (.+)$/)) && match[1].includes(' · ')) result = 'Services: ' + match[1].split(' / ').map(serviceItem).join(' / ');
@@ -1303,7 +1158,6 @@ PromptPay จำลอง	Simulated PromptPay
       else if ((match = key.match(/^(\d+) นาที$/))) result = `${match[1]} min`;
       else if ((match = key.match(/^นำ (.+) ออกจากรายการ$/)) && dictionary.has(match[1])) result = `Remove ${dictionary.get(match[1])} from selection`;
       else if ((match = key.match(/^พบบริการ (\d+) รายการ$/))) result = `${match[1]} services found`;
-      else if ((match = key.match(/^แสดงผลงานตัวอย่าง (\d+) รายการ$/))) result = `Showing ${match[1]} examples`;
       else if ((match = key.match(/^(\d+) รายการ$/))) result = `${match[1]} services`;
       else if ((match = key.match(/^(.*?) ราคา (฿[\d,]+)$/)) && dictionary.has(match[1])) result = `${dictionary.get(match[1])} — ${match[2]}`;
       else if ((match = key.match(/^ลบ (.+)$/)) && dictionary.has(match[1])) result = `Remove ${dictionary.get(match[1])}`;

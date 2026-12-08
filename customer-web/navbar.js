@@ -22,7 +22,7 @@ window.MY88SwitchDrafts = function (nextOwner) {
     const next = nextOwner || 'guest';
     if (current === next) return;
     ['my88Booking','my88BookingDraft','my88SelectedServices','my88ServiceVariants'].forEach(key => {
-      const archive = owner => 'my88.preview.draft.' + encodeURIComponent(owner) + '.' + key;
+      const archive = owner => 'my88.draft.' + encodeURIComponent(owner) + '.' + key;
       const value = sessionStorage.getItem(key);
       // Older versions could leave a confirmed member booking in the guest
       // slot after sign-out; retain it under its recorded owner during migration.

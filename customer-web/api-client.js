@@ -1,4 +1,4 @@
-/* ตัวเรียก API ของ Salon CRM สำหรับเว็บลูกค้า (แทน local-auth.js / local-data.js ของต้นฉบับ)
+/* ตัวเรียก API ของ Salon CRM สำหรับเว็บลูกค้า (แทนบัญชีและข้อมูลในเบราว์เซอร์ของดีไซน์ต้นฉบับ)
  * window.SalonApi: api, saveSession, clearSession, currentUser, isLoggedIn, requireLogin, logout, safeNext
  * token เก็บใน localStorage['salon.customer.auth'] = { accessToken, refreshToken, user }
  */
@@ -100,7 +100,7 @@
 
   window.SalonApi = Object.freeze({ api, saveSession, clearSession, currentUser, isLoggedIn, requireLogin, logout, safeNext });
 
-  // ปุ่ม "แสดงรหัสผ่าน" (ย้ายมาจาก local-auth.js ของต้นฉบับ)
+  // ปุ่ม "แสดงรหัสผ่าน" (ย้ายมาจากสคริปต์บัญชีของดีไซน์ต้นฉบับ)
   document.addEventListener('click', (event) => {
     const button = event.target.closest?.('[data-password-toggle]');
     if (!button) return;
