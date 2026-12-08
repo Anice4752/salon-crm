@@ -23,3 +23,12 @@ export function healthAnswerRows(h) {
   if (h.conditions && h.conditions.trim()) rows.push(['โรคประจำตัว/ข้อควรระวัง', h.conditions.trim()]);
   return rows;
 }
+
+/** เริ่มบริการจากนัด: ค่าเริ่มต้น = โต๊ะที่ลูกค้าจองไว้ (ถ้ายังว่าง) ไม่งั้นโต๊ะว่างตัวแรก */
+export function startTableChoice(appointment, free) {
+  const booked = appointment?.table_number;
+  return {
+    defaultValue: free.some((t) => t.table_number === booked) ? booked : free[0]?.table_number,
+    options: free.map((t) => ({ value: t.table_number, label: t.display_name ? `โต๊ะ ${t.table_number} — ${t.display_name}` : `โต๊ะ ${t.table_number}` })),
+  };
+}

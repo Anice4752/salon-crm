@@ -7,7 +7,7 @@ import MonthCalendar from '../../components/MonthCalendar.jsx';
 import { dayForMonth, groupByDay, isSaneDay, monthRange } from '../../lib/calendar.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
 import { firstMissing } from '../../lib/missing.js';
-import { tableText } from '../../lib/tables-health.js';
+import { startTableChoice, tableText } from '../../lib/tables-health.js';
 import { AllergyTag, Empty, ErrorText, Field, FieldGroup, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 const STATUS = { PENDING: ['รอยืนยัน', 'bg-amber-100 text-amber-800'], CONFIRMED: ['ยืนยันแล้ว', 'bg-sky-100 text-sky-800'], IN_SERVICE: ['กำลังบริการ', 'bg-brand-100 text-brand-700'], DONE: ['เสร็จ', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100 text-stone-700'] };
@@ -41,8 +41,7 @@ export default function Appointments() {
   const start = async (a) => {
     const free = (tables.data || []).filter((t) => t.status !== 'BUSY');
     if (!free.length) { toast('ไม่มีโต๊ะว่างตอนนี้', 'warning'); return; }
-    const table = await ask({ title: `เริ่มบริการ: ${a.customer_name}`, label: 'เปิด Session ที่โต๊ะ', defaultValue: free.some((t) => t.table_number === a.table_number) ? a.table_number : free[0].table_number, okText: 'เปิด Session',
-      options: free.map((t) => ({ value: t.table_number, label: t.display_name ? `โต๊ะ ${t.table_number} — ${t.display_name}` : `โต๊ะ ${t.table_number}` })) });
+    const table = await ask({ title: `เริ่มบริการ: ${a.customer_name}`, label: 'เปิด Session ที่โต๊ะ', ...startTableChoice(a, free), okText: 'เปิด Session' });
     if (!table) return;
     try {
       const s = await api('/sessions', { method: 'POST', body: { table_number: table, customer_id: a.customer_id, staff_id: a.staff_id || undefined, appointment_id: a.appointment_id } });
