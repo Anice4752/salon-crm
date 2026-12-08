@@ -120,9 +120,9 @@ router.put('/:id', requireStaff(), ah(async (req, res) => {
 router.put('/history/:historyId', requireStaff(),
   upload.fields([{ name: 'before', maxCount: 1 }, { name: 'after', maxCount: 1 }]),
   ah(async (req, res) => {
+    // สูตร (formula_notes) แก้ที่นี่ไม่ได้ ต้องผ่าน "แก้ไขสูตร" เพื่อให้ตรงกับสต๊อกและมี audit — ช่องที่ส่งมาจะถูกตัดทิ้ง
     const d = parse(z.object({
       hair_condition: z.string().max(2000).optional(),
-      formula_notes: z.string().min(1).max(4000).optional(),
     }), req.body);
     const row = await withTransaction(async (db) => {
       const { rows: [h] } = await db.query('SELECT * FROM service_history WHERE history_id=$1 FOR UPDATE', [req.params.historyId]);
@@ -130,10 +130,10 @@ router.put('/history/:historyId', requireStaff(),
       const before = await savePhoto(req.files?.before?.[0], db);
       const after = await savePhoto(req.files?.after?.[0], db);
       const { rows: [updated] } = await db.query(
-        `UPDATE service_history SET hair_condition=COALESCE($1, hair_condition), formula_notes=COALESCE($2, formula_notes),
-                before_photo_url=COALESCE($3, before_photo_url), after_photo_url=COALESCE($4, after_photo_url)
-          WHERE history_id=$5 RETURNING *`,
-        [d.hair_condition ?? null, d.formula_notes ?? null, before, after, h.history_id]);
+        `UPDATE service_history SET hair_condition=COALESCE($1, hair_condition),
+                before_photo_url=COALESCE($2, before_photo_url), after_photo_url=COALESCE($3, after_photo_url)
+          WHERE history_id=$4 RETURNING *`,
+        [d.hair_condition ?? null, before, after, h.history_id]);
       // รูปเดิมที่ถูกแทนที่ไม่มีใครอ้างถึงแล้ว ลบทิ้งไม่ให้ฐานข้อมูลบวม
       await deletePhotos([before && h.before_photo_url, after && h.after_photo_url], db);
       return updated;

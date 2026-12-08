@@ -240,8 +240,10 @@ function HistoryEditor({ h, onSaved }) {
   };
   return (
     <Card>
-      <Muted>{h.formula_notes}</Muted>
-      <Input label="สภาพเส้นผม" value={cond} onChangeText={setCond} multiline style={{ marginTop: 6 }} />
+      <Text style={{ fontWeight: '600' }}>สูตรที่ใช้</Text>
+      <Text>{h.formula_notes || '—'}</Text>
+      <Muted>เปลี่ยนสูตรได้ที่ปุ่ม "แก้ไขสูตร"</Muted>
+      <Input label="สภาพเส้นผม / โน้ตการทำ" hint="ลูกค้าเห็นข้อความนี้ในหน้าประวัติทำผม" placeholder="เช่น ผมแห้ง / ทิ้งไว้ 30 นาที" value={cond} onChangeText={setCond} multiline style={{ marginTop: 6 }} />
       <View style={{ flexDirection: 'row', gap: 10, marginBottom: 10 }}>
         {[['before', 'Before', 'รูปก่อนทำ', h.before_photo_url], ['after', 'After', 'รูปหลังทำ', h.after_photo_url]].map(([key, label, th, url]) => {
           const uri = photos[key]?.uri || (url ? assetUrl(url) : null);

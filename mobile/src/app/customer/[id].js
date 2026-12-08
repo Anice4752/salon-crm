@@ -24,7 +24,7 @@ export default function CustomerDetail() {
           <View style={s.row}><Text style={{ fontWeight: '700' }}>{h.preset_name || 'บริการ'}</Text><Muted>{dateTime(h.created_at)}</Muted></View>
           <Muted>ช่าง {h.staff_name}</Muted>
           {h.chemicals.length > 0 && <Text style={{ marginTop: 4 }}>{h.chemicals.map((x) => `${x.product_name} ${qty(x.quantity_used, x.unit)}`).join(', ')}</Text>}
-          {h.hair_condition ? <Text style={{ marginTop: 4 }}>สภาพผม: {h.hair_condition}</Text> : null}
+          {h.hair_condition ? <Text style={{ marginTop: 4 }}>สภาพผม / โน้ต: {h.hair_condition}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
             {h.before_photo_url && <PhotoThumb uri={assetUrl(h.before_photo_url)} label="รูปก่อนทำ" />}
             {h.after_photo_url && <PhotoThumb uri={assetUrl(h.after_photo_url)} label="รูปหลังทำ" />}

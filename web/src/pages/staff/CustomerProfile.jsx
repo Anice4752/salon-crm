@@ -37,7 +37,7 @@ export default function CustomerProfile() {
               <div key={h.history_id} className="rounded-lg border border-stone-200 p-3 text-sm">
                 <div className="flex justify-between"><b>{h.preset_name || 'บริการ'}</b><span className="text-stone-500">{dateTime(h.created_at)} · {h.staff_name}</span></div>
                 <div className="mt-1 text-stone-600">{h.formula_notes}</div>
-                {h.hair_condition && <div className="mt-1"><b>สภาพผม:</b> {h.hair_condition}</div>}
+                {h.hair_condition && <div className="mt-1"><b>สภาพผม / โน้ต:</b> {h.hair_condition}</div>}
                 {h.chemicals.length > 0 && <div className="mt-1 text-sm text-stone-700">เคมีที่ใช้: {h.chemicals.map((x) => `${x.product_name} ${qty(x.quantity_used, x.unit)}`).join(', ')}</div>}
                 {(h.before_photo_url || h.after_photo_url) && (
                   <div className="mt-2 flex gap-2">

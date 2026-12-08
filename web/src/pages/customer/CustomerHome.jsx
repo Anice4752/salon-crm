@@ -48,7 +48,7 @@ export default function CustomerHome() {
           <div key={h.history_id} className="card text-sm">
             <div className="flex justify-between"><b>{h.preset_name || 'บริการ'}</b><span className="text-xs text-stone-600">{dateTime(h.created_at)}</span></div>
             <div className="text-stone-500">ช่าง {h.staff_name}</div>
-            {h.hair_condition && <div className="mt-1">สภาพผม: {h.hair_condition}</div>}
+            {h.hair_condition && <div className="mt-1">สภาพผม / โน้ต: {h.hair_condition}</div>}
             <div className="mt-2 flex gap-2">{h.before_photo_url && <PhotoThumb src={assetUrl(h.before_photo_url)} label="รูปก่อนทำ" className="h-24" />}{h.after_photo_url && <PhotoThumb src={assetUrl(h.after_photo_url)} label="รูปหลังทำ" className="h-24" />}</div>
           </div>
         )))}

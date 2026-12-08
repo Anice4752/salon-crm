@@ -292,8 +292,6 @@ function FormulaEditor({ line, sessionId, onClose, onSaved }) {
 
 function HistoryEditor({ h, onSaved }) {
   const [cond, setCond] = useState(h.hair_condition || '');
-  const [notes, setNotes] = useState(h.formula_notes || '');
-  useEffect(() => { setNotes(h.formula_notes || ''); }, [h.formula_notes]); // แก้สูตรแล้วโน้ตสูตรเปลี่ยนตาม
   const [before, setBefore] = useState(null);
   const [after, setAfter] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -302,7 +300,7 @@ function HistoryEditor({ h, onSaved }) {
   const openZoom = (file, url, label) => setZoom(file ? { src: URL.createObjectURL(file), label, revoke: true } : { src: assetUrl(url), label });
   const toast = useToast();
   // เตือนเมื่อเลือกรูป/แก้โน้ตแล้วยังไม่กดบันทึก (กันรูป Before/After หาย)
-  const dirty = Boolean(before || after) || cond !== (h.hair_condition || '') || notes !== (h.formula_notes || '');
+  const dirty = Boolean(before || after) || cond !== (h.hair_condition || '');
   useEffect(() => {
     if (!dirty) return undefined;
     const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
@@ -313,15 +311,19 @@ function HistoryEditor({ h, onSaved }) {
     setBusy(true);
     const form = new FormData();
     form.append('hair_condition', cond);
-    form.append('formula_notes', notes);
     if (before) form.append('before', before);
     if (after) form.append('after', after);
     try { await api(`/customers/history/${h.history_id}`, { method: 'PUT', form }); toast('บันทึกประวัติแล้ว'); setBefore(null); setAfter(null); onSaved(); } catch (e) { toast(e.message, 'error'); } finally { setBusy(false); }
   };
   return (
     <div className="rounded-lg border border-stone-200 p-3">
-      <Field label="สูตร/โน้ตการทำ"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-      <div className="mt-2"><Field label="สภาพเส้นผม"><textarea className="input" rows={2} placeholder="เช่น ผมแห้ง ปลายแตก ผ่านการทำสีมาแล้ว 2 ครั้ง" value={cond} onChange={(e) => setCond(e.target.value)} /></Field></div>
+      {/* สูตรอ่านอย่างเดียว: เปลี่ยนผ่าน "แก้ไขสูตร" เท่านั้น เพื่อให้ตรงกับสต๊อกที่ตัดจริง */}
+      <div className="text-sm">
+        <div className="font-medium text-stone-700">สูตรที่ใช้</div>
+        <div className="mt-0.5 text-stone-800">{h.formula_notes || '—'}</div>
+        <div className="mt-0.5 text-xs text-stone-600">เปลี่ยนสูตรได้ที่ปุ่ม "แก้ไขสูตร"</div>
+      </div>
+      <div className="mt-2"><Field label="สภาพเส้นผม / โน้ตการทำ" hint="ลูกค้าเห็นข้อความนี้ในหน้าประวัติทำผม"><textarea className="input" rows={2} placeholder="เช่น ผมแห้ง ปลายแตก / ทิ้งไว้ 30 นาที อบไฟ 15 นาที" value={cond} onChange={(e) => setCond(e.target.value)} /></Field></div>
       <div className="mt-2 grid grid-cols-2 gap-3">
         {[['Before', 'รูปก่อนทำ', h.before_photo_url, setBefore, before], ['After', 'รูปหลังทำ', h.after_photo_url, setAfter, after]].map(([label, th, url, set, file]) => (
           <div key={label}>

@@ -27,12 +27,14 @@
 | 13 | 7 ธ.ค. 2026 | `release/ux-and-salon-features` | (commit ที่มีไฟล์นี้) | `salon-crm-after-ux-and-salon-features.zip` | เฟส 1–6 ครบ (UX ระดับ 1–3, แพ้สาร, บริการที่จอง, รูปใหญ่, แก้สูตร, วันเกิด) — **เวอร์ชันที่ขึ้น deploy อยู่ตอนนี้** สรุปใน `docs/RELEASE-2026-12-07.md` |
 | 14 | 7 ธ.ค. 2026 | `backup/before-demo-reseed` | `fd5d61e` | `salon-crm-before-demo-reseed-fd5d61e.zip` + `neon-data-before-demo-reseed-2026-12-07.json` | เหมือนข้อ 13 (push แล้ว) ก่อนล้างข้อมูลและแก้ปุ่มบนมือถือ — ไฟล์ JSON คือข้อมูล Neon ทั้งหมดก่อนล้าง |
 | 15 | 7 ธ.ค. 2026 | `release/demo-data-and-mobile-fixes` | (commit ที่มีไฟล์นี้) | `salon-crm-after-demo-data-and-mobile-fixes.zip` | ข้อมูลทดสอบชุดใหม่ + ปุ่มบนมือถือ + ไม่เตะออกเมื่อเซิร์ฟเวอร์ยุ่ง (`CHANGES-2026-12.md` ข้อ 16) — push ขึ้น `main` แล้ว 7 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
+| 16 | 8 ธ.ค. 2026 | `backup/before-readonly-formula` | `3d1b9d6` | `salon-crm-before-readonly-formula-3d1b9d6.zip` | เหมือนข้อ 15 (push แล้ว) ก่อนทำสูตรในหน้า Session ให้อ่านอย่างเดียว |
+| 17 | 8 ธ.ค. 2026 | `release/readonly-formula` | (commit ที่มีไฟล์นี้) | `salon-crm-after-readonly-formula.zip` | สูตรอ่านอย่างเดียว + ช่อง "สภาพเส้นผม / โน้ตการทำ" (`CHANGES-2026-12.md` ข้อ 17) — commit ในเครื่องแล้ว **ยังไม่ push** รอเจ้าของร้านทดสอบ |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
 | ไฟล์ | สร้างเมื่อ | มีอะไร |
 |---|---|---|
-| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 7 ธ.ค. 2026 (หลังข้อ 15) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
+| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 8 ธ.ค. 2026 (หลังข้อ 17) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
 | `neon-data-2026-12-07.json` | 7 ธ.ค. 2026 (ก่อน commit ข้อ 4) | ข้อมูลทุกตารางบน Neon แบบ JSON (29 ตาราง ~44 KB) เป็นข้อมูลจำลองทั้งหมด |
 | `neon-data-before-ux-level1.json` | 7 ธ.ค. 2026 (ก่อนรัน `fix-allergies.js`) | ข้อมูลทุกตารางบน Neon รวมรูปในตาราง `photos` (~1.5 MB) มีค่า `allergies` เดิมของลูกค้า #4, #5, #6, #13 |
 
@@ -66,9 +68,15 @@
 - ย่อเป็น WebP ≤ 1280px และหมุนตาม EXIF (`sharp`), อัปโหลดทับแล้วลบรูปเก่า
 - ลบโค้ดเก็บไฟล์บนดิสก์และ Cloudinary ออก
 
-### UX + ฟีเจอร์ร้าน — `release/ux-and-salon-features` (= จุดสำรองที่ 13, ปัจจุบัน)
+### UX + ฟีเจอร์ร้าน — `release/ux-and-salon-features` (= จุดสำรองที่ 13)
 - เฟส 1 UX ระดับ 1 + ช่องแพ้สาร, เฟส 2 เปิดโต๊ะเห็นบริการที่จอง, เฟส 3 กดดูรูปใหญ่, เฟส 4 แก้สูตรระหว่างทำ, เฟส 5 วันเกิดลูกค้า (+ ป้ายนับถอยหลัง), เฟส 6 UX ระดับ 2–3
 - ไม่มีตารางหรือคอลัมน์ใหม่ สรุปทั้งหมดใน `docs/RELEASE-2026-12-07.md`
+
+### ข้อมูลทดสอบ + ปุ่มบนมือถือ — `release/demo-data-and-mobile-fixes` (= จุดสำรองที่ 15)
+- ข้อมูลจำลองชุดใหม่บน Neon, ปุ่มที่กดไม่ได้บนเว็บมือถือ, ไม่เตะออกเมื่อเซิร์ฟเวอร์ยุ่ง (`CHANGES-2026-12.md` ข้อ 16)
+
+### สูตรอ่านอย่างเดียว — `release/readonly-formula` (= จุดสำรองที่ 17, ปัจจุบัน)
+- หน้า Session แสดงสูตรแบบอ่านอย่างเดียว เปลี่ยนได้ทาง "แก้ไขสูตร" เท่านั้น โน้ตการทำย้ายไปช่อง "สภาพเส้นผม / โน้ตการทำ" และ API ไม่เขียนทับ `formula_notes` อีก (`CHANGES-2026-12.md` ข้อ 17)
 
 ---
 
