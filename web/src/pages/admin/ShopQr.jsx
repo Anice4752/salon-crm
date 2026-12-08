@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { PageHeader } from '../../components/ui.jsx';
+import { customerRegisterUrl } from '../../lib/customerWeb.js';
 
-/** FR-09: QR ให้ลูกค้าสแกนลงทะเบียนเอง / เช็ค Voucher */
+/** FR-09: QR ให้ลูกค้าสแกนลงทะเบียนเอง — สมัครได้ทางเดียวคือเว็บลูกค้า */
 export default function ShopQr() {
-  const url = `${window.location.origin}/register`;
+  const url = customerRegisterUrl();
   const [img, setImg] = useState('');
   useEffect(() => { QRCode.toDataURL(url, { width: 400, margin: 1 }).then(setImg); }, [url]);
   return (

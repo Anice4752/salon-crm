@@ -15,7 +15,6 @@ export function AuthProvider({ children }) {
     user: auth?.user || null,
     loginStaff: async (username, password) => authStore.set(await api('/auth/staff/login', { method: 'POST', body: { username, password } })),
     loginCustomer: async (phone, password) => authStore.set(await api('/auth/customer/login', { method: 'POST', body: { phone, password } })),
-    register: async (data) => authStore.set(await api('/auth/customer/register', { method: 'POST', body: data })),
     logout: async () => {
       try { await api('/auth/logout', { method: 'POST', body: { refreshToken: authStore.get()?.refreshToken } }); } catch { /* ignore */ }
       await authStore.set(null);
