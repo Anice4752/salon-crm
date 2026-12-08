@@ -7,7 +7,7 @@ import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { assertWithinHours, localTimestamp } from '../lib/hours.js';
-import { resolveTable } from '../lib/tables.js';
+import { resolveTable, tableOptions } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
 import { requireCustomer, requireStaff } from '../middleware/auth.js';
 import { deletePhotos, savePhoto } from '../lib/photos.js';
@@ -199,12 +199,71 @@ meRouter.put('/', ah(async (req, res) => {
   res.json(c);
 }));
 
-meRouter.get('/appointments', ah(async (req, res) => {
-  const { rows } = await query(
-    `SELECT a.*, s.service_name, st.staff_name, ${SERVICES_SQL} FROM appointments a
+const MY_APPOINTMENT_SQL = `SELECT a.*, s.service_name, st.staff_name, t.display_name AS table_display_name, ${SERVICES_SQL}
+       FROM appointments a
        LEFT JOIN services s USING (service_id) LEFT JOIN staff st USING (staff_id)
-      WHERE a.customer_id=$1 ORDER BY a.appointment_time DESC LIMIT 50`, [req.user.sub]);
+       LEFT JOIN salon_tables t ON t.table_number = a.table_number`;
+
+meRouter.get('/appointments', ah(async (req, res) => {
+  const { rows } = await query(`${MY_APPOINTMENT_SQL} WHERE a.customer_id=$1 ORDER BY a.appointment_time DESC LIMIT 50`, [req.user.sub]);
   res.json(rows);
+}));
+
+meRouter.get('/vouchers', ah(async (req, res) => res.json(await customerVouchers(req.user.sub))));
+
+/** นัดของลูกค้าคนนี้ หรือ 404 */
+async function myAppointment(db, id, customerId, lock = false) {
+  const { rows: [a] } = await db.query(
+    `SELECT * FROM appointments WHERE appointment_id=$1 AND customer_id=$2${lock ? ' FOR UPDATE' : ''}`, [id, customerId]);
+  if (!a) throw notFound('ไม่พบนัดนี้');
+  return a;
+}
+const myServiceIds = async (db, a) => {
+  const { rows } = await db.query('SELECT service_id FROM appointment_services WHERE appointment_id=$1', [a.appointment_id]);
+  return rows.length ? rows.map((r) => r.service_id) : [a.service_id].filter((x) => x != null);
+};
+
+// โต๊ะว่างสำหรับเลื่อนนัดของตัวเอง (ไม่นับนัดนี้เอง)
+meRouter.get('/appointments/:id/tables', ah(async (req, res) => {
+  const q = parse(z.object({ date: z.iso.date(), time: z.string().regex(/^\d{2}:\d{2}$/, 'เวลาไม่ถูกต้อง') }), req.query);
+  const a = await myAppointment({ query }, Number(req.params.id), req.user.sub);
+  const db = { query };
+  const serviceIds = await myServiceIds(db, a);
+  const minutes = await bookingMinutes(db, serviceIds);
+  res.set('Cache-Control', 'no-store');
+  res.json({ tables: await tableOptions(db, { start: `${q.date} ${q.time}:00`, minutes, serviceIds, excludeId: a.appointment_id }) });
+}));
+
+// เลื่อนนัดของตัวเอง: ตรวจเวลาเปิดร้าน ช่าง โต๊ะ และนัดอื่นของตัวเองใหม่ทั้งหมด (ไม่นับนัดนี้) → สำเร็จแล้วกลับเป็นรอร้านยืนยัน
+meRouter.patch('/appointments/:id', ah(async (req, res) => {
+  const d = parse(z.object({
+    appointment_time: z.string().datetime({ offset: true }).or(z.string().datetime({ local: true })),
+    staff_id: z.coerce.number().int().optional().nullable(),
+    table_mode: z.enum(['manual', 'auto']).optional(),
+    table_number: z.string().trim().max(20).optional().nullable(),
+  }), req.body);
+  const start = localTimestamp(d.appointment_time);
+  if (new Date(start.replace(' ', 'T')) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
+  const row = await withTransaction(async (db) => {
+    await lockBookings(db);
+    const old = await myAppointment(db, Number(req.params.id), req.user.sub, true);
+    if (!['PENDING', 'CONFIRMED'].includes(old.status) || new Date(old.appointment_time) < new Date()) throw badRequest('เลื่อนนัดนี้ไม่ได้');
+    const staffId = d.staff_id !== undefined ? d.staff_id : old.staff_id;
+    if (staffId != null && !(await listStylists(db)).some((s) => s.staff_id === staffId)) throw badRequest('เลือกช่างไม่ถูกต้อง');
+    const serviceIds = await myServiceIds(db, old);
+    const minutes = await bookingMinutes(db, serviceIds);
+    assertWithinHours(start, minutes);
+    await assertBookable(db, { start, minutes, staffId, excludeId: old.appointment_id, customerId: req.user.sub });
+    const mode = d.table_mode ?? old.table_mode ?? 'auto';
+    const tableNumber = d.table_number !== undefined ? d.table_number : old.table_number;
+    const table = await resolveTable(db, { mode, tableNumber, start, minutes, serviceIds, excludeId: old.appointment_id });
+    await db.query(
+      `UPDATE appointments SET appointment_time=$1, staff_id=$2, table_number=$3, table_mode=$4, status='PENDING' WHERE appointment_id=$5`,
+      [start, staffId, table, mode, old.appointment_id]);
+    const { rows: [updated] } = await db.query(`${MY_APPOINTMENT_SQL} WHERE a.appointment_id=$1`, [old.appointment_id]);
+    return updated;
+  });
+  res.json(row);
 }));
 
 // จองคิวล่วงหน้า (Use Case: ลูกค้า) — เว็บลูกค้าส่ง service_ids หลายรายการ, เว็บ/แอปเดิมส่ง service_id เดียว
