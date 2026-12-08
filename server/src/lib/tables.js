@@ -82,3 +82,50 @@ export async function resolveTable(db, { mode = 'auto', tableNumber = null, star
   await assertTableFree(db, { tableNumber, start, minutes, excludeId });
   return tableNumber;
 }
+
+/** โต๊ะนี้รับบริการทุกหมวดใน serviceIds หรือไม่ (โต๊ะที่ปิดอยู่ = ไม่รับ) */
+export async function tableIsCompatible(db, tableNumber, serviceIds) {
+  return (await compatibleTables(db, serviceIds)).some((t) => t.table_number === tableNumber);
+}
+
+/** เวลา HH:MM ของ timestamp (เวลาไทย) */
+const HHMM_SQL = (col) => `to_char(${col}, 'HH24:MI')`;
+
+/**
+ * คำเตือนตอนเปิดโต๊ะ: โต๊ะนี้มีนัดของลูกค้าคนอื่นที่กำลังอยู่ในช่วงนัด หรือจะเริ่มภายใน 60 นาที → ข้อความ; ไม่มี → null
+ * ไม่บล็อกการเปิดโต๊ะ (walk-in ยังเปิดได้)
+ */
+export async function sessionTableWarning(db, { tableNumber, customerId }) {
+  const { rows: [a] } = await db.query(
+    `SELECT c.customer_name, ${HHMM_SQL('a.appointment_time')} AS time FROM appointments a JOIN customers c USING (customer_id)
+      WHERE a.table_number = $1 AND a.customer_id <> $2 AND a.status IN ('PENDING','CONFIRMED')
+        AND a.appointment_time < LOCALTIMESTAMP + INTERVAL '60 minutes' AND ${END_SQL} > LOCALTIMESTAMP
+      ORDER BY a.appointment_time LIMIT 1`, [tableNumber, customerId]);
+  return a ? `โต๊ะ ${tableNumber} มีนัดของ ${a.customer_name} เวลา ${a.time}` : null;
+}
+
+/** นัดถัดไปวันนี้ของแต่ละโต๊ะ (ยังไม่เริ่มหรือกำลังอยู่ในช่วงนัด) → Map(table_number → { appointment_id, time, customer_name }) */
+export async function nextAppointmentsToday(db) {
+  const { rows } = await db.query(
+    `SELECT DISTINCT ON (a.table_number) a.table_number, a.appointment_id, ${HHMM_SQL('a.appointment_time')} AS time, c.customer_name
+       FROM appointments a JOIN customers c USING (customer_id)
+      WHERE a.table_number IS NOT NULL AND a.status IN ('PENDING','CONFIRMED')
+        AND a.appointment_time::date = CURRENT_DATE AND ${END_SQL} > LOCALTIMESTAMP
+      ORDER BY a.table_number, a.appointment_time, a.appointment_id`);
+  return new Map(rows.map(({ table_number, ...r }) => [table_number, r]));
+}
+
+/** นัดในอนาคตที่ใช้โต๊ะนี้แต่โต๊ะปิดแล้ว หรือไม่รับบริการของนัดแล้ว (เรียกหลังแก้โต๊ะใน transaction เดียวกัน) */
+export async function appointmentsNeedingNewTable(db, tableNumber) {
+  const { rows } = await db.query(
+    `SELECT a.appointment_id, a.appointment_time, c.customer_name
+       FROM appointments a JOIN customers c USING (customer_id) JOIN salon_tables t ON t.table_number = a.table_number
+      WHERE a.table_number = $1 AND a.status IN ('PENDING','CONFIRMED') AND a.appointment_time >= LOCALTIMESTAMP
+        AND (NOT t.is_active OR (t.category_ids IS NOT NULL AND NOT t.category_ids @> (
+          SELECT COALESCE(array_agg(DISTINCT s.category_id) FILTER (WHERE s.category_id IS NOT NULL), '{}')::int[]
+            FROM services s
+           WHERE s.service_id IN (SELECT x.service_id FROM appointment_services x WHERE x.appointment_id = a.appointment_id)
+              OR (s.service_id = a.service_id AND NOT EXISTS (SELECT 1 FROM appointment_services x WHERE x.appointment_id = a.appointment_id)))))
+      ORDER BY a.appointment_time`, [tableNumber]);
+  return rows;
+}

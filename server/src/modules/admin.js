@@ -7,6 +7,7 @@ import { ah, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
+import { appointmentsNeedingNewTable } from '../lib/tables.js';
 
 export const router = Router();
 const COMMISSION_RATE = Number(process.env.COMMISSION_RATE || 0.1);
@@ -112,20 +113,37 @@ router.put('/services/:id', requireStaff('admin'), ah(async (req, res) => {
 
 // ---------------- Tables setup ----------------
 router.get('/tables/all', requireStaff('admin'), ah(async (_req, res) => res.json((await query('SELECT * FROM salon_tables ORDER BY table_number')).rows)));
+// โต๊ะ: ชื่อที่แสดง + หมวดบริการที่รับได้ (null/[] = ทุกหมวด)
+const displayName = z.string().trim().max(50).optional().nullable();
+const categoryIds = z.array(z.coerce.number().int()).max(50).optional().nullable();
+const noneMeansAll = (ids) => (ids && ids.length ? [...new Set(ids)] : null);
+
 router.post('/tables', requireStaff('admin'), ah(async (req, res) => {
-  const { table_number } = parse(z.object({ table_number: z.string().trim().min(1).max(20) }), req.body);
+  const d = parse(z.object({ table_number: z.string().trim().min(1).max(20), display_name: displayName, category_ids: categoryIds }), req.body);
   try {
-    res.status(201).json((await query('INSERT INTO salon_tables (table_number) VALUES ($1) RETURNING *', [table_number])).rows[0]);
+    res.status(201).json((await query(
+      'INSERT INTO salon_tables (table_number, display_name, category_ids) VALUES ($1,$2,$3) RETURNING *',
+      [d.table_number, d.display_name || null, noneMeansAll(d.category_ids)])).rows[0]);
   } catch (e) {
     if (e.code === '23505') throw conflict('มีโต๊ะนี้แล้ว');
     throw e;
   }
 }));
+// แก้โต๊ะ: ส่งเฉพาะช่องที่จะเปลี่ยน → คืนโต๊ะ + affected = นัดในอนาคตที่ต้องย้ายโต๊ะ (โต๊ะปิด/ไม่รับบริการของนัดแล้ว) ไม่ย้ายให้อัตโนมัติ
 router.put('/tables/:no', requireStaff('admin'), ah(async (req, res) => {
-  const { is_active } = parse(z.object({ is_active: z.boolean() }), req.body);
-  const { rows: [t] } = await query('UPDATE salon_tables SET is_active=$1 WHERE table_number=$2 RETURNING *', [is_active, req.params.no]);
-  if (!t) throw notFound();
-  res.json(t);
+  const d = parse(z.object({ is_active: z.boolean().optional(), display_name: displayName, category_ids: categoryIds }), req.body);
+  const result = await withTransaction(async (db) => {
+    const { rows: [t] } = await db.query(
+      `UPDATE salon_tables SET is_active = COALESCE($1, is_active),
+              display_name = CASE WHEN $2 THEN $3 ELSE display_name END,
+              category_ids = CASE WHEN $4 THEN $5::int[] ELSE category_ids END
+        WHERE table_number=$6 RETURNING *`,
+      [d.is_active ?? null, d.display_name !== undefined, d.display_name || null,
+        d.category_ids !== undefined, noneMeansAll(d.category_ids), req.params.no]);
+    if (!t) throw notFound();
+    return { ...t, affected: await appointmentsNeedingNewTable(db, t.table_number) };
+  });
+  res.json(result);
 }));
 
 // ---------------- Dashboard & reports ----------------

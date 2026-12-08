@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
-import { assertWithinHours } from '../lib/hours.js';
+import { assertWithinHours, localTimestamp } from '../lib/hours.js';
+import { assertTableFree, nextAppointmentsToday, sessionTableWarning, tableIsCompatible } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { claimAppointment, linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
@@ -30,7 +31,12 @@ router.get('/tables', requireStaff(), ah(async (_req, res) => {
       WHERE t.is_active
       ORDER BY t.table_number`);
   const today = todayInBangkok();
-  res.json(rows.map(({ dob, ...r }) => ({ ...withBirthday({ ...r, dob }, today), dob: undefined, status: r.session_id ? 'BUSY' : r.is_reserved ? 'RESERVED' : 'FREE' })));
+  const next = await nextAppointmentsToday({ query });
+  res.json(rows.map(({ dob, ...r }) => ({
+    ...withBirthday({ ...r, dob }, today), dob: undefined,
+    status: r.session_id ? 'BUSY' : r.is_reserved ? 'RESERVED' : 'FREE',
+    next_appointment: next.get(r.table_number) || null,
+  })));
 }));
 
 router.put('/tables/:no/reserve', requireStaff(), ah(async (req, res) => {
@@ -61,9 +67,10 @@ router.post('/sessions', requireStaff(), ah(async (req, res) => {
 
     // ส่ง appointment_id มา (กด "เริ่มบริการ" ในหน้าคิวนัด) → ต้องเป็นคิววันนี้ของลูกค้าคนนี้ที่ยังไม่เริ่ม
     // ไม่ได้ส่งมา (เปิดจากหน้าโต๊ะ) → ผูกกับคิวที่ลูกค้าจองไว้วันนี้ให้เอง
+    const warning = await sessionTableWarning(db, { tableNumber: d.table_number, customerId: d.customer_id });
     const appointmentId = d.appointment_id
-      ? await claimAppointment(db, d.appointment_id, d.customer_id)
-      : await linkTodaysAppointment(db, d.customer_id);
+      ? await claimAppointment(db, d.appointment_id, d.customer_id, d.table_number)
+      : await linkTodaysAppointment(db, d.customer_id, d.table_number);
     const { rows: [s] } = await db.query(
       `INSERT INTO service_sessions (table_number, customer_id, staff_id, appointment_id) VALUES ($1,$2,$3,$4) RETURNING *`,
       [d.table_number, d.customer_id, staffId, appointmentId]);
@@ -73,7 +80,7 @@ router.post('/sessions', requireStaff(), ah(async (req, res) => {
     await db.query('UPDATE service_sessions SET order_id=$1 WHERE session_id=$2', [o.order_id, s.session_id]);
     await db.query('UPDATE salon_tables SET is_reserved=FALSE, reserved_note=NULL WHERE table_number=$1', [d.table_number]);
     await audit(db, { staffId: req.user.sub, action: 'OPEN_SESSION', targetType: 'service_sessions', targetId: s.session_id, newValue: { ...d, appointment_id: appointmentId }, ip: req.ip });
-    return { ...s, order_id: o.order_id };
+    return { ...s, order_id: o.order_id, ...(warning ? { warning } : {}) };
   });
   res.status(201).json(session);
 }));
@@ -205,11 +212,12 @@ router.get('/appointments', requireStaff(), ah(async (req, res) => {
   const { from, to } = parse(z.object({ from: day.optional(), to: day.optional() })
     .refine((q) => Boolean(q.from) === Boolean(q.to), 'ต้องระบุ from และ to พร้อมกัน'), req.query);
   const cols = `SELECT a.*, c.customer_name, c.phone, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
-            s.service_name, s.duration_minutes, st.staff_name, ${SERVICES_SQL}
+            s.service_name, s.duration_minutes, st.staff_name, tb.display_name AS table_display_name, ${SERVICES_SQL}
        FROM appointments a
        JOIN customers c USING (customer_id)
        LEFT JOIN services s USING (service_id)
-       LEFT JOIN staff st USING (staff_id)`;
+       LEFT JOIN staff st USING (staff_id)
+       LEFT JOIN salon_tables tb ON tb.table_number = a.table_number`;
   const { rows } = from
     ? await query(`${cols} WHERE a.appointment_time >= $1::date AND a.appointment_time < $2::date ORDER BY a.appointment_time`, [from, to])
     : await query(`${cols} WHERE a.appointment_time::date = $1::date ORDER BY a.appointment_time`,
@@ -221,25 +229,40 @@ router.post('/appointments', requireStaff(), ah(async (req, res) => {
   const d = parse(z.object({
     customer_id: z.coerce.number().int(), service_id: z.coerce.number().int().optional().nullable(),
     staff_id: z.coerce.number().int().optional().nullable(), appointment_time: z.string().min(10),
+    table_number: z.string().trim().max(20).optional().nullable(),
   }), req.body);
+  const start = localTimestamp(d.appointment_time);
+  if (!start) throw badRequest('เวลานัดไม่ถูกต้อง');
   const a = await withTransaction(async (db) => {
     await lockBookings(db);
-    const minutes = await bookingMinutes(db, [d.service_id]);
-    assertWithinHours(d.appointment_time, minutes);
-    await assertBookable(db, { start: d.appointment_time, minutes, staffId: d.staff_id ?? null, customerId: d.customer_id });
+    const serviceIds = [d.service_id].filter((x) => x != null);
+    const minutes = await bookingMinutes(db, serviceIds);
+    assertWithinHours(start, minutes);
+    await assertBookable(db, { start, minutes, staffId: d.staff_id ?? null, customerId: d.customer_id });
+    // พนักงานเลือกโต๊ะได้ (ไม่บังคับ): ต้องว่าง; หมวดบริการไม่ตรง = เตือนแต่บันทึกได้
+    const warning = d.table_number ? await checkStaffTable(db, { tableNumber: d.table_number, start, minutes, serviceIds }) : null;
     const { rows: [row] } = await db.query(
-      `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,'CONFIRMED') RETURNING *`,
-      [d.customer_id, d.service_id ?? null, d.staff_id ?? null, d.appointment_time]);
+      `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status, table_number) VALUES ($1,$2,$3,$4,'CONFIRMED',$5) RETURNING *`,
+      [d.customer_id, d.service_id ?? null, d.staff_id ?? null, start, d.table_number || null]);
     if (d.service_id) await saveAppointmentServices(db, row.appointment_id, [d.service_id]);
-    return row;
+    return warning ? { ...row, warning } : row;
   });
   res.status(201).json(a);
 }));
+
+/** โต๊ะที่พนักงานเลือกให้นัด: ต้องมีโต๊ะนี้และว่าง (ไม่ว่าง → 409); รับบริการไม่ครบ → คืนคำเตือน */
+async function checkStaffTable(db, { tableNumber, start, minutes, serviceIds, excludeId = null }) {
+  const { rows: [t] } = await db.query('SELECT 1 FROM salon_tables WHERE table_number=$1 FOR UPDATE', [tableNumber]);
+  if (!t) throw notFound('ไม่พบโต๊ะ');
+  await assertTableFree(db, { tableNumber, start, minutes, excludeId });
+  return serviceIds.length && !(await tableIsCompatible(db, tableNumber, serviceIds)) ? 'โต๊ะนี้ไม่ได้ตั้งให้รับบริการนี้' : null;
+}
 
 router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
   const d = parse(z.object({
     status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'DONE']).optional(),
     staff_id: z.coerce.number().int().optional().nullable(),
+    table_number: z.string().trim().max(20).nullable().optional(), // null = ล้างโต๊ะ, ไม่ส่ง = คงเดิม
   }), req.body);
   const a = await withTransaction(async (db) => {
     await lockBookings(db);
@@ -247,16 +270,23 @@ router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
     if (!old) throw notFound();
     const active = (s) => ['PENDING', 'CONFIRMED', 'IN_SERVICE'].includes(s);
     const status = d.status ?? old.status, staffId = d.staff_id ?? old.staff_id;
+    const tableNumber = d.table_number !== undefined ? (d.table_number || null) : old.table_number;
+    const { rows: svc } = await db.query('SELECT service_id FROM appointment_services WHERE appointment_id=$1', [old.appointment_id]);
+    const serviceIds = svc.length ? svc.map((r) => r.service_id) : [old.service_id].filter((x) => x != null);
+    const minutes = await bookingMinutes(db, serviceIds);
     // ตรวจเฉพาะตอนย้ายช่าง หรือเปิดนัดที่ยกเลิก/เสร็จแล้วกลับมา — ยืนยันนัดเดิมไม่ต้องตรวจ
     if (active(status) && (staffId !== old.staff_id || !active(old.status))) {
-      const { rows: svc } = await db.query('SELECT service_id FROM appointment_services WHERE appointment_id=$1', [old.appointment_id]);
-      const minutes = await bookingMinutes(db, svc.length ? svc.map((r) => r.service_id) : [old.service_id]);
       await assertBookable(db, { start: old.appointment_time, minutes, staffId, excludeId: old.appointment_id });
     }
+    // ย้ายโต๊ะ หรือเปิดนัดที่มีโต๊ะกลับมา → โต๊ะต้องว่าง; หมวดไม่ตรง = เตือน
+    let warning = null;
+    if (active(status) && tableNumber && (tableNumber !== old.table_number || !active(old.status))) {
+      warning = await checkStaffTable(db, { tableNumber, start: old.appointment_time, minutes, serviceIds, excludeId: old.appointment_id });
+    }
     const { rows: [row] } = await db.query(
-      `UPDATE appointments SET status=COALESCE($1,status), staff_id=COALESCE($2,staff_id) WHERE appointment_id=$3 RETURNING *`,
-      [d.status ?? null, d.staff_id ?? null, old.appointment_id]);
-    return row;
+      `UPDATE appointments SET status=COALESCE($1,status), staff_id=COALESCE($2,staff_id), table_number=$3 WHERE appointment_id=$4 RETURNING *`,
+      [d.status ?? null, d.staff_id ?? null, tableNumber, old.appointment_id]);
+    return warning ? { ...row, warning } : row;
   });
   res.json(a);
 }));
