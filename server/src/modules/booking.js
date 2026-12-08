@@ -226,7 +226,7 @@ router.post('/appointments', requireStaff(), ah(async (req, res) => {
     await lockBookings(db);
     const minutes = await bookingMinutes(db, [d.service_id]);
     assertWithinHours(d.appointment_time, minutes);
-    await assertBookable(db, { start: d.appointment_time, minutes, staffId: d.staff_id ?? null });
+    await assertBookable(db, { start: d.appointment_time, minutes, staffId: d.staff_id ?? null, customerId: d.customer_id });
     const { rows: [row] } = await db.query(
       `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,'CONFIRMED') RETURNING *`,
       [d.customer_id, d.service_id ?? null, d.staff_id ?? null, d.appointment_time]);

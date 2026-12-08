@@ -223,13 +223,9 @@ meRouter.post('/appointments', ah(async (req, res) => {
     if (d.staff_id != null && !(await listStylists(db)).some((s) => s.staff_id === d.staff_id)) throw badRequest('เลือกช่างไม่ถูกต้อง');
     // ทำทีละการจอง กันกดยืนยันซ้ำ หรือสองคนจองช่างคนเดียวกันพร้อมกัน
     await lockBookings(db);
-    const { rows: dup } = await db.query(
-      `SELECT 1 FROM appointments WHERE customer_id=$1 AND appointment_time=$2 AND status IN ('PENDING','CONFIRMED')`,
-      [req.user.sub, d.appointment_time]);
-    if (dup.length) throw conflict('มีนัดเวลานี้อยู่แล้ว', 'DUPLICATE_APPOINTMENT');
     const minutes = await bookingMinutes(db, serviceIds);
     assertWithinHours(d.appointment_time, minutes);
-    await assertBookable(db, { start: d.appointment_time, minutes, staffId: d.staff_id ?? null });
+    await assertBookable(db, { start: d.appointment_time, minutes, staffId: d.staff_id ?? null, customerId: req.user.sub });
     const { rows: [row] } = await db.query(
       `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, note) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
       [req.user.sub, serviceIds[0], d.staff_id ?? null, d.appointment_time, d.note || null]);

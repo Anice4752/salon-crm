@@ -145,3 +145,47 @@ test('public availability lists busy times without customer details', async () =
   assert.equal(r.headers['cache-control'], 'no-store');
   assert.equal((await request(app).get('/api/public/availability').query({ date: '2026-02-31' })).status, 400);
 });
+
+// ---------------- ลูกค้าคนเดียวจองทับตัวเองไม่ได้ (spec ส่วน 6 ข้อ 3) ----------------
+const bookAs = (id, body) => request(app).post('/api/me/appointments').set(auth(id)).send(body);
+
+test('a customer cannot book two overlapping appointments, even with different stylists', async () => {
+  const { long, short } = await services();
+  const [s1, s2] = await listStylists(pool);
+  const id = await customer();
+  assert.equal((await bookAs(id, { service_ids: [long.service_id], staff_id: s1.staff_id, appointment_time: at('11:00') })).status, 201);
+  const r = await bookAs(id, { service_ids: [short.service_id], staff_id: s2.staff_id, appointment_time: at('11:30') });
+  assert.equal(r.status, 409, JSON.stringify(r.body));
+  assert.equal(r.body.error.code, 'DUPLICATE_APPOINTMENT');
+  assert.equal(r.body.error.message, 'คุณมีนัดช่วงเวลานี้อยู่แล้ว');
+});
+
+test('a customer can book back-to-back appointments', async () => {
+  const { short } = await services();
+  const [s1, s2] = await listStylists(pool);
+  const id = await customer();
+  assert.equal((await bookAs(id, { service_ids: [short.service_id], staff_id: s1.staff_id, appointment_time: at('11:00') })).status, 201);
+  const next = await bookAs(id, { service_ids: [short.service_id], staff_id: s2.staff_id, appointment_time: at(hhmm('11:00', short.duration_minutes)) });
+  assert.equal(next.status, 201, JSON.stringify(next.body));
+});
+
+test('after cancelling, the customer can book the same time again', async () => {
+  const { short } = await services();
+  const [s1] = await listStylists(pool);
+  const id = await customer();
+  const first = await bookAs(id, { service_ids: [short.service_id], staff_id: s1.staff_id, appointment_time: at('15:00') });
+  assert.equal(first.status, 201);
+  await request(app).post(`/api/me/appointments/${first.body.appointment_id}/cancel`).set(auth(id));
+  assert.equal((await bookAs(id, { service_ids: [short.service_id], staff_id: s1.staff_id, appointment_time: at('15:00') })).status, 201);
+});
+
+test('staff cannot create an appointment that overlaps the same customer', async () => {
+  const { long, short } = await services();
+  const [s1, s2] = await listStylists(pool);
+  const id = await customer();
+  assert.equal((await bookAs(id, { service_ids: [long.service_id], staff_id: s1.staff_id, appointment_time: at('12:00') })).status, 201);
+  const r = await request(app).post('/api/appointments').set(await staffAuth())
+    .send({ customer_id: id, service_id: short.service_id, staff_id: s2.staff_id, appointment_time: at('12:30') });
+  assert.equal(r.status, 409, JSON.stringify(r.body));
+  assert.equal(r.body.error.code, 'DUPLICATE_APPOINTMENT');
+});

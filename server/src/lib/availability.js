@@ -32,7 +32,19 @@ export async function lockBookings(db) {
  * ตรวจว่าจองได้ไหม ไม่ได้ → 409 STYLIST_BUSY / FULLY_BOOKED
  * start = เวลาเริ่ม (string แบบเดียวกับที่บันทึกลง appointments.appointment_time)
  */
-export async function assertBookable(db, { start, minutes, staffId = null, excludeId = null }) {
+export async function assertBookable(db, { start, minutes, staffId = null, excludeId = null, customerId = null }) {
+  if (customerId != null) {
+    // ลูกค้าคนเดียวมีนัดซ้อนช่วงเวลากันไม่ได้ (นัดติดกันได้)
+    const { rows: mine } = await db.query(
+      `SELECT 1 FROM appointments a
+        WHERE a.customer_id = $3 AND a.status IN ${ACTIVE} AND a.appointment_id IS DISTINCT FROM $4
+          AND a.appointment_time < $1::timestamp + make_interval(mins => $2::int)
+          AND a.appointment_time > $1::timestamp - INTERVAL '1 day'
+          AND ${END_SQL} > $1::timestamp
+        LIMIT 1`,
+      [start, minutes, customerId, excludeId]);
+    if (mine.length) throw conflict('คุณมีนัดช่วงเวลานี้อยู่แล้ว', 'DUPLICATE_APPOINTMENT');
+  }
   const stylists = await listStylists(db);
   const ids = new Set(stylists.map((s) => s.staff_id));
   const { rows } = await db.query(

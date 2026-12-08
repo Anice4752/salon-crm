@@ -338,7 +338,7 @@ test('same time twice is rejected', async () => {
   assert.equal(first.status, 201);
   const again = await bookMe(c.customer_id, { service_ids: [a.service_id], appointment_time: at('11:00') });
   assert.equal(again.status, 409, JSON.stringify(again.body));
-  assert.equal(again.body.error.message, 'มีนัดเวลานี้อยู่แล้ว');
+  assert.equal(again.body.error.message, 'คุณมีนัดช่วงเวลานี้อยู่แล้ว');
   await request(app).post(`/api/me/appointments/${first.body.appointment_id}/cancel`).set(customerAuth(c.customer_id));
   assert.equal((await bookMe(c.customer_id, { service_ids: [a.service_id], appointment_time: at('11:00') })).status, 201);
 });
