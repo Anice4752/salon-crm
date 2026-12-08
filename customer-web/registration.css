@@ -1,0 +1,23 @@
+.registration-box [hidden] { display:none !important; }
+.registration-box h3 { margin:1.7rem 0 .65rem; font-size:1.05rem; color:#49352f; }
+.registration-box .auth-field { margin-bottom:1rem; }
+.registration-box .auth-field label, .registration-box .field-label, .registration-box legend { display:block; margin-bottom:.4rem; font-size:1rem; line-height:1.5; font-weight:600; }
+.registration-box .auth-field input, .registration-box select, .registration-box textarea { width:100%; min-height:50px; font-size:16px; }
+.registration-box textarea { min-height:90px; resize:vertical; }
+.registration-box .birthday-fields { display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:.5rem; }
+.registration-box .birthday-fields label { font-size:.85rem; font-weight:400; }
+.registration-box .choice-group { border:0; padding:0; margin:1.6rem 0; }
+.registration-box .choice-grid, .registration-box .choice-stack { display:grid; gap:.4rem; }
+.registration-box .choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.registration-box .choice-grid label, .registration-box .choice-stack label, .registration-box .consent-note label { display:flex; gap:.65rem; align-items:center; min-height:48px; line-height:1.5; cursor:pointer; }
+.registration-box input[type=radio], .registration-box input[type=checkbox] { width:20px; height:20px; flex:0 0 20px; accent-color:#59403a; }
+.registration-box .consent-note { padding:1rem; margin-top:1rem; }
+.registration-box summary { min-height:44px; cursor:pointer; }
+.registration-box .registration-review { display:grid; gap:1.3rem; }
+.registration-box .review-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.registration-box .review-heading h3 { margin:0; }
+.registration-box .review-edit { min-height:44px; padding:.4rem; border:0; background:none; text-decoration:underline; color:#59403a; cursor:pointer; }
+.registration-box .registration-review dl div { border-bottom:1px solid #e9ded6; }
+.registration-box .registration-error { font-size:.9rem; color:#a52620; }
+.registration-actions { padding-bottom:env(safe-area-inset-bottom); }
+@media(max-width:600px) { .registration-box .choice-grid { grid-template-columns:1fr; } .registration-progress span { font-size:.75rem; overflow-wrap:anywhere; } .registration-box .registration-review dl div { display:block; } .registration-box .registration-review dd { text-align:left; } }

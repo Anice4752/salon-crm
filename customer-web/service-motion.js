@@ -18,7 +18,7 @@
     const cx = (sx + ex) / 2;
     const cy = Math.max(14, Math.min(sy, ey) - Math.min(110, distance * .25));
     const item = document.createElement('span');
-    item.className = 'service-flight'; item.setAttribute('aria-hidden', 'true'); item.textContent = '✦';
+    item.className = 'service-flight'; item.setAttribute('aria-hidden', 'true'); item.append(window.MY88Icons.create('sparkle'));
     document.body.append(item);
     const frames = Array.from({length: 17}, (_, i) => {
       const t = i / 16, inv = 1 - t;

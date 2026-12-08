@@ -1,0 +1,12 @@
+.ui-icon { display:inline-block; width:1em; height:1em; flex-shrink:0; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.contact-bar a .ui-icon { width:16px; height:16px; }
+.hero-cta .hero-cta-arrow .ui-icon { width:17px; height:17px; }
+.profile-section-icon .ui-icon { width:20px; height:20px; }
+.profile-chevron .ui-icon { width:20px; height:20px; }
+.page-booking .seat-card .seat-check .ui-icon { width:16px; height:16px; }
+.seat-auto > span:last-child .ui-icon { width:20px; height:20px; }
+:is(.gallery-dialog-close,.product-dialog-close,.history-dialog-close,.gallery-dialog-previous,.gallery-dialog-next) .ui-icon { width:24px; height:24px; }
+.catalog-icon .ui-icon,.recommend-icon .ui-icon,.home-service-icon .ui-icon { width:22px; height:22px; }
+.catalog-card-bottom .service-card-link .ui-icon,.recommend-select .ui-icon { margin-right:.25em; }
+@media(max-width:600px){.contact-bar a .ui-icon{width:14px;height:14px;}}
+@media (max-width:1180px), (max-width:1366px) and (hover:none) and (pointer:coarse){body .site-header.has-mobile-menu .nav-search-toggle{width:44px;min-width:44px;height:44px;}}

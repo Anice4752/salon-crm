@@ -1,0 +1,15 @@
+/* Purposeful interaction feedback; no layout-affecting animation. */
+:root { --motion-ease: cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.button, .dark-pill, .outline-button, .hero-cta, .auth-button, .account-book-btn, .service-card-link, .recommend-select) {
+    transition: background-color .24s var(--motion-ease), border-color .24s var(--motion-ease), color .24s var(--motion-ease), box-shadow .24s var(--motion-ease);
+  }
+  :is(.hero-cta-arrow, .home-services-link span, .home-portfolio-heading a span) {
+    display: inline-block;
+    transition: transform .28s var(--motion-ease);
+  }
+  :is(.hero-cta, .home-services-link, .home-portfolio-heading a):hover :is(.hero-cta-arrow, span[aria-hidden]) { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}

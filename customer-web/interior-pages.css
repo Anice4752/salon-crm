@@ -1,0 +1,93 @@
+/* Interior pages: quiet editorial surfaces and task-focused controls. */
+.page-about .simple-hero-media,
+.page-services .simple-hero-media,
+.page-gift-voucher .simple-hero-media { border-radius:0; box-shadow:none; }
+.page-about .split-story img { filter:none; }
+.page-about .restore-feature-grid { gap:clamp(1.25rem,3vw,3rem); }
+.page-about .restore-feature-grid article { padding-top:1rem; }
+.page-about .restore-feature-grid h3 { margin:0 0 .5rem; }
+.page-about .restore-gallery { gap:clamp(1rem,2.5vw,2.5rem); align-items:start; }
+.page-about .restore-gallery figure:nth-child(2) { margin-top:3rem; }
+.page-about .restore-space-grid { gap:clamp(1.5rem,3vw,3rem); }
+.page-about .restore-space-grid h3 { margin:1rem 0 .35rem; }
+.page-about .restore-space-grid p { max-width:34rem; }
+
+/* Photography carries the service catalogue; dividers organise the details. */
+.page-services .recommend-icon,
+.page-services .catalog-icon { display:none; }
+.page-services .recommend-label,
+.page-services .catalog-category { color:#766354; letter-spacing:.04em; }
+.page-services .service-catalog-grid { gap:clamp(1.5rem,3vw,3rem) clamp(1rem,2.5vw,2.5rem); }
+.page-services .service-catalog-card {
+  padding:0 0 1.25rem;
+  background:transparent;
+  border:0;
+  border-bottom:1px solid #d6c9bc;
+}
+.page-services .service-catalog-card:hover { transform:none; box-shadow:none; }
+.page-services .service-catalog-card .catalog-card-top { justify-content:flex-start; margin-top:1rem; }
+.page-services .service-catalog-card h3 { margin:.45rem 0; }
+.page-services .service-catalog-card > p:not(.service-duration) { margin-bottom:1.25rem; }
+.page-services .catalog-card-bottom { border-color:#ded4ca; }
+.page-services .recommend-select,
+.page-services .service-card-link { min-height:44px; border-radius:0; }
+.page-services .catalog-help { border-radius:0; }
+
+/* Use the existing imagery as the focal point, keeping captions independent. */
+.page-portfolio .gallery-heading { align-items:end; }
+.page-portfolio .gallery-heading > div { max-width:42rem; }
+.page-portfolio .gallery-grid { column-gap:clamp(1rem,2.5vw,2.5rem); row-gap:clamp(1.5rem,3vw,3rem); }
+.page-portfolio .gallery-work { overflow:visible; }
+.page-portfolio .gallery-open { overflow:hidden; }
+.page-portfolio .gallery-work div { padding:.9rem 0 0; }
+.page-portfolio .gallery-team { background:transparent; border-top:1px solid #d4c8bb; padding:2rem 0 0; }
+.page-portfolio .gallery-team p { max-width:42rem; }
+.page-portfolio .gallery-cta { padding:clamp(1.5rem,4vw,3rem); }
+
+/* Retail content reads as a collection, with details below each image. */
+.page-store .store-hero .section-copy { max-width:38rem; }
+.page-store .product-grid { gap:clamp(2rem,4vw,4rem) clamp(1rem,2.5vw,2.5rem); }
+.page-store .product-card { overflow:visible; }
+.page-store .product-card img { padding:12%; }
+.page-store .product-card > div { padding:1rem 0 0; }
+.page-store .product-card .card-copy { line-height:1.7; }
+.page-store .product-inquiry { min-height:44px; align-items:center; }
+.page-store .interest-panel { border-radius:0; box-shadow:none; }
+
+.page-gift-voucher .restore-gift-grid { gap:clamp(1rem,2vw,2rem); }
+.page-gift-voucher .restore-gift-card { border-color:#d8cbbd; }
+.page-gift-packages .gift-option-content { box-shadow:none; }
+.page-gift-packages .gift-option input:checked + .gift-option-content { box-shadow:inset 0 0 0 1px #71533c; }
+.page-account .account-widget { box-shadow:none; }
+
+@media (max-width:700px) {
+  .page-about .restore-gallery figure:nth-child(2) { margin-top:0; }
+  .page-portfolio .gallery-heading { align-items:start; }
+  .page-portfolio .gallery-cta { align-items:flex-start; }
+}
+@media (max-width:480px) {
+  .page-services .service-catalog-card {
+    display:grid;
+    grid-template-columns:minmax(90px,35%) minmax(0,1fr);
+    align-content:start;
+    column-gap:1rem;
+  }
+  .page-services .service-catalog-card .service-photo { grid-column:1; grid-row:1 / span 4; align-self:start; }
+  .page-services .service-catalog-card .catalog-card-top,
+  .page-services .service-catalog-card h3,
+  .page-services .service-catalog-card > p,
+  .page-services .service-catalog-card .catalog-card-bottom { grid-column:2; }
+  .page-services .service-catalog-card .catalog-card-top { margin-top:0; }
+  .page-services .catalog-card-bottom { flex-wrap:wrap; padding-top:.75rem; }
+  .page-services .service-card-link { white-space:normal; }
+}
+.page-account .account-dashboard { display:grid; grid-template-columns:1fr; gap:1.25rem; }
+.page-account .account-widget { padding:clamp(1.25rem,3vw,2rem); }
+.page-account .account-request-item { padding:1rem 0; border-top:1px solid #d7cbbd; }
+.page-account .account-request-item p { margin:.45rem 0; }
+.page-account .account-request-item :is(button,summary) { margin:.4rem .5rem .4rem 0; min-height:44px; cursor:pointer; }
+.account-reschedule-dialog { width:min(90vw, 32rem); border:0; padding:clamp(1.5rem,4vw,2.5rem); color:#352922; background:#f6f1e9; }
+.account-reschedule-dialog::backdrop { background:#1b1714aa; }
+.account-reschedule-dialog label { display:grid; gap:.4rem; margin:1rem 0; }
+.account-reschedule-dialog :is(input,select) { min-height:48px; padding:.6rem; }
+.account-reschedule-dialog button { margin:.5rem .5rem 0 0; }

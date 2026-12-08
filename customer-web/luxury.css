@@ -89,14 +89,6 @@ body:not(.home-page) .main-nav a::after { background:#ad7773; width:26px; height
 .oa-menu { background:#fbf7f2; }
 .receipt-sample { background:#f9f0e9; border-color:#e3cbbb; color:#63483c; }
 
-/* Footer */
-.site-footer { background:#392e2a; color:#fffaf7; }
-.footer-brand small,.footer-grid a,.footer-brand p,.footer-bottom,.footer-contacts span,.footer-grid > div > span { color:#d3c4ba; }
-.footer-grid a:hover,.site-footer a:hover { color:#fff; }
-.footer-grid h3 { color:#f5e7df; }
-.footer-bottom { border-color:#69564c; }
-.footer-wordmark { color:rgba(255,244,235,.055); }
-
 @media (min-width:1001px) and (max-width:1220px) {
   body:not(.home-page) .site-header { padding-left:28px; padding-right:28px; }
   body:not(.home-page) .main-nav { gap:16px; }
@@ -106,7 +98,6 @@ body:not(.home-page) .main-nav a::after { background:#ad7773; width:26px; height
   body:not(.home-page) .site-header { height:auto; padding:18px 24px; }
   body:not(.home-page) .main-nav { justify-content:center; gap:clamp(14px,4vw,28px); }
   .simple-hero { grid-template-columns:1fr; }
-  .footer-grid { gap:34px; }
 }
 @media (max-width:600px) {
   body:not(.home-page) .site-header { padding:16px 20px; }
@@ -118,7 +109,6 @@ body:not(.home-page) .main-nav a::after { background:#ad7773; width:26px; height
   .simple-hero h1,.store-hero h1 { font-size:38px; }
   .auth-page { padding:50px 20px; }
   .auth-box,.booking-form { padding:24px; }
-  .footer-bottom { gap:12px; line-height:1.8; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
 @media (max-width:600px) {
@@ -244,9 +234,6 @@ body:not(.home-page) .main-nav a::after { background:#98736C; }
 .gallery-work img,.product-card img,.stylist-photo img { transition:transform .8s cubic-bezier(.2,.65,.2,1); }
 .gallery-work,.product-card,.stylist-photo { overflow:hidden; }
 .gallery-work:hover img,.product-card:hover img { transform:scale(1.035); }
-.site-footer { background:#171514; padding:clamp(70px,8vw,120px) clamp(24px,6vw,90px) 35px; }
-.footer-brand p,.footer-grid a,.footer-grid span { color:#c6bbb0; }
-.footer-wordmark { color:#F6F1E9; opacity:.12; font-family: var(--font-body); }
 
 /* Homepage: large image-led chapters and deliberately varied pacing. */
 .home-page .site-header { position:absolute; background:transparent; border:0; backdrop-filter:none; }
@@ -288,13 +275,10 @@ body:not(.home-page) .main-nav a::after { background:#98736C; }
 .home-service-grid a { padding:0 0 18px; min-width:0; background:transparent; border:0; border-bottom:1px solid #cfc2b4; border-radius:0; box-shadow:none; overflow:hidden; }
 .home-service-grid a:hover { transform:none; box-shadow:none; border-color:#98736C; }
 .home-service-grid .service-photo { width:100%; aspect-ratio:3/4; margin:0 0 22px; transition:transform .8s cubic-bezier(.2,.65,.2,1); }
-.home-service-grid a:hover .service-photo { transform:scale(1.035); }
 .home-service-grid strong { color:#352922; font-size:var(--type-h3); }
 .home-service-grid small { color:#6e625b; }
 .home-service-grid .home-service-arrow { right:2px; bottom:26px; font-size:20px; }
 .home-services-link { color:#352922; border-color:#98736C; }
-.home-quick-links { background:#d8cdc1; border:0; }
-.home-quick-links a { background:#eae2d8; padding:30px clamp(24px,5vw,72px); }
 .home-page .about { background:#171514; color:#F6F1E9; padding:clamp(85px,10vw,150px) clamp(24px,8vw,120px); }
 .home-page .about .section-mark { color:#B89C75; }
 .home-page .about-grid { margin-top:45px; grid-template-columns:1fr 42%; gap:10%; }
@@ -318,10 +302,8 @@ body:not(.home-page) .main-nav a::after { background:#98736C; }
 .home-portfolio-heading h2 span { color:#98736C; }
 .home-portfolio-heading > div:last-child { max-width:340px; line-height:1.8; }
 .home-portfolio-heading a { display:inline-block; border-bottom:1px solid #98736C; padding:8px 0; font-size:13px; }
-.home-portfolio-grid { display:grid; grid-template-columns:1.2fr .85fr 1fr; align-items:start; gap:24px; }
+.home-portfolio-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:24px; }
 .home-portfolio-grid a { position:relative; display:block; overflow:hidden; background:#352922; }
-.home-portfolio-grid a:nth-child(2) { margin-top:90px; }
-.home-portfolio-grid a:nth-child(3) { margin-top:35px; }
 .home-portfolio-grid img { width:100%; aspect-ratio:3/4; object-fit:cover; transition:transform .9s; }
 .home-portfolio-grid a:hover img { transform:scale(1.05); }
 .home-portfolio-grid span { position:absolute; bottom:0; left:0; right:0; padding:35px 20px 20px; color:white; font-size:10px; letter-spacing:.15em; background:linear-gradient(transparent,rgba(23,21,20,.6)); }
@@ -359,9 +341,7 @@ body:not(.home-page) .main-nav a::after { background:#98736C; }
  .home-page .team-card-body { display:block; }
  .home-page .team-card-body > a { display:inline-block; margin-top:10px; }
  .home-portfolio-heading { align-items:start; flex-direction:column; }
- .home-portfolio-grid { gap:10px; grid-template-columns:1fr 1fr; }
- .home-portfolio-grid a:nth-child(2) { margin-top:40px; }
- .home-portfolio-grid a:nth-child(3) { margin-top:-30px; }
+ .home-portfolio-grid { gap:18px; grid-template-columns:1fr; }
  .home-contact-details { margin-top:0; }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -406,8 +386,6 @@ body:not(.home-page) main p { line-height:1.8; }
 body:not(.home-page) main :is(button,.button,.dark-pill,.outline-button,.gift-contact,.account-book-btn) { font-size:.875rem; }
 body:not(.home-page) main :is(label,legend) { line-height:1.6; }
 body:not(.home-page) .section-pad { padding:var(--space-section) var(--space-gutter); }
-body:not(.home-page) .site-footer h2 { font-size:1.75rem; }
-.footer-wordmark { font-size:clamp(3.5rem,8vw,7rem); }
 body:not(.home-page) .main-nav a { font-size:.75rem; }
 body:not(.home-page) .site-header { z-index:30; }
 
@@ -510,7 +488,6 @@ body:not(.home-page) .simple-hero-media img { border-radius:0; }
 .gallery-grid { gap:clamp(1rem,2vw,2rem); align-items:start; }
 .gallery-work { border:0; background:transparent; }
 .gallery-work img { aspect-ratio:4/5; }
-.gallery-work:nth-child(3n + 2) img { aspect-ratio:1/1; }
 .gallery-work div { background:transparent; padding:1rem 0 1.5rem; }
 .gallery-work h3 { margin:.4rem 0; }
 .gallery-cta { border-radius:0; background:#352922; color:#fff; }

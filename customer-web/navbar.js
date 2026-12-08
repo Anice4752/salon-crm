@@ -1,4 +1,4 @@
-/* Initials are derived only from the current local profile, never from example records. */
+/* ตัวย่อชื่อบนปุ่มบัญชี มาจากชื่อสมาชิกที่ล็อกอินจริง (SalonApi.currentUser) */
 function getUserInitials(user) {
   function initial(value) {
     if (typeof value !== 'string') return '';
@@ -13,7 +13,36 @@ function getUserInitials(user) {
   return first ? first + initial(user.lastName) : '';
 }
 window.getUserInitials = getUserInitials;
-window.MY88Logout = function () { window.SalonApi.logout(); };
+// แยกร่างการจองที่ยังไม่ส่งของแต่ละบัญชีในแท็บนี้ (ร่างเท่านั้น นัดจริงอยู่ที่ร้าน)
+// เจ้าของร่าง = รหัสสมาชิกที่ล็อกอิน หรือ 'guest'
+window.MY88DraftOwner = function () { const user = window.SalonApi?.currentUser(); return user ? 'member-' + user.sub : 'guest'; };
+window.MY88SwitchDrafts = function (nextOwner) {
+  try {
+    const current = sessionStorage.getItem('my88DraftOwner') || 'guest';
+    const next = nextOwner || 'guest';
+    if (current === next) return;
+    ['my88Booking','my88BookingDraft','my88SelectedServices','my88ServiceVariants'].forEach(key => {
+      const archive = owner => 'my88.preview.draft.' + encodeURIComponent(owner) + '.' + key;
+      const value = sessionStorage.getItem(key);
+      // Older versions could leave a confirmed member booking in the guest
+      // slot after sign-out; retain it under its recorded owner during migration.
+      let sourceOwner = current;
+      if (current === 'guest' && key === 'my88Booking' && value) {
+        try { const record = JSON.parse(value); if (typeof record.ownerId === 'string' && record.ownerId) sourceOwner = record.ownerId; } catch (_) {}
+      }
+      if (value === null) sessionStorage.removeItem(archive(sourceOwner));
+      else sessionStorage.setItem(archive(sourceOwner), value);
+      const restored = sessionStorage.getItem(archive(next));
+      if (restored === null) { if(key==='my88SelectedServices') sessionStorage.setItem(key,'[]'); else if(key==='my88ServiceVariants') sessionStorage.setItem(key,'{}'); else sessionStorage.removeItem(key); }
+      else sessionStorage.setItem(key, restored);
+    });
+    sessionStorage.setItem('my88DraftOwner', next);
+  } catch (_) { /* The session may not be writable. */ }
+};
+window.MY88Logout = function () {
+  window.MY88SwitchDrafts('guest');
+  window.SalonApi.logout();
+};
 (() => {
   const main = document.querySelector('main');
   if (main) {
@@ -25,6 +54,21 @@ window.MY88Logout = function () { window.SalonApi.logout(); };
     document.body.prepend(skip);
     document.addEventListener('my88-languagechange', () => { skip.textContent = document.documentElement.lang === 'en' ? 'Skip to content' : 'ข้ามไปยังเนื้อหาหลัก'; });
   }
+  if (main && document.documentElement.classList.contains('api-restricted')) {
+    const unavailable = document.createElement('p');
+    unavailable.className = 'api-unavailable-message'; unavailable.setAttribute('role', 'status');
+    unavailable.textContent = 'ไม่สามารถดำเนินรายการได้ในขณะนี้ กรุณาติดต่อร้าน';
+    main.prepend(unavailable);
+  }
+  const footer = document.querySelector('.site-footer');
+  if (footer) {
+    const year = footer.querySelector('[data-footer-year]');
+    if (year) year.textContent = String(new Date().getFullYear());
+    footer.querySelector('.footer-back-top')?.addEventListener('click', event => {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+  }
   const header = document.querySelector('.site-header');
   const actions = header && header.querySelector('.header-actions');
   if (!actions) return;
@@ -32,7 +76,7 @@ window.MY88Logout = function () { window.SalonApi.logout(); };
   const contactBar = document.createElement('div');
   contactBar.className = 'contact-bar';
   contactBar.innerHTML = `<div class="contact-bar-details">
-    <a href="tel:0992399535"><span aria-hidden="true">☎</span> 099 239 9535</a>
+    <a href="tel:0992399535"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="assets/ui-icons.svg#phone"></use></svg> 099 239 9535</a>
     <a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer"><span class="contact-line-icon" aria-hidden="true">LINE</span> LINE OA</a>
     <span class="contact-hours"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="contact-hours-text"></span></span>
   </div><div class="contact-language" role="group" aria-label="เลือกภาษา / Choose language"><button type="button" data-contact-lang="th">TH</button><span aria-hidden="true">|</span><button type="button" data-contact-lang="en">EN</button></div>`;
@@ -41,6 +85,20 @@ window.MY88Logout = function () { window.SalonApi.logout(); };
   // Keep the existing navigation as the single source of links on every screen.
   const nav = header.querySelector('.main-nav');
   if (nav) {
+    // One consistent, plain-language menu across pages.
+    const menuItems = [
+      ['index.html', 'หน้าแรก'], ['services.html', 'บริการและราคา'],
+      ['about.html', 'เกี่ยวกับร้าน'],
+      ['store.html', 'ผลิตภัณฑ์'], ['gift-voucher.html', 'บัตรของขวัญ'],
+      ['line-oa.html', 'ติดต่อร้าน']
+    ];
+    const currentPage = location.pathname.split('/').pop() || 'index.html';
+    nav.replaceChildren(...menuItems.map(([href, label]) => {
+      const link = document.createElement('a');
+      link.href = href; link.textContent = label;
+      if (href === currentPage) { link.classList.add('active'); link.setAttribute('aria-current', 'page'); }
+      return link;
+    }));
     const mobileMenu = window.matchMedia('(max-width: 1180px), (max-width: 1366px) and (hover: none) and (pointer: coarse)');
     const toggle = document.createElement('button');
     toggle.className = 'mobile-menu-toggle';
@@ -107,17 +165,34 @@ window.MY88Logout = function () { window.SalonApi.logout(); };
   languageButtons.forEach(item => item.addEventListener('click', () => setContactLanguage(item.dataset.contactLang)));
   setContactLanguage(contactLanguage);
 
+  // On editorial pages the mobile shortcuts appear after the header leaves view;
+  // transactional pages retain their own contextual actions.
+  if (main && /^(?:index|about)\.html$/.test(location.pathname.split('/').pop() || 'index.html')) {
+    const shortcuts = document.createElement('nav');
+    shortcuts.className = 'mobile-shortcuts'; shortcuts.hidden = true;
+    shortcuts.setAttribute('aria-label', 'ช่องทางติดต่อและจองคิว');
+    shortcuts.innerHTML = '<a href="tel:0992399535" data-label-th="โทรหาร้าน" data-label-en="Call">โทรหาร้าน</a><a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer" data-label-th="แชท LINE" data-label-en="LINE chat">แชท LINE</a><a href="booking.html" data-label-th="จองคิว" data-label-en="Book now">จองคิว</a>';
+    document.body.append(shortcuts);
+    let headerVisible = true, footerVisible = false;
+    const sync = () => { shortcuts.hidden = headerVisible || footerVisible || header.classList.contains('mobile-menu-open'); };
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => { entries.forEach(entry => { if (entry.target === header) headerVisible = entry.isIntersecting; else footerVisible = entry.isIntersecting; }); sync(); });
+      observer.observe(header); const footer = document.querySelector('footer'); if (footer) observer.observe(footer);
+      new MutationObserver(sync).observe(header, {attributes:true, attributeFilter:['class']});
+    }
+    document.addEventListener('my88-languagechange', () => { shortcuts.querySelectorAll('a').forEach(link => { link.textContent = document.documentElement.lang === 'en' ? link.dataset.labelEn : link.dataset.labelTh; }); });
+  }
   const pages = [
     { title: 'หน้าแรก', description: 'MY88 Salon และข้อมูลติดต่อ', url: 'index.html', keywords: 'home บ้าน ติดต่อ ที่อยู่ แผนที่ เวลา ร้าน เบอร์ โทร' },
-    { title: 'เกี่ยวกับเรา', description: 'เรื่องราวและผลงานของร้าน', url: 'about.html', keywords: 'about เกี่ยวกับ ร้าน ผลงาน สถานที่' },
+    { title: 'เกี่ยวกับเรา', description: 'เรื่องราวและผลงานของร้าน', url: 'about.html', keywords: 'about เกี่ยวกับ ร้าน ผลงาน สถานที่' },
     { title: 'ทำสีผม', description: 'ค้นหาบริการทำสีผม', url: 'services.html?search=ทำสีผม#services', keywords: 'ทำสีผม สีผม hair color colouring coloring dye' },
     { title: 'ทาสีเจล', description: 'ค้นหาบริการทาสีเจล', url: 'services.html?search=ทาสีเจล#services', keywords: 'ทาสีเจล สีเจล เล็บ gel polish nails' },
     { title: 'บริการของเรา', description: 'ทำผม ทำสี สปา และดูแลหนังศีรษะ', url: 'services.html', keywords: 'services hair color haircut spa scalp nails brows lashes wax บริการ ตัดผม ทำสี ย้อม ผม สปา หนังศีรษะ ราคา' },
     { title: 'จองคิวรับบริการ', description: 'เลือกบริการ ช่าง และเวลาที่ต้องการ', url: 'booking.html', keywords: 'booking จอง นัดหมาย คิว ช่าง เวลา' },
-    { title: 'เลือกแพ็กเกจบัตรของขวัญ', description: 'สอบถามตัวเลือกและเงื่อนไขบัตรของขวัญ', url: 'gift-packages.html', keywords: 'gift voucher package แพ็กเกจ ของขวัญ บัตร ซื้อ' },
-    { title: 'บัตรของขวัญ', description: 'สอบถามบัตรของขวัญกับทางร้าน', url: 'gift-voucher.html', keywords: 'gift voucher card บัตร ของขวัญ แพ็กเกจ' },
-    { title: 'ร้านค้า', description: 'สอบถามผลิตภัณฑ์และราคากับทางร้าน', url: 'store.html', keywords: 'store shop ร้านค้า สินค้า ผลิตภัณฑ์ แชมพู เซรั่ม เครื่องมือ' },
-    { title: 'สมัครสมาชิก', description: 'สอบถามการสมัครสมาชิก', url: 'register.html', keywords: 'register สมัคร ลงทะเบียน สมาชิก' },
+    { title: 'เลือกแพ็กเกจบัตรของขวัญ', description: 'เลือกแพ็กเกจและมูลค่าบัตรของขวัญ', url: 'gift-packages.html', keywords: 'gift voucher package แพ็กเกจ ของขวัญ บัตร ซื้อ' },
+    { title: 'บัตรของขวัญ', description: 'เลือกบัตรของขวัญสำหรับคนพิเศษ', url: 'gift-voucher.html', keywords: 'gift voucher card บัตร ของขวัญ แพ็กเกจ' },
+    { title: 'ผลิตภัณฑ์', description: 'สำรวจผลิตภัณฑ์และราคา', url: 'store.html', keywords: 'products hair ผลิตภัณฑ์ แชมพู เซรั่ม เครื่องมือ' },
+    { title: 'สมัครสมาชิก', description: 'สมัครสมาชิกเพื่อจัดการรายการของคุณ', url: 'register.html', keywords: 'register สมัคร ลงทะเบียน สมาชิก' },
     { title: 'เข้าสู่ระบบ', description: 'ข้อมูลการเข้าสู่ระบบสมาชิก', url: 'login.html', keywords: 'login เข้าสู่ระบบ บัญชี สมาชิก' },
     { title: 'LINE OA', description: 'ติดต่อ MY88 ทาง LINE', url: 'line-oa.html', keywords: 'line ไลน์ แชท' },
     { title: 'ทีมงาน', description: 'สอบถามทีมช่างของเรา', url: 'index.html#team', keywords: 'team ทีม ช่าง สไตลิสต์ stylist' }
@@ -195,22 +270,22 @@ window.MY88Logout = function () { window.SalonApi.logout(); };
   const large=document.createElement('span');large.className='nav-account-avatar nav-account-avatar-large';large.setAttribute('aria-hidden','true');
   const identityText=document.createElement('div');identityText.className='nav-account-identity-text';const name=document.createElement('strong'),email=document.createElement('span');identityText.append(name,email);identity.append(large,identityText);
   const links=document.createElement('nav');links.className='nav-account-links';
-  const accountLink=document.createElement('a'),bookingLink=document.createElement('a'),historyLink=document.createElement('a'),logout=document.createElement('button');
-  accountLink.href='account.html';bookingLink.href='account.html#account-appointment';historyLink.href='account.html#service-history';logout.type='button';logout.className='nav-account-logout';
-  links.append(accountLink,bookingLink,historyLink,logout);accountPanel.append(identity,links);wrapper.append(toggle,accountPanel);
+  const accountLink=document.createElement('a'),bookingLink=document.createElement('a'),historyLink=document.createElement('a'),vouchersLink=document.createElement('a'),logout=document.createElement('button');
+  accountLink.href='account.html';bookingLink.href='account.html#account-bookings';historyLink.href='account.html#service-history';vouchersLink.href='account.html#account-vouchers';logout.type='button';logout.className='nav-account-logout';
+  links.append(accountLink,bookingLink,historyLink,vouchersLink,logout);accountPanel.append(identity,links);wrapper.append(toggle,accountPanel);
   const icon=account.querySelector('svg')?.cloneNode(true);
   if(icon)icon.setAttribute('aria-hidden','true');
   let current=null;
   function readCurrent() {
     const user=window.SalonApi?.currentUser();if(!user)return null;
-    const [firstName,...rest]=String(user.name||'').trim().split(/\s+/);
+    const [firstName,...rest]=String(user.name||'').trim().split(/s+/);
     return {firstName,lastName:rest.join(' '),email:''};
   }
   function close(restore=false){if(accountPanel.hidden)return;accountPanel.hidden=true;toggle.setAttribute('aria-expanded','false');if(restore)toggle.focus();}
   function render() {
     const next=readCurrent(),english=document.documentElement.lang==='en';current=next;
-    accountLink.textContent=english?'My account':'บัญชีของฉัน';bookingLink.textContent=english?'Booking requests':'ประวัติการจอง';historyLink.textContent=english?'Service history':'ประวัติการเข้ารับบริการ';logout.textContent=english?'Sign out':'ออกจากระบบ';links.setAttribute('aria-label',english?'Account navigation':'เมนูบัญชี');
-    if(!current){close();account.hidden=false;toggle.hidden=true;account.href='login.html';account.setAttribute('aria-label',english?'Sign in':'เข้าสู่ระบบ');document.documentElement.classList.remove('member-nav-init');return;}
+    accountLink.textContent=english?'My account':'บัญชีของฉัน';bookingLink.textContent=english?'Booking requests':'ประวัติการจอง';historyLink.textContent=english?'Service history':'ประวัติการใช้บริการ';vouchersLink.textContent=english?'My gift cards':'บัตรของขวัญของฉัน';logout.textContent=english?'Sign out':'ออกจากระบบ';links.setAttribute('aria-label',english?'Account navigation':'เมนูบัญชี');
+    if(!current){close();account.hidden=false;toggle.hidden=true;const page=window.location.pathname.split('/').pop();const params=new URLSearchParams(window.location.search);account.href=page==='services.html'?'login.html?return=services'+(params.get('bookingEdit')==='1'?'&bookingEdit=1':''):(['booking.html','booking-summary.html'].includes(page)?'login.html?return=booking':'login.html');account.setAttribute('aria-label',english?'Sign in':'เข้าสู่ระบบ');document.documentElement.classList.remove('member-nav-init');return;}
     const initials=getUserInitials(current),full=[current.firstName,current.lastName].filter(value=>typeof value==='string' && value.trim()).map(value=>value.trim()).join(' ');
     [circle,large].forEach(el=>{el.replaceChildren();el.classList.toggle('is-icon',!initials);if(initials)el.textContent=initials;else if(icon)el.append(icon.cloneNode(true));});
     name.textContent=full||(english?'Member account':'บัญชีสมาชิก'); email.textContent=typeof current.email==='string'?current.email.trim():'';email.hidden=!email.textContent;
