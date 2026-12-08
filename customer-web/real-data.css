@@ -99,3 +99,11 @@
 .page-account .account-reschedule .seat-grid.is-loading::after { content:''; position:absolute; inset:0; background:#eee5ddaa; }
 @media(max-width:480px) { .page-account .account-reschedule .seat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(prefers-reduced-motion:reduce) { .page-account .account-reschedule .seat-card { animation:none; transition:none; } }
+
+/* ผลิตภัณฑ์: ยังไม่มีรูปสินค้าในระบบ => กรอบพร้อมตัวอักษรแรกของชื่อ */
+.page-store .showcase-image.is-placeholder { display:flex; align-items:center; justify-content:center; background:linear-gradient(160deg,#efe6dd,#e2d3c5); }
+.page-store .showcase-initial { font-family:"Cormorant Garamond",serif; font-size:clamp(3rem,8vw,5rem); color:#6a4b3e; opacity:.75; }
+.page-store .product-detail-main .showcase-image { max-width:280px; }
+.page-store .showcase-note + .outline-button { margin-top:1rem; }
+.gift-choice-page .gift-option-description { display:block; margin:.2rem 0 .6rem 1.6rem; color:#6b5b50; font-size:.85rem; }
+.gift-choice-page #gift-line-message { width:100%; margin:.4rem 0 1rem; }

@@ -1,66 +1,82 @@
-/* เลือกบัตรของขวัญ 1 ใบ → สรุป + ข้อความสอบถาม + ติดต่อร้าน (ไม่มีการซื้อ/ชำระเงินออนไลน์) */
+/* เลือกบัตรของขวัญ (ดีไซน์ commerce) — แพ็กเกจจาก Voucher จริงของร้าน
+ * ไม่มีการชำระเงินหรือออกรหัสบัตรออนไลน์: ตรวจสอบแล้วได้ข้อความสำหรับส่งถึงร้านทาง LINE
+ */
 (() => {
   const C = window.SalonCatalog;
   const $ = (id) => document.getElementById(id);
-  const box = document.querySelector('.gift-options'), summary = $('gift-summary-content'), price = $('gift-price'), contact = $('gift-contact');
-  if (!box || !summary || !contact) return;
+  const form = $('gift-form'), box = $('gift-options');
+  if (!form || !box) return;
+  const LINE = 'https://lin.ee/8wBuZTO';
+  const recipient = $('gift-recipient'), review = $('gift-review'), error = $('gift-error');
   const vouchers = new Map();
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const node = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  const selected = () => vouchers.get(Number(form.elements.gift?.value));
+  const forOther = () => form.elements.recipientType.value === 'other';
 
+  function update() {
+    const v = selected();
+    $('gift-summary').textContent = v ? `${v.voucher_name} · ${C.baht(v.price)}` : 'เลือกบัตรเพื่อดูราคา';
+    $('gift-recipient-wrap').hidden = !forOther();
+    recipient.required = forOther();
+    error.textContent = '';
+  }
   function option(v) {
-    const label = el('label', 'gift-option');
-    const input = el('input'); input.type = 'radio'; input.name = 'gift-package'; input.value = String(v.voucher_id);
-    const content = el('span', 'gift-option-content');
-    const includes = el('span', 'gift-includes');
-    C.voucherOptions(v).forEach((line) => includes.append(el('span', null, line)));
-    const bottom = el('span', 'gift-option-bottom');
-    bottom.append(el('strong', null, C.baht(v.price)), el('span', 'gift-choose-label', 'เลือกแพ็กเกจ'));
-    content.append(el('span', 'gift-tag', 'GIFT VOUCHER'), el('span', 'gift-option-title', v.voucher_name),
-      el('span', 'gift-option-description', `เลือกใช้สิทธิ์ได้ 1 แบบ · ใช้ได้ ${v.validity_years} ปี`), includes, bottom);
-    label.append(input, content);
+    const label = node('label'), input = document.createElement('input');
+    input.type = 'radio'; input.name = 'gift'; input.value = String(v.voucher_id); input.required = true;
+    label.append(input, document.createTextNode(` ${v.voucher_name} · ${C.baht(v.price)}`));
+    const lines = C.voucherOptions(v);
+    if (lines.length) label.append(node('small', lines.join(' / ') + ` · ใช้ได้ ${v.validity_years} ปี`, 'gift-option-description'));
     return label;
   }
-
-  function select(id) {
-    const v = vouchers.get(id);
-    if (!v) return;
-    box.querySelectorAll('input[name="gift-package"]').forEach((r) => { r.checked = Number(r.value) === id; });
-    const details = el('ul', 'voucher-options');
-    C.voucherOptions(v).forEach((line) => details.append(el('li', null, line)));
-    summary.replaceChildren(el('strong', 'gift-selected-name', v.voucher_name), details, el('p', 'gift-selected-details', `ใช้ได้ ${v.validity_years} ปี นับจากวันที่ซื้อ`));
-    price.textContent = C.baht(v.price);
-    $('gift-mobile-name').textContent = v.voucher_name;
-    $('gift-mobile-price').textContent = C.baht(v.price);
-    $('gift-mobile-bar').hidden = false;
-    $('gift-message').value = `สวัสดีค่ะ/ครับ สนใจบัตรของขวัญ ${v.voucher_name} ราคา ${C.baht(v.price)} ขอบคุณค่ะ/ครับ`;
-    $('gift-copy').disabled = false;
-    contact.classList.remove('disabled');
-    contact.removeAttribute('aria-disabled');
-    contact.removeAttribute('tabindex');
+  function lineMessage(v) {
+    const who = forOther() ? recipient.value.trim() : 'ตัวเอง';
+    const wish = $('gift-message').value.trim();
+    return `สวัสดีค่ะ/ครับ สนใจบัตรของขวัญ ${v.voucher_name} ราคา ${C.baht(v.price)} สำหรับ${who}` + (wish ? `\nข้อความอวยพร: ${wish}` : '') + '\nขอบคุณค่ะ/ครับ';
   }
 
-  $('gift-copy').addEventListener('click', async () => {
-    const field = $('gift-message'), status = $('gift-copy-status');
-    try { await navigator.clipboard.writeText(field.value); status.textContent = 'คัดลอกแล้ว กรุณาวางข้อความใน LINE และส่งถึงร้าน'; }
-    catch (_) { field.focus(); field.select(); status.textContent = 'กรุณาคัดลอกข้อความที่เลือกด้วยตนเอง'; }
+  form.addEventListener('change', update);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const v = selected(); if (!v) { error.textContent = 'กรุณาเลือกบัตรของขวัญ'; return; }
+    const text = lineMessage(v);
+    const message = node('textarea'); message.id = 'gift-line-message'; message.readOnly = true; message.rows = 4; message.value = text;
+    const label = node('label', 'ข้อความสำหรับส่งถึงร้าน'); label.htmlFor = message.id;
+    const copy = node('button', 'คัดลอกข้อความ', 'outline-button'); copy.type = 'button';
+    const line = node('a', 'เปิด LINE ของร้าน', 'dark-pill'); line.href = LINE; line.target = '_blank'; line.rel = 'noopener noreferrer';
+    const edit = node('button', 'แก้ไขข้อมูล', 'outline-button'); edit.type = 'button';
+    const copyStatus = node('p', '', 'gift-copy-status'); copyStatus.setAttribute('role', 'status');
+    const actions = node('div', null, 'commerce-actions'); actions.append(copy, line, edit);
+    review.replaceChildren(node('h2', 'ตรวจสอบบัตรของขวัญ'), node('p', v.voucher_name), node('p', `ราคา ${C.baht(v.price)}`),
+      node('p', 'สำหรับ ' + (forOther() ? recipient.value.trim() : 'ตัวฉันเอง')),
+      node('p', 'คัดลอกข้อความแล้วส่งถึงร้านทาง LINE ร้านจะยืนยันรายละเอียดและวิธีชำระเงินให้'), label, message, actions, copyStatus);
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text); copyStatus.textContent = 'คัดลอกแล้ว กรุณาวางข้อความใน LINE และส่งถึงร้าน'; }
+      catch (_) { message.focus(); message.select(); copyStatus.textContent = 'กรุณาคัดลอกข้อความที่เลือกด้วยตนเอง'; }
+    });
+    edit.addEventListener('click', () => { review.hidden = true; form.hidden = false; form.querySelector('button[type=submit]').focus(); });
+    form.hidden = true; review.hidden = false; review.querySelector('h2').tabIndex = -1; review.querySelector('h2').focus();
   });
-  box.addEventListener('change', (e) => { const r = e.target.closest('input[name="gift-package"]'); if (r) select(Number(r.value)); });
-  contact.addEventListener('click', (event) => { if (contact.getAttribute('aria-disabled') === 'true') event.preventDefault(); });
 
-  const holder = el('div'); // ที่วางรายการ (หลัง legend) — display:contents ให้การ์ดยังจัดวางตามกริดเดิมของ fieldset
-  holder.style.display = 'contents';
-  box.append(holder);
   async function init() {
-    holder.replaceChildren(el('p', 'catalog-loading', 'กำลังโหลดบัตรของขวัญ…'));
+    [...box.children].forEach((c) => { if (c.tagName !== 'LEGEND') c.remove(); }); // โหลดใหม่ (ลองอีกครั้ง) เริ่มจากว่าง
+    const loading = node('p', 'กำลังโหลดบัตรของขวัญ…', 'catalog-loading'); box.append(loading);
     try {
       const cat = await C.load();
       vouchers.clear(); cat.vouchers.forEach((v) => vouchers.set(v.voucher_id, v));
-      holder.replaceChildren(...cat.vouchers.map(option));
-      const want = Number(new URLSearchParams(location.search).get('voucher'));
-      if (vouchers.has(want)) select(want);
-    } catch (error) {
-      C.renderLoadError(holder, init, error);
+      loading.remove();
+      box.append(...cat.vouchers.map(option));
+      if (!cat.vouchers.length) box.append(node('p', 'ยังไม่มีบัตรของขวัญในขณะนี้ สอบถามได้ทาง LINE', 'catalog-loading'));
+      const want = new URLSearchParams(location.search).get('voucher');
+      const radio = [...box.querySelectorAll('input[name=gift]')].find((r) => r.value === want);
+      if (radio) radio.checked = true;
+      update();
+    } catch (e) {
+      loading.remove();
+      const holder = node('div'); box.append(holder);
+      C.renderLoadError(holder, init, e);
     }
   }
+  update();
   init();
 })();

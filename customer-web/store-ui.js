@@ -1,101 +1,74 @@
-/* ร้านค้า — สินค้าขายปลีกจากระบบร้าน (ราคาขาย > 0) แสดงอย่างเดียว สอบถาม/ซื้อผ่าน LINE ของร้าน
- * รายการที่สนใจเก็บใน sessionStorage['salon.store.interests']
+/* ผลิตภัณฑ์ (ดีไซน์ showcase) — สินค้าขายปลีกจากระบบร้าน (GET /api/public/catalog: products) แสดงอย่างเดียว
+ * ไม่มีตะกร้า/สั่งซื้อออนไลน์ — สอบถามและซื้อผ่าน LINE ของร้าน
  */
 (() => {
   const C = window.SalonCatalog;
   const $ = (id) => document.getElementById(id);
-  const filterBox = document.querySelector('.store-filters'), grid = document.querySelector('.product-grid');
-  const search = $('product-search'), empty = $('product-empty');
-  const list = $('interest-list'), count = $('interest-count'), total = $('interest-total'), message = $('interest-message'), status = $('interest-status');
-  const dialog = $('product-dialog'), dialogContent = $('product-dialog-content');
+  const grid = $('product-grid'), status = $('store-status'), empty = $('product-empty'), search = $('product-search');
+  const filterBox = document.querySelector('.store-filters'), dialog = $('product-dialog'), details = $('product-dialog-content');
   if (!grid || !filterBox) return;
-  const KEY = 'salon.store.interests';
-  const products = new Map(); // product_id → { ...product, card }
-  let category = 'all', selected = [], dialogTrigger = null;
-  try { selected = (JSON.parse(sessionStorage.getItem(KEY) || '[]') || []).map(Number); } catch (_) { selected = []; }
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const priceText = (p) => C.baht(p.price) + (p.unit ? ' / ' + p.unit : '');
+  const LINE = 'https://lin.ee/8wBuZTO';
+  const node = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const categoryOf = (p) => p.category_name || 'สินค้าอื่น ๆ';
+  const priceText = (p) => C.baht(p.price) + (p.unit ? ' / ' + p.unit : '');
+  let category = 'all', trigger = null;
 
-  function card(p) {
-    const a = el('article', 'product-card'); a.dataset.category = categoryOf(p);
-    const ph = el('div', 'product-placeholder', categoryOf(p)); ph.setAttribute('aria-hidden', 'true');
-    const body = el('div'), header = el('header');
-    header.append(el('h3', null, p.product_name), el('span', 'price', priceText(p)));
-    body.append(el('p', 'restore-product-type', categoryOf(p)), header);
-    const inquiry = el('a', 'product-inquiry', 'สอบถามสินค้า'); inquiry.href = 'https://lin.ee/8wBuZTO'; inquiry.target = '_blank'; inquiry.rel = 'noopener noreferrer';
-    const details = el('button', 'outline-button product-detail-button', 'ดูรายละเอียด'); details.type = 'button';
-    details.addEventListener('click', () => {
-      dialogTrigger = details;
-      dialogContent.replaceChildren(el('h2', null, p.product_name), el('p', null, 'หมวด: ' + categoryOf(p)), el('strong', null, priceText(p)));
-      dialog.showModal();
-    });
-    const add = el('button', 'outline-button product-interest-button'); add.type = 'button'; add.dataset.interest = String(p.product_id);
-    add.addEventListener('click', () => setSelection(p.product_id, !selected.includes(p.product_id)));
-    body.append(inquiry, details, add);
-    a.append(ph, body);
-    return a;
+  /** ยังไม่มีรูปสินค้าในระบบ => กรอบสีพร้อมตัวอักษรแรกของชื่อสินค้า */
+  function frame(p) {
+    const f = node('span', null, 'showcase-image is-placeholder'); f.setAttribute('aria-hidden', 'true');
+    f.append(node('span', Array.from(p.product_name.trim())[0] || '', 'showcase-initial'));
+    return f;
   }
-
-  function applyFilters() {
-    const query = search.value.trim().toLocaleLowerCase('th'); let visible = 0;
-    products.forEach((p) => {
-      const text = (p.product_name + ' ' + categoryOf(p)).toLocaleLowerCase('th');
-      p.card.hidden = (category !== 'all' && categoryOf(p) !== category) || !text.includes(query);
-      if (!p.card.hidden) visible++;
+  function lineLink(text) { const a = node('a', text, 'outline-button'); a.href = LINE; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }
+  function showDetail(p, button) {
+    trigger = button;
+    const copy = node('div', null, 'product-detail-copy');
+    const heading = node('h2', p.product_name); heading.id = 'product-dialog-title'; heading.tabIndex = -1;
+    copy.append(node('p', categoryOf(p), 'product-detail-type'), heading, node('strong', priceText(p), 'product-detail-price'),
+      node('p', 'มีจำหน่ายที่ร้าน MY88 SALON สอบถามสินค้าและราคาล่าสุดได้ทาง LINE', 'product-detail-description'), lineLink('สอบถามทาง LINE'));
+    const main = node('div', null, 'product-detail-main'); main.append(frame(p), copy);
+    details.replaceChildren(main);
+    dialog.showModal(); dialog.querySelector('.product-dialog-close').focus({ preventScroll: true });
+  }
+  function card(p) {
+    const b = node('button', null, 'showcase-card'); b.type = 'button'; b.dataset.category = categoryOf(p);
+    const body = node('span', null, 'showcase-card-copy');
+    body.append(node('span', categoryOf(p), 'showcase-type'), node('strong', p.product_name, 'showcase-name'), node('span', priceText(p), 'showcase-price'), node('span', 'ดูรายละเอียด', 'showcase-detail'));
+    b.append(frame(p), body);
+    b.setAttribute('aria-label', `${p.product_name} ${priceText(p)} ดูรายละเอียด`);
+    b.addEventListener('click', () => showDetail(p, b));
+    return b;
+  }
+  function applyFilter() {
+    const q = search.value.trim().toLocaleLowerCase('th'); let count = 0;
+    grid.querySelectorAll('.showcase-card').forEach((c) => {
+      const match = (category === 'all' || c.dataset.category === category) && c.textContent.toLocaleLowerCase('th').includes(q);
+      c.hidden = !match; if (match) count++;
     });
-    empty.hidden = visible > 0 || !products.size;
+    empty.hidden = count > 0 || !grid.querySelector('.showcase-card');
     filterBox.querySelectorAll('[data-filter]').forEach((b) => { const on = b.dataset.filter === category; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
   }
-  function render() {
-    list.replaceChildren();
-    const chosen = selected.map((id) => products.get(id)).filter(Boolean);
-    chosen.forEach((p) => {
-      const li = el('li'), remove = el('button', null, 'นำออก'); remove.type = 'button';
-      remove.setAttribute('aria-label', 'นำ ' + p.product_name + ' ออก');
-      remove.addEventListener('click', () => setSelection(p.product_id, false));
-      li.append(el('span', null, p.product_name + ' · ' + priceText(p)), remove); list.append(li);
-    });
-    products.forEach((p) => { const b = p.card.querySelector('[data-interest]'); const on = selected.includes(p.product_id); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✓ สนใจแล้ว' : 'เพิ่มรายการที่สนใจ'; });
-    count.textContent = String(chosen.length); $('interest-empty').hidden = chosen.length > 0;
-    total.textContent = chosen.length ? C.baht(chosen.reduce((sum, p) => sum + Number(p.price || 0), 0)) : '—';
-    message.value = chosen.length ? 'สวัสดีค่ะ/ครับ สนใจสินค้า MY88 SALON\n' + chosen.map((p) => '- ' + p.product_name).join('\n') + '\nขอบคุณค่ะ/ครับ' : '';
-    $('interest-copy').disabled = !chosen.length;
-  }
-  function setSelection(id, active) {
-    selected = active ? [...new Set([...selected, id])] : selected.filter((x) => x !== id);
-    try { sessionStorage.setItem(KEY, JSON.stringify(selected)); } catch (_) { /* รายการยังใช้ได้ในหน้านี้ */ }
-    status.textContent = active ? 'เพิ่มรายการที่สนใจแล้ว' : 'นำสินค้าออกแล้ว';
-    render();
-  }
 
+  filterBox.addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (!b) return; category = b.dataset.filter; applyFilter(); });
+  search.addEventListener('input', applyFilter);
   dialog.querySelector('.product-dialog-close').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => dialogTrigger?.focus());
-  filterBox.addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (!b) return; category = b.dataset.filter; applyFilters(); });
-  search.addEventListener('input', applyFilters);
-  $('interest-copy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(message.value); status.textContent = 'คัดลอกแล้ว เปิด LINE และวางข้อความเพื่อสอบถาม'; }
-    catch (_) { message.focus(); message.select(); status.textContent = 'คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกข้อความที่เลือก'; }
-  });
+  dialog.addEventListener('close', () => trigger?.focus({ preventScroll: true }));
 
   async function init() {
-    grid.replaceChildren(el('p', 'catalog-loading', 'กำลังโหลดสินค้า…'));
+    status.textContent = 'กำลังโหลดผลิตภัณฑ์…';
     try {
       const cat = await C.load();
-      products.clear();
-      const cards = cat.products.map((p) => { const c = card(p); products.set(p.product_id, { ...p, card: c }); return c; });
-      grid.replaceChildren(...cards);
+      grid.replaceChildren(...cat.products.map(card));
       const cats = [...new Set(cat.products.map(categoryOf))];
       filterBox.replaceChildren(...['all', ...cats].map((c) => {
-        const b = el('button', null, c === 'all' ? 'ทั้งหมด' : c); b.type = 'button'; b.dataset.filter = c; b.setAttribute('aria-pressed', 'false'); return b;
+        const b = node('button', c === 'all' ? 'ผลิตภัณฑ์ทั้งหมด' : c); b.type = 'button'; b.dataset.filter = c; return b;
       }));
-      if (!cat.products.length) grid.append(el('p', 'catalog-loading', 'ยังไม่มีสินค้าวางขายในขณะนี้'));
-      selected = selected.filter((id) => products.has(id));
-      applyFilters(); render();
+      status.textContent = cat.products.length ? '' : 'ยังไม่มีผลิตภัณฑ์วางขายในขณะนี้ สอบถามได้ทาง LINE';
+      applyFilter();
     } catch (error) {
+      status.textContent = '';
       C.renderLoadError(grid, init, error);
     }
   }
-  render();
   init();
 })();

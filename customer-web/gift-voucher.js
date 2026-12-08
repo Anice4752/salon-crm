@@ -1,13 +1,13 @@
-/* บัตรของขวัญ — Package of Service จาก Voucher จริงของร้าน (แสดงอย่างเดียว ซื้อผ่านการติดต่อร้าน) */
+/* บัตรของขวัญ — แพ็กเกจบริการจาก Voucher จริงของร้าน (GET /api/public/catalog: vouchers) แสดงอย่างเดียว ซื้อผ่านการติดต่อร้าน */
 (() => {
   const C = window.SalonCatalog;
   const grid = document.getElementById('voucher-grid');
   if (!grid) return;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-  function card(v, featured) {
-    const a = el('article', 'restore-gift-card' + (featured ? ' featured' : ''));
-    a.append(el('p', 'section-mark', featured ? 'RECOMMENDED' : 'GIFT VOUCHER'), el('h3', null, v.voucher_name));
+  function card(v) {
+    const a = el('article', 'restore-gift-card');
+    a.append(el('h3', null, v.voucher_name));
     const options = el('ul', 'voucher-options');
     C.voucherOptions(v).forEach((line) => options.append(el('li', null, line)));
     a.append(options, el('p', null, `ใช้ได้ ${v.validity_years} ปี`), el('strong', null, C.baht(v.price)));
@@ -20,8 +20,8 @@
     grid.replaceChildren(el('p', 'catalog-loading', 'กำลังโหลดบัตรของขวัญ…'));
     try {
       const { vouchers } = await C.load();
-      const middle = Math.floor((vouchers.length - 1) / 2);
-      grid.replaceChildren(...vouchers.map((v, i) => card(v, vouchers.length > 2 && i === middle)));
+      grid.replaceChildren(...vouchers.map(card));
+      if (!vouchers.length) grid.append(el('p', 'catalog-loading', 'ยังไม่มีบัตรของขวัญในขณะนี้ สอบถามได้ทาง LINE'));
     } catch (error) {
       C.renderLoadError(grid, init, error);
     }
