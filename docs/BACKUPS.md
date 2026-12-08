@@ -31,6 +31,7 @@
 | 17 | 8 ธ.ค. 2026 | `release/readonly-formula` | (commit ที่มีไฟล์นี้) | `salon-crm-after-readonly-formula.zip` | สูตรอ่านอย่างเดียว + ช่อง "สภาพเส้นผม / โน้ตการทำ" (`CHANGES-2026-12.md` ข้อ 17) — push ขึ้น `main` แล้ว 8 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
 | 18 | 8 ธ.ค. 2026 | `backup/before-stock-adjust-packs` | `e007766` | `salon-crm-before-stock-adjust-packs-e007766.zip` | เหมือนข้อ 17 ก่อนแก้กล่องปรับสต๊อก |
 | 19 | 8 ธ.ค. 2026 | `release/stock-adjust-packs` | (commit ที่มีไฟล์นี้) | `salon-crm-after-stock-adjust-packs.zip` | ข้อ 17 + ทิ้งของเสีย/ปรับยอดนับเป็นขวดได้ และปิดกล่องแล้วค่าที่กรอกหาย (`CHANGES-2026-12.md` ข้อ 18) — push ขึ้น `main` แล้ว 8 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
+| 20 | 8 ธ.ค. 2026 | `backup/before-customer-web` | `932c47a` | `salon-crm-before-customer-web-932c47a.zip` + `neon-data-before-customer-web-2026-12-08.json` | เหมือนข้อ 19 (push แล้ว) + เอกสารออกแบบและแผน customer-web — ก่อนเพิ่มคอลัมน์ใน Neon และทำเว็บลูกค้า; JSON คือข้อมูล Neon ทุกตาราง (29 ตาราง รวมรูป ~0.7 MB) |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
