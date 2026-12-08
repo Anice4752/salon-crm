@@ -12,10 +12,10 @@
 
 ## Global Constraints
 
-- **ห้ามรันเทสต์ที่ล้างฐานข้อมูลกับ Neon ที่ใช้งานจริง** — เทสต์ใหม่ทั้งหมดอยู่ใน `server/test/customer-web.test.js` ซึ่งใช้ `TEST_DATABASE_URL` เท่านั้น และต้องปฏิเสธถ้า host เดียวกับ `DATABASE_URL` ใน `server/.env`
-- ห้ามรัน migration กับ Neon ในแผนนี้ (ทำตอน deploy หลังเจ้าของร้านเทสผ่าน)
-- **การตรวจในเครื่องทุก task (และเจ้าของร้านตอนเทส) รัน server กับฐานข้อมูลทดสอบ**: `DATABASE_URL=<TEST_DATABASE_URL> npm --prefix server run db:demo` (สร้าง schema ใหม่ + ข้อมูลทดสอบ) แล้ว `DATABASE_URL=<TEST_DATABASE_URL> npm run dev:server` — Neon ยังไม่มีคอลัมน์ใหม่ และห้ามสมัคร/จองทดสอบลง Neon จริง
-- ไม่ต้องรันเทสต์เดิมที่ต่อ Neon จริง (`allergy`, `birthday`, `booked`, `formula`, `history-notes`, `photos`, `timezone`, `ux`, `login-limit`) — จะ fail ด้วย "column does not exist" จนกว่าจะ migrate Neon; รันหลัง migrate ตอน deploy
+- **ฐานข้อมูลเดียวที่ใช้ = Neon ใน `server/.env`** (เจ้าของร้านอนุมัติ 8 ธ.ค. 2026: ข้อมูลบน Neon ยังเป็นชุดทดลอง ร้านจะส่งข้อมูลจริงมาหลังทุกอย่างเสร็จ) — ทั้งเทสต์อัตโนมัติและการเปิดเว็บตรวจในเครื่อง
+- **ห้ามล้าง/สร้าง schema ใหม่บน Neon**: ห้ามรัน `core.test.js`, `npm run db:reset`, `db:demo`, `db:migrate` และห้ามรัน `schema.sql` ทั้งไฟล์; เปลี่ยน schema ได้ทางเดียวคือ `node src/db/apply-migration.js src/db/migrations/2026-12-08-customer-web.sql` (Task 1) หลัง dump แล้ว
+- **เทสต์ใหม่ต้องไม่แตะข้อมูลทดลองของร้าน**: ข้อมูลที่ต้องแก้/เพิ่มบนตารางร่วม (staff, services, appointments ของคนอื่น) ทำใน transaction แล้ว `ROLLBACK` (แบบ `server/test/booked.test.js`); เทสต์ผ่าน API สร้างลูกค้าทดสอบเอง (เบอร์ `0990000300`–`0990000399`, อีเมล `*@test.invalid`) และลบทิ้งก่อน/หลังทุกเทสต์; ห้ามเรียก endpoint ที่เขียน `audit_logs` (ลบไม่ได้) เช่น staff สร้าง/แก้ลูกค้า, ขาย Voucher, staff login
+- **เทสต์ต้องไม่อ้าง id/จำนวนแถวของข้อมูลทดลอง** — หา id ที่ต้องใช้ด้วย query (เช่น staff role `manager` ที่ active) หรือสร้างเองใน transaction
 - Commit ในเครื่องบน `main` ได้ **ห้าม `git push`** จนเจ้าของร้านบอก
 - ข้อความ commit ลงท้าย `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 - รหัสผ่านลูกค้าขั้นต่ำ 6 ตัว; รูปแบบเบอร์ `^0\d{8,9}$` (เดิม)
@@ -36,62 +36,57 @@
 
 ---
 
-### Task 0: สำรองข้อมูล + ฐานข้อมูลทดสอบ
+### Task 0: สำรองข้อมูล (git + Neon) + harness เทสต์
 
 **Files:**
 - Modify: `docs/BACKUPS.md` (แถวใหม่ในตาราง "จุดสำรอง")
 - Create: `server/test/customer-web.test.js` (เฉพาะ harness)
 
 **Interfaces:**
-- Produces: harness ใน `customer-web.test.js` — `t(name, fn)` (ข้ามอัตโนมัติถ้าไม่มี `TEST_DATABASE_URL`), `app`, `pool`, `customerAuth(customerId) -> { Authorization }`, `staffAuth(username, password) -> Promise<{ Authorization }>`; `beforeEach` โหลด `schema.sql` + `seed(pool)` ใหม่ทุกเทสต์ (ข้อมูล seed: staff 1 admin, 2 manager, 3 `nan`, 4 `boss`; ลูกค้า 1 `0812345678`, 2 `0898765432` รหัส `customer1234`, 3 `0861112222` walk-in ไม่มีรหัส; บริการ 1–5)
+- Produces: harness ใน `customer-web.test.js` (ใช้ `DATABASE_URL` ของ `server/.env` = Neon; ตั้ง `process.env.NODE_ENV = 'test'` ก่อน import app เพื่อปิด rate limit):
+  - `app`, `pool`
+  - `inTx(fn: (db) => Promise<T>) -> Promise<T>` — BEGIN … ROLLBACK เสมอ (เหมือน `booked.test.js`)
+  - `TEST_PHONES` = `'0990000300'`…`'0990000309'`; `cleanup() -> Promise<void>` — ลบ `appointments` (cascade `appointment_services`), `refresh_tokens`, `customer_vouchers` ของลูกค้าที่ `phone` อยู่ใน `TEST_PHONES` หรือ `email LIKE '%@test.invalid'` แล้วลบลูกค้าเหล่านั้น; เรียกใน `beforeEach` และ `after` (แล้ว `pool.end()`)
+  - `makeCustomer({ phone, name?, password?, email? }) -> Promise<{ customer_id }>` — INSERT ตรง (bcrypt ถ้ามี password)
+  - `customerAuth(customerId) -> { Authorization }`, `staffAuth() -> Promise<{ Authorization }>` — sign token ด้วย `signAccessToken` (ไม่ผ่าน staff login เพราะเขียน audit); staff = พนักงาน active role `staff` ตัวแรกที่ query ได้
 
-- [ ] **Step 1: สำรองตามขั้นตอนร้าน** — `git tag -a backup/before-customer-web -m "ก่อนทำเว็บลูกค้า customer-web" 772d585`; `git archive --format=zip -o C:/D_Drive/salon-crm-backups/salon-crm-before-customer-web-772d585.zip backup/before-customer-web`; ยังไม่ต้อง dump Neon (แผนนี้ไม่แตะข้อมูล Neon)
-- [ ] **Step 2: บันทึกแถวที่ 17** ใน `docs/BACKUPS.md`: วันที่ 8 ธ.ค. 2026, tag `backup/before-customer-web`, commit `772d585`, zip ข้างบน, สถานะ "เหมือนข้อ 16 + สูตรอ่านอย่างเดียว/ปรับสต๊อก (push แล้ว) + เอกสารออกแบบ customer-web ก่อนเริ่มทำเว็บลูกค้า"
-- [ ] **Step 3: ฐานข้อมูลทดสอบ** — ต้องมี Postgres แยกจาก Neon ตัวจริง (เครื่องนี้ไม่มี Postgres ในเครื่อง): ถามเจ้าของร้านเลือก (ก) สร้าง Neon branch ชื่อ `test` แล้วให้ connection string หรือ (ข) อนุญาตติดตั้ง PostgreSQL ในเครื่อง แล้ว `createdb salon_test`. เก็บค่าไว้ใน `server/.env` เป็น `TEST_DATABASE_URL=` (ไฟล์นี้ไม่ถูก commit)
-- [ ] **Step 4: เขียน harness** ตามรูปแบบ `server/test/core.test.js` บรรทัด 1–40 โดยเพิ่ม guard ก่อน override env:
-
-```js
-import 'dotenv/config';
-const PROD = process.env.DATABASE_URL || '';
-const TEST = process.env.TEST_DATABASE_URL || '';
-const host = (u) => { try { return new URL(u).host; } catch { return ''; } };
-if (TEST && host(TEST) === host(PROD)) throw new Error('TEST_DATABASE_URL ชี้ไปฐานข้อมูลเดียวกับ DATABASE_URL — ห้ามรัน');
-const skip = TEST ? false : 'ต้องตั้ง TEST_DATABASE_URL (ห้ามใช้ Neon ตัวจริง)';
-process.env.NODE_ENV = 'test';
-if (TEST) process.env.DATABASE_URL = TEST;
-export const t = (name, fn) => test(name, { skip }, fn);
-```
-เพิ่มเทสต์ `t('harness: seed loaded', …)` ตรวจ `SELECT count(*) FROM customers` = 3
-- [ ] **Step 5: รัน** `node --test server/test/customer-web.test.js` — Expected: 1 pass (ถ้ายังไม่มี TEST_DATABASE_URL จะขึ้น skipped และต้องแจ้งเจ้าของร้าน)
+- [ ] **Step 1: สำรอง git** — `git tag -a backup/before-customer-web -m "ก่อนทำเว็บลูกค้า customer-web" 723c731`; `git archive --format=zip -o C:/D_Drive/salon-crm-backups/salon-crm-before-customer-web-723c731.zip backup/before-customer-web`
+- [ ] **Step 2: dump Neon ทุกตาราง** เป็น JSON (อ่านอย่างเดียว: `SET default_transaction_read_only = on`; ทุกตารางใน schema `public` → `{ table: rows[] }`; คอลัมน์ `bytea` ของ `photos` แปลงเป็น base64) ไปที่ `C:/D_Drive/salon-crm-backups/neon-data-before-customer-web-2026-12-08.json`; ตรวจว่าจำนวนแถว `customers`, `appointments`, `photos` ในไฟล์ตรงกับ `SELECT count(*)`
+- [ ] **Step 3: บันทึกแถวที่ 17** ใน `docs/BACKUPS.md`: 8 ธ.ค. 2026, tag `backup/before-customer-web`, commit `723c731`, zip + JSON ข้างบน, สถานะ "เหมือนข้อ 16 (push แล้ว) + เอกสารออกแบบและแผน customer-web — ก่อนเพิ่มคอลัมน์ใน Neon และทำเว็บลูกค้า"
+- [ ] **Step 4: เขียน harness** + เทสต์ `test('harness: cleanup leaves no test customers', …)` — สร้างลูกค้า `0990000300` แล้ว `cleanup()` → `SELECT count(*) FROM customers WHERE phone = ANY($1)` = 0
+- [ ] **Step 5: รัน** `node --test server/test/customer-web.test.js` (ใน `server/`) — Expected: 1 pass
 - [ ] **Step 6: Commit** `docs/BACKUPS.md`, `server/test/customer-web.test.js` — `chore: backup point and test harness for customer-web`
 
 ---
 
-### Task 1: Migration — ช่องลูกค้าใหม่, หมายเหตุนัด, นัดหลายบริการ
+### Task 1: Migration — ช่องลูกค้าใหม่, หมายเหตุนัด, นัดหลายบริการ (รันบน Neon)
 
 **Files:**
 - Create: `server/src/db/migrations/2026-12-08-customer-web.sql`
-- Modify: `server/src/db/schema.sql` (ตาราง `customers` บรรทัด 23–34, `appointments` 147–154 + ตารางใหม่ต่อจากนั้น)
+- Modify: `server/src/db/schema.sql` (ตาราง `customers` บรรทัด 23–34, `appointments` 147–154 + ตารางใหม่ต่อจากนั้น — ให้ฐานข้อมูลที่สร้างใหม่ในอนาคตตรงกัน)
 - Test: `server/test/customer-web.test.js`
 
 **Interfaces:**
+- Consumes: harness (Task 0)
 - Produces: คอลัมน์ `customers.email, nickname, line_id, facebook, discovery_source, referrer_name, occupation, workplace, subdistrict, district, province, media_consent` (ชนิดตาม spec 4.3); unique index `customers_email_lower_uniq ON customers (LOWER(email))`; `appointments.note TEXT`; ตาราง `appointment_services (appointment_id INT REFERENCES appointments ON DELETE CASCADE, service_id INT REFERENCES services, PRIMARY KEY (appointment_id, service_id))`
 
-- [ ] **Step 1: เขียนเทสต์ที่ fail**
-  - `t('email is unique ignoring case', …)`: UPDATE ลูกค้า 1 email `'mali@x.com'` แล้ว UPDATE ลูกค้า 2 email `'MALI@x.com'` → reject ด้วย `code === '23505'`
-  - `t('media_consent only accepts known values', …)`: UPDATE เป็น `'public'` → reject `code === '23514'`
-  - `t('appointment_services cascades on delete', …)`: insert นัด + 2 บริการ, DELETE นัด → `appointment_services` ของนัดนั้นเหลือ 0
+- [ ] **Step 1: เขียนเทสต์ที่ fail** (ทั้งหมดใน `inTx`)
+  - `test('email is unique ignoring case', …)`: สร้างลูกค้าทดสอบ 2 คน, UPDATE คนแรก email `'mali@test.invalid'`, คนที่สอง `'MALI@test.invalid'` → reject `code === '23505'`
+  - `test('media_consent only accepts known values', …)`: UPDATE เป็น `'public'` → reject `code === '23514'`
+  - `test('appointment_services cascades on delete', …)`: สร้างลูกค้า + 2 บริการใหม่ + นัด + 2 แถว `appointment_services`, DELETE นัด → เหลือ 0
 - [ ] **Step 2: รัน** — Expected: FAIL (column "email" does not exist)
-- [ ] **Step 3: เขียน migration** ใช้ `ADD COLUMN IF NOT EXISTS` / `CREATE TABLE IF NOT EXISTS` / `CREATE UNIQUE INDEX IF NOT EXISTS` ให้รันซ้ำได้ ปิดท้ายด้วย backfill:
+- [ ] **Step 3: เขียน migration** ใช้ `ADD COLUMN IF NOT EXISTS` / `CREATE TABLE IF NOT EXISTS` / `CREATE UNIQUE INDEX IF NOT EXISTS` / CHECK ผ่าน `DO $$ … $$` ที่ตรวจชื่อ constraint ก่อนเพิ่ม เพื่อรันซ้ำได้; ห่อทั้งไฟล์ด้วย `BEGIN; … COMMIT;`; ปิดท้ายด้วย backfill:
 
 ```sql
 INSERT INTO appointment_services (appointment_id, service_id)
 SELECT appointment_id, service_id FROM appointments WHERE service_id IS NOT NULL
 ON CONFLICT DO NOTHING;
 ```
-แล้วใส่นิยามเดียวกันใน `schema.sql` (ทำเครื่องหมาย `-- [EXT] customer-web (2026-12-08)` ทุกบรรทัดใหม่)
-- [ ] **Step 4: รัน** `node --test server/test/customer-web.test.js` — Expected: PASS ทั้งหมด
-- [ ] **Step 5: Commit** — `feat(db): customer-web columns, appointment note and services`
+แล้วใส่นิยามเดียวกันใน `schema.sql` (ทำเครื่องหมาย `-- [EXT] customer-web (2026-12-08)`)
+- [ ] **Step 4: รัน migration บน Neon** (ต้องมี dump จาก Task 0 Step 2 แล้ว) — `cd server && node src/db/apply-migration.js src/db/migrations/2026-12-08-customer-web.sql` — Expected: `Applied …`; รันซ้ำอีกครั้งต้องไม่ error; `SELECT count(*) FROM appointment_services` = จำนวนนัดที่มี `service_id`
+- [ ] **Step 5: รัน** `node --test server/test/customer-web.test.js` — Expected: PASS ทั้งหมด; และเทสต์เดิมที่ต่อ Neon แบบไม่ล้างข้อมูล: `node --test test/allergy.test.js test/birthday.test.js test/booked.test.js` ใน `server/` — Expected: PASS (ยืนยันว่า migration ไม่ทำของเดิมพัง)
+- [ ] **Step 6: บันทึก** ในตาราง "การเปลี่ยนแปลงข้อมูลใน Neon" ของ `docs/BACKUPS.md`: วันที่, ไฟล์ migration, "เพิ่มคอลัมน์/ตาราง ไม่ลบข้อมูล", ไฟล์ dump ที่ใช้ย้อนกลับ
+- [ ] **Step 7: Commit** — `feat(db): customer-web columns, appointment note and services`
 
 ---
 
@@ -140,14 +135,14 @@ assert.equal(healthToAllergies({ chemical_allergy: 'yes', conditions: 'หอบ
 - Produces (API): `POST /api/auth/customer/register` body = ช่องเดิม + `profileFieldsSchema` + `health?: healthSchema`; `allergies` ที่บันทึก = `healthToAllergies(health)` ถ้าส่ง `health` มา ไม่งั้น `normalizeAllergies(allergies)` (เดิม). `POST /api/auth/customer/login` body = `{ identifier: string, password }` หรือ `{ phone: string, password }`
 
 - [ ] **Step 1: เขียนเทสต์ที่ fail**
-  - `t('register stores new fields and health as allergies', …)`: POST register `{ customer_name: 'มะลิ ใจงาม', phone: '0811111111', password: '123456', email: '  Mali@X.com ', nickname: 'ลิ', line_id: 'mali', media_consent: 'anonymous', province: 'กรุงเทพฯ', pdpa_consent: true, health: { chemical_allergy: 'yes', chemical_details: 'แพ้ PPD' } }` → 201; แถวในฐานข้อมูลมี `email === 'mali@x.com'`, `nickname === 'ลิ'`, `media_consent === 'anonymous'`, `allergies === 'แพ้สารเคมี (ยืด/ดัด/ฟอก/ทำสี): แพ้ PPD'`
-  - `t('register rejects password shorter than 6', …)`: `password: '12345'` → 400
-  - `t('register rejects email used by another customer', …)`: ตั้ง email ลูกค้า 2 = `'taken@x.com'` แล้วสมัครเบอร์ใหม่ด้วย `'TAKEN@x.com'` → 409, `body.error.message === 'อีเมลนี้ถูกใช้แล้ว'`
-  - `t('walk-in registering with a taken email changes nothing', …)`: ลูกค้า 2 email `'taken@x.com'`; สมัครเบอร์ `0861112222` (ลูกค้า 3 walk-in) ด้วย `'taken@x.com'` → 409; ลูกค้า 3 ยัง `password_hash IS NULL` และ `customer_name === 'คุณกิตติ หล่อเท่'`
-  - `t('walk-in registering fills the existing row', …)`: สมัครเบอร์ `0861112222` อีเมลใหม่ → 201, `customer_id === 3`, email ถูกบันทึก
-  - `t('login by email ignores case and spaces', …)`: ตั้ง email ลูกค้า 1 = `'somying@x.com'`; POST login `{ identifier: ' SomYing@X.com ', password: 'customer1234' }` → 200 มี `accessToken`, `user.sub === 1`
-  - `t('login by phone via identifier and legacy phone field', …)`: `{ identifier: '0812345678', … }` และ `{ phone: '0812345678', … }` → 200 ทั้งคู่
-  - `t('login with unknown email fails', …)`: → 401 ข้อความ `'เบอร์โทร/อีเมลหรือรหัสผ่านไม่ถูกต้อง'`
+  - `test('register stores new fields and health as allergies', …)`: POST register `{ customer_name: 'มะลิ ใจงาม', phone: '0990000301', password: '123456', email: '  Mali@Test.invalid ', nickname: 'ลิ', line_id: 'mali', media_consent: 'anonymous', province: 'กรุงเทพฯ', pdpa_consent: true, health: { chemical_allergy: 'yes', chemical_details: 'แพ้ PPD' } }` → 201; แถวในฐานข้อมูลมี `email === 'mali@test.invalid'`, `nickname === 'ลิ'`, `media_consent === 'anonymous'`, `allergies === 'แพ้สารเคมี (ยืด/ดัด/ฟอก/ทำสี): แพ้ PPD'`
+  - `test('register rejects password shorter than 6', …)`: เบอร์ `0990000302`, `password: '12345'` → 400
+  - `test('register rejects email used by another customer', …)`: `makeCustomer({ phone: '0990000303', email: 'taken@test.invalid' })` แล้วสมัครเบอร์ `0990000304` ด้วย `'TAKEN@test.invalid'` → 409, `body.error.message === 'อีเมลนี้ถูกใช้แล้ว'`
+  - `test('walk-in registering with a taken email changes nothing', …)`: มี `taken@test.invalid` (เบอร์ `0990000303`) + walk-in `makeCustomer({ phone: '0990000305', name: 'วอล์กอิน ทดสอบ' })` (ไม่มีรหัส); สมัครเบอร์ `0990000305` ด้วย `'taken@test.invalid'` → 409; แถว walk-in ยัง `password_hash IS NULL` และ `customer_name === 'วอล์กอิน ทดสอบ'`
+  - `test('walk-in registering fills the existing row', …)`: สมัครเบอร์ `0990000305` ด้วย `'walkin@test.invalid'` → 201, `user.sub` = id ของแถว walk-in เดิม, email ถูกบันทึก
+  - `test('login by email ignores case and spaces', …)`: `makeCustomer({ phone: '0990000306', password: 'secret1', email: 'login@test.invalid' })`; POST login `{ identifier: ' LOGIN@Test.invalid ', password: 'secret1' }` → 200 มี `accessToken`, `user.sub` = id นั้น
+  - `test('login by phone via identifier and legacy phone field', …)`: `{ identifier: '0990000306', password: 'secret1' }` และ `{ phone: '0990000306', password: 'secret1' }` → 200 ทั้งคู่
+  - `test('login with unknown email fails', …)`: `{ identifier: 'nobody@test.invalid', password: 'secret1' }` → 401 ข้อความ `'เบอร์โทร/อีเมลหรือรหัสผ่านไม่ถูกต้อง'`
 - [ ] **Step 2: รัน** — Expected: FAIL
 - [ ] **Step 3: เขียน `customer-fields.js` แล้วแก้ register/login** — register: เรียก `assertEmailFree` ภายใน transaction เดิม **ก่อน** UPDATE/INSERT; INSERT/UPDATE ใส่ทุกช่องใน `PROFILE_FIELDS`. login: `identifier ?? phone`; มี `@` → `WHERE LOWER(email) = LOWER(btrim($1))` ไม่งั้น `WHERE phone = btrim($1)`; ข้อความผิดพลาดใหม่ตามเทสต์
 - [ ] **Step 4: รัน** `node --test server/test/customer-web.test.js` — Expected: PASS
@@ -166,10 +161,10 @@ assert.equal(healthToAllergies({ chemical_allergy: 'yes', conditions: 'หอบ
 - Produces: `GET /api/me` และ `GET /api/customers/:id` คืนทุกช่องใน `PROFILE_FIELDS`; `PUT /api/me` รับ `profileFieldsSchema` เพิ่ม — **ช่องใหม่ที่ไม่ได้ส่ง (undefined) = ไม่เปลี่ยน, ส่ง `null` = ล้าง**; ช่องเดิม (`customer_name`, `dob`, `address`, `allergies`) ทำงานเหมือนเดิม; `GET /api/customers?q=` ค้นด้วย `email ILIKE q || '%'` ได้
 
 - [ ] **Step 1: เขียนเทสต์ที่ fail**
-  - `t('me returns and updates new fields', …)`: PUT `/api/me` (ลูกค้า 1) `{ customer_name: 'คุณสมหญิง ใจดี', nickname: 'หญิง', email: 'Ying@X.com' }` → 200; GET `/api/me` ได้ `nickname === 'หญิง'`, `email === 'ying@x.com'`
-  - `t('legacy profile update keeps new fields', …)`: ตั้ง nickname/email ก่อน แล้ว PUT `{ customer_name: 'คุณสมหญิง ใจดี', address: 'บ้าน' }` → nickname และ email ยังอยู่
-  - `t('me rejects email used by another customer', …)`: → 409
-  - `t('staff search finds customer by email', …)`: ตั้ง email ลูกค้า 2 = `'wipa@x.com'`; GET `/api/customers?q=wipa@` (staff `nan`) → มี `customer_id === 2`
+  - `test('me returns and updates new fields', …)`: `makeCustomer({ phone: '0990000307' })`; PUT `/api/me` `{ customer_name: 'ทดสอบ เว็บ', nickname: 'หญิง', email: 'Ying@Test.invalid' }` → 200; GET `/api/me` ได้ `nickname === 'หญิง'`, `email === 'ying@test.invalid'`
+  - `test('legacy profile update keeps new fields', …)`: หลังตั้ง nickname/email แล้ว PUT `{ customer_name: 'ทดสอบ เว็บ', address: 'บ้าน' }` → nickname และ email ยังอยู่
+  - `test('me rejects email used by another customer', …)`: `makeCustomer({ phone: '0990000308', email: 'other@test.invalid' })`; PUT ของลูกค้า `0990000307` ด้วย `'OTHER@test.invalid'` → 409
+  - `test('staff search finds customer by email', …)`: `makeCustomer({ phone: '0990000309', email: 'wipa-search@test.invalid' })`; GET `/api/customers?q=wipa-search@` ด้วย `staffAuth()` → มี id นั้น
 - [ ] **Step 2: รัน** — Expected: FAIL
 - [ ] **Step 3: แก้ `PUBLIC_COLS` / PUT / ค้นหา** — PUT สร้าง `SET` เฉพาะ key ใน `PROFILE_FIELDS` ที่ `!== undefined`
 - [ ] **Step 4: รัน** `node --test server/test/customer-web.test.js` — Expected: PASS ทั้งไฟล์
@@ -187,15 +182,15 @@ assert.equal(healthToAllergies({ chemical_allergy: 'yes', conditions: 'หอบ
 **Interfaces:**
 - Produces: `listStylists(db) -> Promise<Array<{ staff_id: number, staff_name: string }>>` — `is_active` และ role `staff` หรือ `admin`, เรียง role `staff` ก่อน (ตาม `staff_id`), `admin` ท้ายสุด
 - Produces: `popularServiceIds(db, limit = 3) -> Promise<number[]>` — นับ `appointment_services` ของนัดที่ไม่ใช่ `CANCELLED` และ `appointment_time >= NOW() - INTERVAL '90 days'`, มากไปน้อย (เสมอกัน → `service_id` น้อยก่อน); ไม่ครบ → เติม `service_id` น้อยสุดที่ยังไม่อยู่ในรายการ
-- Produces: `GET /api/public/catalog` → `{ shop: { name, open, close }, service_categories, services, popular_service_ids, vouchers, products, stylists }` ช่องตาม spec 4.4 เท่านั้น; header `Cache-Control: public, max-age=60`
+- Produces: `buildCatalog(db) -> Promise<Catalog>` (ใน `public.js`, ใช้ทั้ง router และเทสต์); `GET /api/public/catalog` → `{ shop: { name, open, close }, service_categories, services, popular_service_ids, vouchers, products, stylists }` ช่องตาม spec 4.4 เท่านั้น; header `Cache-Control: public, max-age=60`
 
 - [ ] **Step 1: เขียนเทสต์ที่ fail**
-  - `t('catalog has no private fields', …)`: GET ไม่ต้องล็อกอิน → 200; ทุก `products[i]` ไม่มี key `cost_price`, `current_stock`, `barcode`; ทุก `products[i].price > 0`; ทุก `stylists[i]` keys เท่ากับ `['staff_id','staff_name']`
-  - `t('stylists are staff then owner, no manager', …)`: `stylists.map(s => s.staff_id)` deepEqual `[3, 4, 1]` (seed: ช่างแนน, ช่างบอส, เจ้าของร้าน)
-  - `t('inactive staff are hidden', …)`: UPDATE staff 4 `is_active=false` → ไม่มี 4
-  - `t('popular services follow recent bookings', …)`: สร้างนัด (สถานะ PENDING ภายใน 90 วัน) บริการ 5 ×3, บริการ 2 ×2, บริการ 4 ×1 ผ่าน `appointment_services`, และบริการ 1 ×5 แต่ `CANCELLED` → `popular_service_ids` deepEqual `[5, 2, 4]`
-  - `t('popular services fill up when bookings are few', …)`: ล้างนัดทั้งหมด → `[1, 2, 3]`
-  - `t('categories only include those with services', …)`: เพิ่มหมวดว่าง → ไม่อยู่ใน `service_categories`
+  - `test('catalog has no private fields', …)`: GET ไม่ต้องล็อกอิน → 200; ทุก `products[i]` ไม่มี key `cost_price`, `current_stock`, `barcode` และ `price > 0`; ทุก `stylists[i]` keys deepEqual `['staff_id','staff_name']`; header `cache-control` มี `max-age=60`
+  - `test('stylists are staff then owner, no manager', …)` (`inTx`): `listStylists(db)` ไม่มี id ของ role `manager`; มีครบทุก id ที่ active role `staff` และ `admin`; ส่วน `staff` เรียง `staff_id` จากน้อยไปมาก และทุก `admin` อยู่หลังทุก `staff`
+  - `test('inactive staff are hidden', …)` (`inTx`): UPDATE พนักงาน role `staff` คนแรก `is_active=false` → ไม่อยู่ใน `listStylists(db)`
+  - `test('popular services follow recent bookings', …)` (`inTx`): `DELETE FROM appointment_services`; สร้างบริการใหม่ s1–s4 + ลูกค้าทดสอบ; นัด PENDING ภายใน 90 วัน: s4 ×3, s2 ×2, s3 ×1 และ s1 ×5 แต่ `CANCELLED` (แต่ละนัดมีแถว `appointment_services`) → `popularServiceIds(db)` deepEqual `[s4, s2, s3]`
+  - `test('popular services fill up when bookings are few', …)` (`inTx`): `DELETE FROM appointment_services` → deepEqual 3 `service_id` น้อยสุดจาก `SELECT service_id FROM services ORDER BY service_id LIMIT 3`
+  - `test('categories only include those with services', …)` (`inTx`): INSERT หมวดใหม่ที่ไม่มีบริการ → ไม่อยู่ใน `(await buildCatalog(db)).service_categories`
 - [ ] **Step 2: รัน** — Expected: FAIL (404)
 - [ ] **Step 3: เขียน `stylists.js`, `public.js`, mount ใน `app.js`**
 - [ ] **Step 4: รัน** — Expected: PASS
@@ -216,16 +211,17 @@ assert.equal(healthToAllergies({ chemical_allergy: 'yes', conditions: 'หอบ
 - Produces (API): `POST /api/me/appointments` body `{ service_ids?: number[] (1–10, ไม่ซ้ำ), service_id?: number, staff_id?: number|null, note?: string|null (≤500), appointment_time }` — ต้องมีอย่างน้อยหนึ่งใน `service_ids`/`service_id`; `appointments.service_id = service_ids[0]`; ทั้งหมดอยู่ใน transaction เดียว; `GET /api/me/appointments` และ `GET /api/appointments` เพิ่ม `services`, `note`; staff `POST /api/appointments` บันทึก `appointment_services` ด้วยเมื่อมี `service_id`
 
 - [ ] **Step 1: เขียนเทสต์ที่ fail** (เวลา = พรุ่งนี้ 11:00 เวลาไทย สร้างจาก helper ในไฟล์)
-  - `t('customer books several services with stylist and note', …)`: POST (ลูกค้า 1) `{ service_ids: [4, 5], staff_id: 3, note: 'ขอช่างแนนค่ะ', appointment_time }` → 201; GET `/api/me/appointments` แถวแรก `services` deepEqual `['ตัดผม + สระไดร์', 'ทรีทเม้นท์บำรุง']`, `note === 'ขอช่างแนนค่ะ'`, `status === 'PENDING'`, `service_id === 4`
-  - `t('legacy single service_id still works', …)`: `{ service_id: 1, appointment_time }` → 201 และ `services` deepEqual `['ทำสีแฟชั่น']`
-  - `t('owner can be chosen, manager cannot', …)`: `staff_id: 1` → 201; `staff_id: 2` → 400 ข้อความ `'เลือกช่างไม่ถูกต้อง'`
-  - `t('unknown service is rejected', …)`: `service_ids: [999]` → 400 ข้อความ `'ไม่พบบริการที่เลือก'`
-  - `t('same time twice is rejected', …)`: จองซ้ำเวลาเดิม → 409 `'มีนัดเวลานี้อยู่แล้ว'`; ถ้านัดแรกถูกยกเลิกแล้ว จองใหม่ได้ (201)
-  - `t('staff list shows services and note', …)`: GET `/api/appointments?date=<พรุ่งนี้>` (staff `nan`) → แถวมี `services` และ `note`
-  - `t('staff-created appointment fills appointment_services', …)`: staff POST `{ customer_id: 2, service_id: 2, appointment_time }` → `SELECT count(*) FROM appointment_services WHERE appointment_id = <id>` = 1
+  (ข้อมูลอ้างอิง: `[a, b]` = 2 แถวแรกของ `SELECT service_id, service_name FROM services ORDER BY service_id`; `stylistId` = id role `staff` แรกจาก `listStylists`; `ownerId` = id role `admin` ที่ active; `managerId` = id role `manager` ที่ active — ไม่มี → `t.skip()`; ลูกค้า = `makeCustomer({ phone: '0990000301' })`)
+  - `test('customer books several services with stylist and note', …)`: POST `{ service_ids: [a, b], staff_id: stylistId, note: 'ขอช่างคนนี้ค่ะ', appointment_time }` → 201; GET `/api/me/appointments` แถวนั้นมี `services` deepEqual `[ชื่อ a, ชื่อ b]`, `note === 'ขอช่างคนนี้ค่ะ'`, `status === 'PENDING'`, `service_id === a`
+  - `test('legacy single service_id still works', …)`: `{ service_id: a, appointment_time }` → 201 และ `services` deepEqual `[ชื่อ a]`
+  - `test('owner can be chosen, manager cannot', …)`: `staff_id: ownerId` → 201; `staff_id: managerId` (เวลาอื่น) → 400 ข้อความ `'เลือกช่างไม่ถูกต้อง'`
+  - `test('unknown service is rejected', …)`: `service_ids: [max(service_id) + 1000]` → 400 ข้อความ `'ไม่พบบริการที่เลือก'`
+  - `test('same time twice is rejected', …)`: จองซ้ำเวลาเดิม → 409 `'มีนัดเวลานี้อยู่แล้ว'`; ยกเลิกนัดแรก (`POST /api/me/appointments/:id/cancel`) แล้วจองใหม่ได้ (201)
+  - `test('staff list shows services and note', …)`: GET `/api/appointments?date=<พรุ่งนี้>` ด้วย `staffAuth()` → แถวที่ `appointment_id` ตรงมี `services` และ `note`
+  - `test('staff-created appointment fills appointment_services', …)`: staff POST `{ customer_id: <ลูกค้าทดสอบ>, service_id: a, appointment_time }` → `SELECT count(*) FROM appointment_services WHERE appointment_id = <id>` = 1
 - [ ] **Step 2: รัน** — Expected: FAIL
 - [ ] **Step 3: เขียน helper และแก้ endpoint** — ตรวจ: เวลาอนาคต + `withinShopHours` (เดิม), บริการมีจริงครบทุกตัว, `staff_id` อยู่ใน `listStylists`, ซ้ำเวลา (`status IN ('PENDING','CONFIRMED')`)
-- [ ] **Step 4: รัน** `node --test server/test/customer-web.test.js server/test/health-answers.test.js` — Expected: PASS; และถ้ามี `TEST_DATABASE_URL`: `TEST_DATABASE_URL=… node --test server/test/core.test.js` ต้องผ่านเหมือนเดิม
+- [ ] **Step 4: รัน** `node --test server/test/customer-web.test.js server/test/health-answers.test.js` — Expected: PASS; และ `node --test test/booked.test.js` ใน `server/` ยังผ่าน (เปิดโต๊ะจากนัด)
 - [ ] **Step 5: Commit** — `feat(appointments): several services, stylist choice, note, no double booking`
 
 ---
@@ -285,7 +281,7 @@ assert.equal(healthToAllergies({ chemical_allergy: 'yes', conditions: 'หอบ
 - [ ] **Step 1: register.html** — ลบ `.form-note` "บัญชีนี้ใช้ได้เฉพาะบนอุปกรณ์นี้…" และข้อความ "ข้อมูลที่กรอกในช่องนี้จะไม่…" (แทนด้วย "ร้านเก็บข้อมูลนี้ไว้เพื่อความปลอดภัยของคุณระหว่างรับบริการ ตามนโยบายคุ้มครองข้อมูลส่วนบุคคล"); label "รหัสผ่านสำหรับอุปกรณ์นี้" → "รหัสผ่าน"; `minlength="8"` → `"6"` ทั้งสองช่อง; checkbox consent → "ยินยอมให้ร้านเก็บและใช้ข้อมูลส่วนบุคคลตามนโยบาย PDPA"; ปุ่ม submit "บันทึกบัญชีในอุปกรณ์" → "สมัครสมาชิก"; ลบ script `local-data.js`, `local-auth.js`
 - [ ] **Step 2: registration-ui.js** — submit: ตรวจรหัสสองช่องตรงกัน ("รหัสผ่านทั้งสองช่องไม่ตรงกัน"); วันเกิด: ช่องใดช่องหนึ่งมีค่า → ต้องครบ 3 ช่องและเป็นวันจริง ("กรุณากรอกวันเกิดให้ครบ วัน เดือน ปี ค.ศ.") → `dob = 'YYYY-MM-DD'`; `customer_name = first.trim() + ' ' + last.trim()`; `occupation` = ค่าใน select หรือ `occupationOther` ถ้าเลือก "อื่น ๆ"; map ชื่อช่องฟอร์ม → API: `lineId→line_id`, `discovery→discovery_source`, `referrer→referrer_name`, `mediaConsent→media_consent`; `health = { chemical_allergy, chemical_details, product_allergy, product_details, service_allergies: [...checked], conditions: health }`; `pdpa_consent: true`; สำเร็จ → `saveSession` → `location = safeNext(next)`; error → แสดง `message` ในช่อง status เดิมของฟอร์ม และปุ่มกลับมากดได้
 - [ ] **Step 3: login.html** — ลบ `.demo-notice`; label "อีเมล" → "เบอร์โทรหรืออีเมล", input `type="text"` `autocomplete="username"` placeholder "08xxxxxxxx หรือ name@example.com"; เพิ่มบรรทัด "ลืมรหัสผ่าน? ติดต่อร้านเพื่อตั้งรหัสใหม่" พร้อมลิงก์ `tel:0992399535` และ LINE เดิม; script inline/ไฟล์ใหม่ส่ง `{ identifier, password }` → `saveSession` → `safeNext(next)`; ถ้าเปิดหน้านี้ตอนล็อกอินอยู่แล้ว → ไป `account.html`
-- [ ] **Step 4: ตรวจในเครื่อง** (server กับฐานข้อมูลทดสอบตาม Global Constraints + customer-web): สมัครด้วยเบอร์ใหม่ + อีเมล → ไป account; ออกจากระบบ → ล็อกอินด้วยอีเมลตัวพิมพ์ใหญ่ → สำเร็จ; ล็อกอินด้วยเบอร์ → สำเร็จ; รหัส 5 ตัว → ฟอร์มไม่ส่ง; Review Focus 1: รัน server ด้วย `ACCESS_TOKEN_TTL=20s` ล็อกอิน รอ 30 วินาที แล้วเปิดหน้า account → ข้อมูลโหลดได้โดยไม่เด้งไป login
+- [ ] **Step 4: ตรวจในเครื่อง** (`npm run dev:server` + `npm run dev:customer`; บัญชีทดสอบใช้เบอร์ `0990000350`–`0990000399` + อีเมล `@test.invalid` และลบทิ้งหลังตรวจด้วย `cleanup()` ของ harness หรือ SQL เดียวกัน): สมัครด้วยเบอร์ใหม่ + อีเมล → ไป account; ออกจากระบบ → ล็อกอินด้วยอีเมลตัวพิมพ์ใหญ่ → สำเร็จ; ล็อกอินด้วยเบอร์ → สำเร็จ; รหัส 5 ตัว → ฟอร์มไม่ส่ง; Review Focus 1: รัน server ด้วย `ACCESS_TOKEN_TTL=20s` ล็อกอิน รอ 30 วินาที แล้วเปิดหน้า account → ข้อมูลโหลดได้โดยไม่เด้งไป login
 - [ ] **Step 5: Commit** — `feat(customer-web): real sign-up and login`
 
 ---
@@ -319,7 +315,7 @@ assert.equal(healthToAllergies({ chemical_allergy: 'yes', conditions: 'หอบ
 
 - [ ] **Step 1: account.js** — `requireLogin`; `GET /api/me` ครั้งเดียว: sidebar แสดงชื่อ/ชื่อเล่น/เบอร์/อีเมล/LINE; ฟอร์มแก้ไขเดิม (ชื่อ, นามสกุล, ชื่อเล่น, LINE) — ชื่อ/นามสกุลแยกจาก `customer_name` ที่ช่องว่างแรก, บันทึกด้วย `PUT /api/me { customer_name, nickname, line_id }` (ไม่ส่ง dob/address/allergies เดิมถ้าไม่ได้แก้ — ส่งค่าปัจจุบันกลับไปเพื่อไม่ให้ถูกล้าง); "คำขอจองของฉัน" (id `bookings`) จาก `/me/appointments`: วันที่-เวลา, `services.join(' · ')`, ช่าง, ป้ายสถานะไทย (Global Constraints), ปุ่ม "ยกเลิกนัด" เฉพาะ `PENDING`/`CONFIRMED` พร้อม `confirm()`; "คูปองของฉัน" = `me.vouchers` ที่ `usable` (ชื่อ, เครดิตคงเหลือ/จำนวนครั้ง, วันหมดอายุ) ไม่มี → "ยังไม่มีบัตรของขวัญ" + ลิงก์ `gift-voucher.html`; ซ่อน `article` คะแนนสะสม; ปุ่มออกจากระบบ → `SalonApi.logout()`
 - [ ] **Step 2: service-history.js** — แหล่งข้อมูล = `me.history` (วันที่ `created_at`, ช่าง `staff_name`, Preset/บริการ `preset_name`, สารเคมี `chemicals`, โน้ต) ส่งเข้าตัวกรอง/การเรียง/dialog เดิม; ประเภทบริการในตัวกรองสร้างจากข้อมูลจริง; ซ่อนปุ่ม `#history-mode`; ลบลิงก์ไป `receipt.html`
-- [ ] **Step 3: ตรวจในเครื่อง** — ลูกค้า `0812345678` (seed) เห็น Voucher และประวัติ; แก้ชื่อเล่นแล้วรีเฟรชยังอยู่ และประวัติแพ้ในเว็บพนักงานไม่หาย; ยกเลิกนัดแล้วสถานะเป็น "ยกเลิกแล้ว"
+- [ ] **Step 3: ตรวจในเครื่อง** — ลูกค้าที่มี Voucher และประวัติทำผมในข้อมูลทดลอง (ให้พนักงานตั้งรหัสใหม่ให้ผ่านเว็บพนักงาน หรือใช้บัญชีที่เจ้าของร้านบอก) เห็นทั้งสองอย่าง; แก้ชื่อเล่นแล้วรีเฟรชยังอยู่ และประวัติแพ้ในเว็บพนักงานไม่หาย; ยกเลิกนัดแล้วสถานะเป็น "ยกเลิกแล้ว"
 - [ ] **Step 4: Commit** — `feat(customer-web): account page from real data`
 
 ---
@@ -350,9 +346,9 @@ Expected: ไม่มีผลลัพธ์ (ยกเว้น placeholder �
 ### Task 13: เอกสาร + ตรวจรวม + จุด release
 
 **Files:**
-- Modify: `README.md` (ราก: แถวตาราง "customer-web" + หัวข้อรันในเครื่อง/Deploy), `docs/CHANGES-2026-12.md` (หัวข้อใหม่ "เว็บลูกค้า customer-web"), `docs/BACKUPS.md` (แถว release + ประวัติการเปลี่ยนแปลงฐานข้อมูล: migration `2026-12-08-customer-web.sql` ยังไม่รันบน Neon)
+- Modify: `README.md` (ราก: แถวตาราง "customer-web" + หัวข้อรันในเครื่อง/Deploy), `docs/CHANGES-2026-12.md` (หัวข้อใหม่ "เว็บลูกค้า customer-web"), `docs/BACKUPS.md` (แถว release)
 
-- [ ] **Step 1: เอกสาร** — README ราก: `npm run dev:customer` → http://localhost:5174, ขั้นตอน deploy ตาม spec 4.8 (รวม: dump Neon ก่อน migration, ตั้ง `PRODUCTION_API_URL`, เพิ่ม URL ใน `CORS_ORIGINS` บน Render); CHANGES: สรุปสิ่งที่เปลี่ยน + เช็กลิสต์เทสในเครื่องจาก spec 4.9
-- [ ] **Step 2: ตรวจรวม** — `node --test server/test/customer-web.test.js server/test/health-answers.test.js` PASS; ถ้ามี `TEST_DATABASE_URL` รัน `core.test.js` ด้วย; `npm --prefix web run build` สำเร็จ; grep ใน Task 12 Step 6 ไม่มีผล
-- [ ] **Step 3: จุด release** — commit เอกสาร; `git tag -a release/customer-web -m "เว็บลูกค้า customer-web (ยังไม่ push / ยังไม่ migrate Neon)"`; `git archive --format=zip -o C:/D_Drive/salon-crm-backups/salon-crm-after-customer-web.zip release/customer-web`; อัปเดตแถวใน BACKUPS.md แล้ว commit
-- [ ] **Step 4: ส่งให้เจ้าของร้านเทส** — สรุปวิธีรันในเครื่อง + เช็กลิสต์ spec 4.9 + แจ้งว่ายังไม่ push และยังไม่รัน migration บน Neon (ต้องทำพร้อมกันตอน deploy)
+- [ ] **Step 1: เอกสาร** — README ราก: `npm run dev:customer` → http://localhost:5174, ขั้นตอน deploy: push → Render deploy server ใหม่เอง, สร้างโปรเจกต์ Vercel root `customer-web` (Framework "Other", ไม่มี build), ตั้ง `PRODUCTION_API_URL`, เพิ่ม URL ของ customer-web ใน `CORS_ORIGINS` บน Render (migration รันบน Neon แล้วใน Task 1); CHANGES: สรุปสิ่งที่เปลี่ยน + เช็กลิสต์เทสในเครื่องจาก spec 4.9
+- [ ] **Step 2: ตรวจรวม** — `node --test server/test/customer-web.test.js server/test/health-answers.test.js` PASS; เทสต์เดิมที่ไม่ล้างข้อมูล `node --test test/allergy.test.js test/birthday.test.js test/booked.test.js test/formula.test.js test/history-notes.test.js test/timezone.test.js test/ux.test.js` (ใน `server/`) PASS; `npm --prefix web run build` สำเร็จ; grep ใน Task 12 Step 6 ไม่มีผล
+- [ ] **Step 3: จุด release** — commit เอกสาร; `git tag -a release/customer-web -m "เว็บลูกค้า customer-web (ยังไม่ push; Neon migrate แล้ว)"`; `git archive --format=zip -o C:/D_Drive/salon-crm-backups/salon-crm-after-customer-web.zip release/customer-web`; อัปเดตแถวใน BACKUPS.md แล้ว commit
+- [ ] **Step 4: ส่งให้เจ้าของร้านเทส** — สรุปวิธีรันในเครื่อง + เช็กลิสต์ spec 4.9 + แจ้งว่ายังไม่ push (Neon มีคอลัมน์ใหม่แล้ว เว็บที่ deploy อยู่ยังใช้ได้ตามปกติ)
