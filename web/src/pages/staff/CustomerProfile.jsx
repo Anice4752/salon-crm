@@ -27,6 +27,7 @@ export default function CustomerProfile() {
         actions={<>{c.has_account && <button className="btn-secondary" onClick={resetPassword}>ตั้งรหัสผ่านใหม่</button>}<button className="btn-secondary" onClick={() => setSell(true)}>ขาย Voucher/Package</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
       <AllergyBanner allergies={c.allergies} />
       {c.notes && <div className="card text-sm"><b>บันทึกส่วนตัว:</b> {c.notes}</div>}
+      <MemberInfo c={c} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <section className="card lg:col-span-2">
@@ -63,6 +64,36 @@ export default function CustomerProfile() {
       </div>
       <EditCustomer open={edit} c={c} onClose={() => setEdit(false)} onSaved={reload} />
       <SellVoucher open={sell} customerId={c.customer_id} onClose={() => setSell(false)} onSaved={reload} />
+    </div>
+  );
+}
+
+// การยินยอมลงรูป/วิดีโอในสื่อของร้าน (กรอกตอนสมัครผ่านเว็บลูกค้า) — ช่างต้องดูก่อนโพสต์รูป Before/After
+const MEDIA_CONSENT = {
+  review: { text: 'ลงรูปเห็นหน้าได้ (ส่งให้ลูกค้าดูก่อน)', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  anonymous: { text: 'ลงรูปได้แบบไม่เห็นหน้า', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
+  none: { text: 'ไม่อนุญาตให้ลงรูป', cls: 'bg-red-50 text-red-700 border-red-200' },
+};
+
+/** ข้อมูลที่ลูกค้ากรอกเองจากเว็บลูกค้า — แสดงเฉพาะช่องที่มีค่า */
+function MemberInfo({ c }) {
+  const address = [c.address, c.subdistrict, c.district, c.province].filter(Boolean).join(', ');
+  const rows = [
+    ['ชื่อเล่น', c.nickname], ['อีเมล', c.email], ['LINE', c.line_id], ['Facebook', c.facebook],
+    ['อาชีพ', c.occupation], ['ที่ทำงาน/สถานศึกษา', c.workplace], ['ที่อยู่', address],
+    ['รู้จักร้านจาก', c.discovery_source], ['ผู้แนะนำ', c.referrer_name],
+  ].filter(([, v]) => v);
+  const consent = MEDIA_CONSENT[c.media_consent];
+  return (
+    <div className="card space-y-2 text-sm">
+      <span className={`inline-block rounded-full border px-3 py-1 text-xs font-medium ${consent ? consent.cls : 'border-stone-200 bg-stone-50 text-stone-600'}`}>
+        📷 {consent ? consent.text : 'ยังไม่ได้ระบุเรื่องลงรูป'}
+      </span>
+      {rows.length > 0 && (
+        <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+          {rows.map(([k, v]) => <div key={k}><dt className="inline text-stone-500">{k}: </dt><dd className="inline">{v}</dd></div>)}
+        </dl>
+      )}
     </div>
   );
 }

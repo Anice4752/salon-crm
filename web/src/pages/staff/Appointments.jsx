@@ -65,7 +65,10 @@ export default function Appointments() {
                 <tr key={a.appointment_id}>
                   <td className="font-semibold">{time(a.appointment_time)}</td>
                   <td>{a.customer_name} {a.has_allergy && <AllergyTag />}<div className="text-xs text-stone-600">{a.phone}</div></td>
-                  <td>{a.service_name || '-'}</td>
+                  <td>
+                    {a.services?.length ? a.services.join(', ') : (a.service_name || '-')}
+                    {a.note && <div className="text-xs text-stone-600">📝 {a.note}</div>}
+                  </td>
                   <td>{a.staff_name || '-'}</td>
                   <td><span className={`badge ${STATUS[a.status][1]}`}>{STATUS[a.status][0]}</span></td>
                   <td className="space-x-2 whitespace-nowrap text-right">
