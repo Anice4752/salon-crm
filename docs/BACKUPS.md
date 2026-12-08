@@ -32,13 +32,13 @@
 | 18 | 8 ธ.ค. 2026 | `backup/before-stock-adjust-packs` | `e007766` | `salon-crm-before-stock-adjust-packs-e007766.zip` | เหมือนข้อ 17 ก่อนแก้กล่องปรับสต๊อก |
 | 19 | 8 ธ.ค. 2026 | `release/stock-adjust-packs` | (commit ที่มีไฟล์นี้) | `salon-crm-after-stock-adjust-packs.zip` | ข้อ 17 + ทิ้งของเสีย/ปรับยอดนับเป็นขวดได้ และปิดกล่องแล้วค่าที่กรอกหาย (`CHANGES-2026-12.md` ข้อ 18) — push ขึ้น `main` แล้ว 8 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
 | 20 | 8 ธ.ค. 2026 | `backup/before-customer-web` | `932c47a` | `salon-crm-before-customer-web-932c47a.zip` + `neon-data-before-customer-web-2026-12-08.json` | เหมือนข้อ 19 (push แล้ว) + เอกสารออกแบบและแผน customer-web — ก่อนเพิ่มคอลัมน์ใน Neon และทำเว็บลูกค้า; JSON คือข้อมูล Neon ทุกตาราง (29 ตาราง รวมรูป ~0.7 MB) |
-| 21 | 8 ธ.ค. 2026 | `release/customer-web` | `aabe772` | `salon-crm-after-customer-web-aabe772.zip` | เว็บลูกค้า customer-web (ดีไซน์ MY88 + ข้อมูลจริง), server รองรับอีเมล/หลายบริการ/catalog สาธารณะ, เว็บพนักงานแสดงข้อมูลใหม่ — **ยังไม่ push** รอเจ้าของร้านเทสในเครื่อง; Neon เพิ่มคอลัมน์แล้วตั้งแต่ข้อ 20 (ไม่มีข้อมูลเปลี่ยนเพิ่ม จึงไม่ได้ dump ใหม่) |
+| 21 | 8 ธ.ค. 2026 | `release/customer-web` | `aabe772` | `salon-crm-after-customer-web-aabe772.zip` | เว็บลูกค้า customer-web (ดีไซน์ MY88 + ข้อมูลจริง), server รองรับอีเมล/หลายบริการ/catalog สาธารณะ, เว็บพนักงานแสดงข้อมูลใหม่ — push แล้ว 8 ธ.ค. 2026 (หลังเจ้าของร้านเทส + แก้กันจองทับเวลา `21d4ad2`; ดู CHANGES ข้อ 20); Neon เพิ่มคอลัมน์แล้วตั้งแต่ข้อ 20 (ไม่มีข้อมูลเปลี่ยนเพิ่ม จึงไม่ได้ dump ใหม่) |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
 | ไฟล์ | สร้างเมื่อ | มีอะไร |
 |---|---|---|
-| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 8 ธ.ค. 2026 (หลังข้อ 19) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
+| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 8 ธ.ค. 2026 (หลังข้อ 21 + กันจองทับเวลา) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
 | `neon-data-2026-12-07.json` | 7 ธ.ค. 2026 (ก่อน commit ข้อ 4) | ข้อมูลทุกตารางบน Neon แบบ JSON (29 ตาราง ~44 KB) เป็นข้อมูลจำลองทั้งหมด |
 | `neon-data-before-ux-level1.json` | 7 ธ.ค. 2026 (ก่อนรัน `fix-allergies.js`) | ข้อมูลทุกตารางบน Neon รวมรูปในตาราง `photos` (~1.5 MB) มีค่า `allergies` เดิมของลูกค้า #4, #5, #6, #13 |
 
