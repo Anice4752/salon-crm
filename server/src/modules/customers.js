@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
-import { shopHoursText, withinShopHours } from '../lib/hours.js';
+import { assertWithinHours } from '../lib/hours.js';
 import { audit } from '../lib/audit.js';
 import { requireCustomer, requireStaff } from '../middleware/auth.js';
 import { deletePhotos, savePhoto } from '../lib/photos.js';
@@ -217,7 +217,6 @@ meRouter.post('/appointments', ah(async (req, res) => {
   }).refine((v) => v.service_ids || v.service_id, { message: 'กรุณาเลือกบริการ', path: ['service_id'] }), req.body);
   const serviceIds = [...new Set(d.service_ids ?? [d.service_id])];
   if (new Date(d.appointment_time) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
-  if (!withinShopHours(d.appointment_time)) throw badRequest(`ร้านรับนัดเฉพาะเวลา ${shopHoursText()}`);
   const a = await withTransaction(async (db) => {
     const { rows: found } = await db.query('SELECT service_id FROM services WHERE service_id = ANY($1)', [serviceIds]);
     if (found.length !== serviceIds.length) throw badRequest('ไม่พบบริการที่เลือก');
@@ -228,7 +227,9 @@ meRouter.post('/appointments', ah(async (req, res) => {
       `SELECT 1 FROM appointments WHERE customer_id=$1 AND appointment_time=$2 AND status IN ('PENDING','CONFIRMED')`,
       [req.user.sub, d.appointment_time]);
     if (dup.length) throw conflict('มีนัดเวลานี้อยู่แล้ว', 'DUPLICATE_APPOINTMENT');
-    await assertBookable(db, { start: d.appointment_time, minutes: await bookingMinutes(db, serviceIds), staffId: d.staff_id ?? null });
+    const minutes = await bookingMinutes(db, serviceIds);
+    assertWithinHours(d.appointment_time, minutes);
+    await assertBookable(db, { start: d.appointment_time, minutes, staffId: d.staff_id ?? null });
     const { rows: [row] } = await db.query(
       `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, note) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
       [req.user.sub, serviceIds[0], d.staff_id ?? null, d.appointment_time, d.note || null]);

@@ -96,7 +96,7 @@ function BookModal({ open, onClose, onSaved }) {
         <Field label="บริการ"><select className="input" value={f.service_id} onChange={(e) => setF({ ...f, service_id: e.target.value })}><option value="">— เลือก —</option>{services.data?.map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name} ({baht(s.price)})</option>)}</select></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="วันที่"><input className="input" type="date" min={today()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
-          <Field label="เวลา" hint={shop.data && `ร้านเปิด ${shop.data.shop_open}–${shop.data.shop_close} น.`}><input className="input" type="time" min={shop.data?.shop_open} max={shop.data?.shop_close} value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
+          <Field label="เวลา" hint={shop.data && `ร้านเปิด ${shop.data.hours_text}`}><input className="input" type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
         </div>
         <ErrorText error={err} />
         <div>

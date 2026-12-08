@@ -3,6 +3,7 @@ import { loginLimiter } from './middleware/login-limit.js';
 import cors from 'cors';
 import helmet from 'helmet';
 import { config } from './config.js';
+import { shopHoursText } from './lib/hours.js';
 import { optionalAuth } from './middleware/auth.js';
 import { router as authRouter } from './modules/auth.js';
 import { router as customersRouter, meRouter } from './modules/customers.js';
@@ -37,7 +38,7 @@ export function createApp() {
     res.json({ ok: true, time: new Date().toISOString() });
   });
 
-  app.get('/api/shop-info', (_req, res) => res.json({ shop_name: config.shopName, shop_open: config.shopOpen, shop_close: config.shopClose }));
+  app.get('/api/shop-info', (_req, res) => res.json({ shop_name: config.shopName, hours: config.shopHours, hours_text: shopHoursText() }));
   app.use('/api/public', publicRouter); // ข้อมูลร้านสำหรับเว็บลูกค้า (ไม่ต้องล็อกอิน)
 
   if (process.env.NODE_ENV !== 'test') app.use('/api/auth', loginLimiter());

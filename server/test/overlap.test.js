@@ -17,7 +17,9 @@ const { listStylists } = await import('../src/lib/stylists.js');
 
 const app = createApp();
 const PHONES = Array.from({ length: 10 }, (_, i) => `09900006${String(i).padStart(2, '0')}`);
-const DAY = new Date(Date.now() + 900 * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+/** วันที่ (เวลาไทย) ที่ไม่ใช่วันอาทิตย์ — อาทิตย์ร้านเปิด 13:00 เทสต์ที่จองช่วงเช้าจะล้ม */
+const weekday = (ms) => { let t = ms; while (new Date(t).toLocaleDateString('en-US', { timeZone: 'Asia/Bangkok', weekday: 'short' }) === 'Sun') t += 86400000; return new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };
+const DAY = weekday(Date.now() + 900 * 86400000);
 const at = (hhmm) => `${DAY}T${hhmm}:00`;
 
 async function cleanup() {

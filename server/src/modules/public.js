@@ -39,7 +39,7 @@ export async function buildCatalog(db) {
   const stylists = await listStylists(db);
   const popular = await popularServiceIds(db);
   return {
-    shop: { name: config.shopName, open: config.shopOpen, close: config.shopClose },
+    shop: { name: config.shopName, hours: config.shopHours },
     service_categories: categories.rows,
     services: services.rows,
     popular_service_ids: popular,

@@ -106,7 +106,7 @@ function AddAppointment({ open, date: d, onClose, onSaved }) {
     <Modal open={open} title={`เพิ่มนัด ${d}`} onClose={onClose}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
         <FieldGroup label="ลูกค้า"><CustomerPicker value={c} onChange={setC} /></FieldGroup>
-        <Field label="เวลา" hint={shop.data && `ร้านรับนัด ${shop.data.shop_open}–${shop.data.shop_close} น.`}><input type="time" className="input" min={shop.data?.shop_open} max={shop.data?.shop_close} value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
+        <Field label="เวลา" hint={shop.data && `ร้านรับนัด ${shop.data.hours_text}`}><input type="time" className="input" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
         <Field label="บริการ"><select className="input" value={f.service_id} onChange={(e) => setF({ ...f, service_id: e.target.value })}><option value="">-</option>{services.data?.map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name}</option>)}</select></Field>
         <Field label="ช่าง"><select className="input" value={f.staff_id} onChange={(e) => setF({ ...f, staff_id: e.target.value })}><option value="">ไม่ระบุ</option>{staff.data?.map((s) => <option key={s.staff_id} value={s.staff_id}>{s.staff_name}</option>)}</select></Field>
         <ErrorText error={err} />

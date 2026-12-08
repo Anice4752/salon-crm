@@ -278,7 +278,9 @@ test('categories only include those with services', () => inTx(async (db) => {
 }));
 
 // ---------------- Task 6: นัดหลายบริการ, เลือกช่าง, หมายเหตุ, กันจองซ้ำ ----------------
-const tomorrow = () => new Date(Date.now() + 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+/** วันที่ (เวลาไทย) ที่ไม่ใช่วันอาทิตย์ — อาทิตย์ร้านเปิด 13:00 เทสต์ที่จองช่วงเช้าจะล้ม */
+const weekday = (ms) => { let t = ms; while (new Date(t).toLocaleDateString('en-US', { timeZone: 'Asia/Bangkok', weekday: 'short' }) === 'Sun') t += 86400000; return new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };
+const tomorrow = () => weekday(Date.now() + 86400000);
 const at = (hhmm) => `${tomorrow()}T${hhmm}:00`;
 const bookMe = (id, body) => request(app).post('/api/me/appointments').set(customerAuth(id)).send(body);
 const myAppointments = async (id) => (await request(app).get('/api/me/appointments').set(customerAuth(id))).body;

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
-import { shopHoursText, withinShopHours } from '../lib/hours.js';
+import { assertWithinHours } from '../lib/hours.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { claimAppointment, linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
@@ -222,10 +222,11 @@ router.post('/appointments', requireStaff(), ah(async (req, res) => {
     customer_id: z.coerce.number().int(), service_id: z.coerce.number().int().optional().nullable(),
     staff_id: z.coerce.number().int().optional().nullable(), appointment_time: z.string().min(10),
   }), req.body);
-  if (!withinShopHours(d.appointment_time)) throw badRequest(`ร้านรับนัดเฉพาะเวลา ${shopHoursText()}`);
   const a = await withTransaction(async (db) => {
     await lockBookings(db);
-    await assertBookable(db, { start: d.appointment_time, minutes: await bookingMinutes(db, [d.service_id]), staffId: d.staff_id ?? null });
+    const minutes = await bookingMinutes(db, [d.service_id]);
+    assertWithinHours(d.appointment_time, minutes);
+    await assertBookable(db, { start: d.appointment_time, minutes, staffId: d.staff_id ?? null });
     const { rows: [row] } = await db.query(
       `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,'CONFIRMED') RETURNING *`,
       [d.customer_id, d.service_id ?? null, d.staff_id ?? null, d.appointment_time]);

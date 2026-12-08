@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { parse } from '../src/lib/validate.js';
-import { withinShopHours } from '../src/lib/hours.js';
 
 const catchErr = (fn) => { try { fn(); } catch (e) { return e; } assert.fail('expected throw'); };
 
@@ -21,14 +20,4 @@ test('missing required field gives Thai message', () => {
   const e = catchErr(() => parse(z.object({ service_id: z.coerce.number().int() }), {}));
   assert.equal(e.details[0].path, 'บริการ');
   assert.doesNotMatch(e.details[0].message, /[A-Za-z]{4,}/);
-});
-
-test('withinShopHours uses shop open/close (default 09:00-20:00)', () => {
-  assert.equal(withinShopHours('2030-01-05T03:00:00'), false);
-  assert.equal(withinShopHours('2030-01-05T08:59:00'), false);
-  assert.equal(withinShopHours('2030-01-05T09:00:00'), true);
-  assert.equal(withinShopHours('2030-01-05T19:30:00'), true);
-  assert.equal(withinShopHours('2030-01-05T20:00:00'), false);
-  // 02:00Z = 09:00 Bangkok
-  assert.equal(withinShopHours('2030-01-05T02:00:00Z'), true);
 });
