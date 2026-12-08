@@ -1,10 +1,11 @@
 /* เลือกโต๊ะรับบริการ (หน้าจอง) — ข้อมูลจริงจาก GET /api/public/tables (เฉพาะโต๊ะที่รับบริการที่เลือก + ว่างหรือไม่)
- * const picker = MY88TablePicker({ root, initial: { tableMode, tableNumber }, onChange })
+ * const picker = MY88TablePicker({ root, initial: { tableMode, tableNumber }, onChange, load })
+ *   load(query: URLSearchParams) => Promise<{ tables }>  (ค่าเริ่มต้น GET /public/tables; หน้าเลื่อนนัดใช้ /me/appointments/:id/tables)
  *   picker.refresh({ date, time, serviceIds })  โหลดโต๊ะใหม่ (เปลี่ยนบริการ/วัน/เวลา) — โต๊ะที่เลือกไว้ไม่ว่างแล้ว => กลับเป็น "ร้านเลือกให้" + แจ้ง
  *   picker.selection() => { tableMode: 'auto'|'manual', tableNumber, label }
  *   picker.valid() => เลือกโต๊ะที่ว่างอยู่ หรือให้ร้านเลือกและยังมีโต๊ะว่าง
  */
-window.MY88TablePicker = function ({ root, initial = {}, onChange = () => {} }) {
+window.MY88TablePicker = function ({ root, initial = {}, onChange = () => {}, load = (q) => window.SalonApi.api('/public/tables?' + q, { auth: false }) }) {
   const grid = root.querySelector('.seat-grid'), hint = root.querySelector('.seat-hint'), status = root.querySelector('.seat-status');
   const auto = root.querySelector('.seat-auto'), controls = root.querySelector('.seat-controls');
   let mode = initial.tableMode === 'manual' && initial.tableNumber ? 'manual' : 'auto';
@@ -41,13 +42,15 @@ window.MY88TablePicker = function ({ root, initial = {}, onChange = () => {} }) 
 
   async function refresh({ date, time, serviceIds }) {
     const current = ++version; ready = false;
-    if (!date || !time || !serviceIds.length) { hint.hidden = false; controls.hidden = true; status.textContent = ''; return; }
+    // serviceIds = null: ผู้โหลดรู้บริการเอง (เลื่อนนัด)
+    if (!date || !time || (serviceIds && !serviceIds.length)) { hint.hidden = false; controls.hidden = true; status.textContent = ''; return; }
     hint.hidden = true; controls.hidden = false; auto.disabled = true;
     grid.replaceChildren(...Array.from({ length: 4 }, () => { const p = make('span', undefined, 'seat-skeleton'); p.setAttribute('aria-hidden', 'true'); return p; }));
     grid.classList.add('is-loading'); grid.setAttribute('aria-busy', 'true'); status.textContent = 'กำลังตรวจสอบโต๊ะ';
     try {
-      const q = new URLSearchParams({ date, time, service_ids: serviceIds.join(',') });
-      const r = await window.SalonApi.api('/public/tables?' + q, { auth: false });
+      const q = new URLSearchParams({ date, time });
+      if (serviceIds) q.set('service_ids', serviceIds.join(','));
+      const r = await load(q);
       if (current !== version) return;
       options = r.tables || []; ready = true; auto.disabled = false;
       if (mode === 'manual' && !options.some((t) => t.table_number === tableNumber && t.available)) {

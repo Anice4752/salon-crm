@@ -1,121 +1,379 @@
-/* บัญชีของฉัน — ข้อมูลจริงจาก GET /api/me (โหลดครั้งเดียว ใช้ร่วมกับ service-history.js ผ่าน window.SalonMe) */
+/* บัญชีของฉัน (ดีไซน์ใหม่ แท็บ: ข้อมูลสมาชิก / การจองของฉัน / ประวัติการใช้บริการ / บัตรของขวัญ) — ข้อมูลจริงทั้งหมด
+ * - ข้อมูลสมาชิก: GET/PUT /api/me (ส่งค่าเดิมกลับทุกครั้ง เพราะ PUT /me เขียนทับชื่อ/วันเกิด/ที่อยู่)
+ * - ข้อมูลสุขภาพ: แก้ได้ ต้องติ๊กยินยอมทุกครั้ง => PUT /api/me/health เก็บเป็นฉบับใหม่ (ร้านเห็นประวัติทุกฉบับ)
+ * - การจอง: GET /api/me/appointments, เลื่อนนัด PATCH /api/me/appointments/:id (+ โต๊ะว่างจาก /me/appointments/:id/tables), ยกเลิก POST …/cancel
+ * - บัตรของขวัญ: GET /api/me/vouchers
+ * window.SalonMe = Promise ของ GET /me (service-history.js ใช้ร่วม)
+ */
 (() => {
   if (!window.SalonApi.requireLogin()) { window.SalonMe = new Promise(() => {}); return; }
-  const A = window.SalonApi;
+  const A = window.SalonApi, C = window.SalonCatalog, R = window.MY88BookingRules, H = window.MY88HealthForm;
   const $ = (id) => document.getElementById(id);
-  const TZ = { timeZone: 'Asia/Bangkok' };
-  const STATUS = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ร้านยืนยันแล้ว', IN_SERVICE: 'กำลังรับบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิกแล้ว' };
+  const TZ = 'Asia/Bangkok';
+  const STATUS = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ร้านยืนยันแล้ว', IN_SERVICE: 'กำลังรับบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิกแล้ว', NO_SHOW: 'ไม่ได้มาตามนัด' };
+  const MEDIA = { review: 'ลงแบบเห็นหน้าได้ แต่ส่งให้ตรวจสอบก่อน', anonymous: 'ลงได้แบบไม่เห็นหน้าว่าเป็นใคร', none: 'ไม่อนุญาตให้ลงรูปในสื่อโซเชียล' };
+  const OCCUPATIONS = ['กำลังศึกษา', 'ข้าราชการ', 'พนักงานบริษัท', 'ธุรกิจส่วนตัว', 'อื่น ๆ'];
+  const DISCOVERIES = ['เคยเห็นหน้าร้าน', 'เห็นฟีดในเฟซบุ๊ก', 'ค้นหาในกูเกิล/เฟซบุ๊ก', 'มีคนแนะนำ'];
   const node = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-  const baht = (n) => '฿' + Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
-  const day = (d) => new Date(d).toLocaleDateString('th-TH', { ...TZ, day: 'numeric', month: 'short', year: 'numeric' });
+  const icon = (name) => (window.MY88Icons ? window.MY88Icons.create(name) : document.createTextNode(''));
+  const dateText = (v, opts = {}) => new Date(v).toLocaleDateString('th-TH', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric', ...opts });
+  const ymd = (v) => new Date(v).toLocaleDateString('sv-SE', { timeZone: TZ });
+  const hhmm = (v) => new Date(v).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 
   let me = null;
   window.SalonMe = A.api('/me');
+  $('logout-btn').addEventListener('click', () => (window.MY88Logout ? window.MY88Logout() : A.logout()));
 
-  // ---- ข้อมูลสมาชิก + แก้ไข ----
-  function splitName(full) {
-    const s = String(full || '').trim(), i = s.indexOf(' ');
-    return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 1).trim()];
-  }
-  function renderProfile() {
-    const values = { 'profile-login': me.email, 'profile-name': me.customer_name, 'profile-nickname': me.nickname, 'profile-phone': me.phone, 'profile-line': me.line_id };
-    Object.entries(values).forEach(([id, v]) => { $(id).textContent = v || '—'; });
-    const welcome = document.querySelector('.account-welcome h1');
-    if (welcome) welcome.textContent = 'ยินดีต้อนรับ คุณ' + (me.nickname || splitName(me.customer_name)[0]);
-  }
-  const editForm = $('profile-edit'), editToggle = $('profile-edit-toggle'), profileStatus = $('profile-status');
-  function openEdit(open) {
-    editForm.hidden = !open; editToggle.hidden = open;
-    if (!open) return;
+  // ================= ข้อมูลสมาชิก =================
+  const splitName = (full) => { const s = String(full || '').trim(), i = s.indexOf(' '); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 1).trim()]; };
+  function updateHeader() {
     const [first, last] = splitName(me.customer_name);
-    $('edit-first').value = first; $('edit-last').value = last;
-    $('edit-nickname').value = me.nickname || ''; $('edit-line').value = me.line_id || '';
-    $('edit-first').focus();
+    const avatar = $('member-avatar'); avatar.replaceChildren();
+    const initials = window.getUserInitials?.({ firstName: first, lastName: last });
+    if (initials) avatar.textContent = initials; else avatar.append(icon('user'));
+    $('member-name').textContent = me.customer_name || '';
+    $('member-email').textContent = [me.phone, me.email].filter(Boolean).join(' · ');
   }
-  editToggle.addEventListener('click', () => openEdit(true));
-  $('profile-cancel').addEventListener('click', () => openEdit(false));
-  editForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const button = editForm.querySelector('button[type=submit]');
-    button.disabled = true; profileStatus.textContent = 'กำลังบันทึก…';
-    try {
-      // PUT /me เขียนทับ dob/address/allergies เสมอ → ส่งค่าปัจจุบันกลับไปเพื่อไม่ให้ถูกล้าง
-      const saved = await A.api('/me', {
-        method: 'PUT',
-        body: {
-          customer_name: ($('edit-first').value.trim() + ' ' + $('edit-last').value.trim()).trim(),
-          dob: me.dob ? String(me.dob).slice(0, 10) : null, address: me.address ?? null, allergies: me.allergies ?? null,
-          nickname: $('edit-nickname').value.trim() || null, line_id: $('edit-line').value.trim() || null,
-        },
-      });
-      me = { ...me, ...saved };
-      renderProfile(); openEdit(false);
-      profileStatus.textContent = 'บันทึกข้อมูลแล้ว';
-    } catch (e) {
-      profileStatus.textContent = e.message || 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง';
-    } finally { button.disabled = false; }
-  });
-  $('logout-btn').addEventListener('click', () => A.logout());
+  const thDate = (v) => (v ? new Date(v + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+  // [key, label, type, required] — key = ช่องของ server (first/last รวมเป็น customer_name)
+  const SECTIONS = [
+    { id: 'personal', icon: 'user', title: 'ข้อมูลส่วนตัว', open: true,
+      fields: [['first', 'ชื่อ', 'text', true], ['last', 'นามสกุล'], ['nickname', 'ชื่อเล่น'], ['dob', 'วันเกิด', 'date'], ['occupation', 'อาชีพ', 'occupation'], ['workplace', 'สถานศึกษา / ที่ทำงาน / สถานประกอบการ']],
+      values: (p) => [['ชื่อ–นามสกุล', p.customer_name], ['ชื่อเล่น', p.nickname], ['วันเกิด', thDate(p.dob)], ['อาชีพ', p.occupation], ['สถานศึกษา / ที่ทำงาน / สถานประกอบการ', p.workplace]] },
+    { id: 'contact', icon: 'mail', title: 'ข้อมูลการติดต่อ',
+      fields: [['phone', 'เบอร์โทรศัพท์ (ใช้เข้าสู่ระบบ)', 'readonly'], ['email', 'อีเมล', 'email'], ['line_id', 'LINE ID'], ['facebook', 'Facebook']],
+      values: (p) => [['เบอร์โทรศัพท์', p.phone], ['อีเมล', p.email], ['LINE ID', p.line_id], ['Facebook', p.facebook]] },
+    { id: 'address', icon: 'home', title: 'ข้อมูลที่อยู่',
+      fields: [['address', 'ที่อยู่'], ['subdistrict', 'แขวง / ตำบล'], ['district', 'เขต / อำเภอ'], ['province', 'จังหวัด']],
+      values: (p) => [['ที่อยู่', [p.address, p.subdistrict, p.district, p.province].filter(Boolean).join(' ')]] },
+    { id: 'extra', icon: 'sparkle', title: 'ข้อมูลเพิ่มเติม',
+      fields: [['discovery_source', 'รู้จักร้านจาก', 'discovery'], ['referrer_name', 'ชื่อผู้แนะนำ']],
+      values: (p) => [['รู้จักร้านจาก', p.discovery_source], ['ชื่อผู้แนะนำ', p.referrer_name]] },
+    { id: 'health', icon: 'heart', title: 'ข้อมูลสุขภาพและประวัติการแพ้', health: true },
+    { id: 'privacy', icon: 'shield', title: 'ความเป็นส่วนตัวและความยินยอม',
+      fields: [['media_consent', 'การเผยแพร่รูปภาพและวิดีโอ', 'media']],
+      values: (p) => [['การเผยแพร่รูปภาพและวิดีโอ', MEDIA[p.media_consent] || '']] },
+  ];
+  const fieldValue = (key) => {
+    const [first, last] = splitName(me.customer_name);
+    return key === 'first' ? first : key === 'last' ? last : me[key] == null ? '' : String(me[key]);
+  };
 
-  // ---- คำขอจองของฉัน ----
+  function addField(grid, [key, label, type = 'text', required = false]) {
+    const wrap = node('div', null, 'profile-input'); wrap.dataset.field = key;
+    if (type === 'media') {
+      const fs = node('fieldset'); fs.append(node('legend', label));
+      Object.entries(MEDIA).forEach(([value, text]) => {
+        const line = node('label', null, 'profile-radio'), input = document.createElement('input');
+        input.type = 'radio'; input.name = key; input.value = value; input.checked = me[key] === value;
+        line.append(input, document.createTextNode(' ' + text)); fs.append(line);
+      });
+      wrap.append(fs); grid.append(wrap); return;
+    }
+    const lab = node('label', label + (required ? ' *' : type === 'readonly' ? '' : ' (ไม่บังคับ)')); lab.htmlFor = 'profile-input-' + key;
+    let input;
+    if (type === 'occupation' || type === 'discovery') {
+      const options = type === 'occupation' ? OCCUPATIONS : DISCOVERIES;
+      input = document.createElement('select'); input.append(new Option('เลือกคำตอบ', ''));
+      const current = fieldValue(key);
+      if (current && !options.includes(current)) input.append(new Option(current, current));
+      options.forEach((v) => input.append(new Option(v, v)));
+    } else {
+      input = document.createElement('input');
+      input.type = type === 'readonly' ? 'tel' : type;
+      if (type === 'readonly') input.readOnly = true;
+    }
+    input.id = 'profile-input-' + key; input.name = key; input.value = fieldValue(key); input.required = required;
+    wrap.append(lab, input);
+    if (type === 'readonly') wrap.append(node('small', 'เปลี่ยนเบอร์โทรได้ที่ร้าน'));
+    grid.append(wrap);
+  }
+  /** ส่งค่าเดิมของช่องที่ PUT /me เขียนทับเสมอ + ช่องที่แก้ในฟอร์มนี้ (ว่าง = ล้าง) */
+  function payload(form) {
+    const body = { customer_name: me.customer_name, dob: me.dob ? String(me.dob).slice(0, 10) : null, address: me.address ?? null };
+    const data = new FormData(form);
+    if (data.has('first')) body.customer_name = `${String(data.get('first')).trim()} ${String(data.get('last') || '').trim()}`.trim();
+    data.forEach((value, key) => {
+      if (key === 'first' || key === 'last' || key === 'phone') return;
+      body[key] = String(value).trim() || null;
+    });
+    return body;
+  }
+  function renderView(def, body) {
+    body.replaceChildren();
+    if (def.health) { renderHealthView(body); return; }
+    const entries = def.values(me).filter(([, v]) => typeof v === 'string' && v.trim());
+    if (entries.length) {
+      const dl = node('dl', null, 'profile-values');
+      entries.forEach(([label, v]) => { const row = node('div', null, 'profile-value'); if (label === 'ที่อยู่') row.classList.add('is-wide'); row.append(node('dt', label), node('dd', v)); dl.append(row); });
+      body.append(dl);
+    } else body.append(node('p', 'ยังไม่ได้ระบุข้อมูล', 'profile-empty'));
+    const edit = node('button', entries.length ? 'แก้ไขข้อมูล' : 'เพิ่มข้อมูล', 'profile-edit-button'); edit.type = 'button';
+    edit.setAttribute('aria-label', (entries.length ? 'แก้ไข' : 'เพิ่ม') + def.title);
+    edit.addEventListener('click', () => renderEdit(def, body));
+    body.append(edit);
+  }
+  function renderEdit(def, body) {
+    body.replaceChildren();
+    const form = node('form', null, 'profile-section-form'), grid = node('div', null, 'profile-form-grid');
+    def.fields.forEach((f) => addField(grid, f));
+    const actions = node('div', null, 'profile-form-actions'), save = node('button', 'บันทึกข้อมูล', 'profile-save'), cancel = node('button', 'ยกเลิก', 'profile-cancel'), error = node('p', '', 'profile-error');
+    save.type = 'submit'; cancel.type = 'button'; error.setAttribute('role', 'alert');
+    actions.append(save, cancel); form.append(grid, actions, error); body.append(form);
+    cancel.addEventListener('click', () => { renderView(def, body); body.querySelector('button')?.focus(); });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      save.disabled = true; error.textContent = '';
+      try {
+        const saved = await A.api('/me', { method: 'PUT', body: payload(form) });
+        me = { ...me, ...saved };
+        updateHeader(); renderView(def, body);
+        $('profile-status').textContent = 'บันทึก' + def.title + 'เรียบร้อย';
+        body.querySelector('button')?.focus();
+      } catch (e) { error.textContent = e.message || 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง'; save.disabled = false; }
+    });
+    form.querySelector('input:not([readonly]),select')?.focus();
+  }
+
+  // ---- ข้อมูลสุขภาพ ----
+  function renderHealthView(body) {
+    const rows = H.answerRows(me.health?.answers);
+    if (rows.length) {
+      const dl = node('dl', null, 'profile-values');
+      rows.forEach(([label, v]) => { const row = node('div', null, 'profile-value is-wide'); row.append(node('dt', label), node('dd', v)); dl.append(row); });
+      body.append(dl);
+    } else body.append(node('p', 'ยังไม่ได้กรอกข้อมูลสุขภาพ', 'profile-empty'));
+    if (me.health?.consented_at) body.append(node('p', 'บันทึกล่าสุด ' + dateText(me.health.consented_at, { hour: '2-digit', minute: '2-digit' }) + ' น.', 'profile-help'));
+    body.append(node('p', 'ข้อมูลนี้ช่วยให้ช่างระวังการแพ้ระหว่างให้บริการ ทุกครั้งที่แก้ไข ร้านจะเก็บฉบับเดิมไว้เป็นประวัติ', 'profile-help'));
+    const edit = node('button', rows.length ? 'แก้ไขข้อมูลสุขภาพ' : 'กรอกข้อมูลสุขภาพ', 'profile-edit-button'); edit.type = 'button';
+    edit.addEventListener('click', () => renderHealthEdit(body));
+    body.append(edit);
+  }
+  function renderHealthEdit(body) {
+    body.replaceChildren();
+    const form = $('health-form-template').content.firstElementChild.cloneNode(true);
+    body.append(form);
+    H.wire(form); H.fill(form, me.health?.answers);
+    const error = form.querySelector('.profile-error'), save = form.querySelector('.profile-save');
+    const consent = form.querySelector('input[name="healthConsent"]');
+    const view = () => { body.replaceChildren(); renderHealthView(body); body.querySelector('button')?.focus(); };
+    form.querySelector('[data-health-cancel]').addEventListener('click', view);
+    consent.addEventListener('change', () => consent.setCustomValidity(''));
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      consent.setCustomValidity(consent.checked ? '' : 'กรุณายินยอมให้ร้านเก็บข้อมูลสุขภาพ');
+      if (!form.reportValidity()) return;
+      save.disabled = true; error.textContent = '';
+      try {
+        const r = await A.api('/me/health', { method: 'PUT', body: { health: H.read(form), health_consent: true } });
+        me.health = { answers: r.answers, consented_at: r.consented_at, source: r.source };
+        $('profile-status').textContent = 'บันทึกข้อมูลสุขภาพเรียบร้อย';
+        view();
+      } catch (e) { error.textContent = e.message || 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง'; save.disabled = false; }
+    });
+    form.querySelector('input')?.focus();
+  }
+
+  function renderSections() {
+    const root = $('profile-sections'); root.replaceChildren();
+    SECTIONS.forEach((def) => {
+      const details = node('details', null, 'profile-section'); details.id = 'profile-' + def.id; details.open = !!def.open;
+      const summary = node('summary', null, 'profile-section-summary'), ic = node('span', null, 'profile-section-icon'), chevron = node('span', null, 'profile-chevron');
+      ic.append(icon(def.icon)); chevron.append(icon('chevron-down')); ic.setAttribute('aria-hidden', 'true'); chevron.setAttribute('aria-hidden', 'true');
+      summary.append(ic, node('span', def.title, 'profile-section-title'), chevron);
+      const body = node('div', null, 'profile-section-body');
+      details.append(summary, body); root.append(details); renderView(def, body);
+    });
+  }
+  $('profile-edit-shortcut').addEventListener('click', () => {
+    const details = $('profile-personal'); if (!details) return;
+    details.open = true; details.querySelector('.profile-edit-button')?.click();
+    details.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+
+  // ================= การจองของฉัน =================
   const bookings = $('account-appointment');
+  const dialog = $('cancel-dialog');
+  // ข้อความแจ้งผล (เลื่อน/ยกเลิก) สำหรับโปรแกรมอ่านหน้าจอ
+  const bookingsStatus = node('p', '', 'visually-hidden'); bookingsStatus.id = 'bookings-status'; bookingsStatus.setAttribute('role', 'status');
+  bookings.before(bookingsStatus);
+  let cancelTarget = null, cancelTrigger = null, catalogPromise = null;
+  const catalog = () => (catalogPromise ||= C.load());
+
+  function retryBox(box, message, again) {
+    box.replaceChildren(node('p', message));
+    const retry = node('button', 'ลองใหม่', 'outline-button'); retry.type = 'button'; retry.addEventListener('click', again);
+    box.append(retry);
+  }
   async function loadBookings() {
     bookings.replaceChildren(node('p', 'กำลังโหลดนัดหมาย…'));
     try {
       const rows = await A.api('/me/appointments');
       bookings.replaceChildren();
       if (!rows.length) {
-        const link = node('a', 'จองบริการ'); link.href = 'booking.html';
+        const link = node('a', 'จองบริการ', 'outline-button'); link.href = 'booking.html';
         bookings.append(node('p', 'ยังไม่มีนัดหมาย'), link);
         return;
       }
-      rows.forEach((a) => {
-        const item = node('article', null, 'account-request-item');
-        const when = new Date(a.appointment_time).toLocaleString('th-TH', { ...TZ, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' น.';
-        item.append(node('strong', when));
-        item.append(node('p', (a.services?.length ? a.services : [a.service_name || 'บริการ']).join(' · ')));
-        item.append(node('p', 'ช่าง: ' + (a.staff_name || 'ไม่ระบุช่าง')));
-        if (a.note) item.append(node('p', 'หมายเหตุ: ' + a.note));
-        item.append(node('span', STATUS[a.status] || a.status, 'account-request-status status-' + String(a.status).toLowerCase()));
-        if (a.status === 'PENDING' || a.status === 'CONFIRMED') {
-          const cancel = node('button', 'ยกเลิกนัด', 'outline-button'); cancel.type = 'button';
-          cancel.addEventListener('click', async () => {
-            if (!confirm('ต้องการยกเลิกนัด ' + when + ' หรือไม่?')) return;
-            cancel.disabled = true;
-            try { await A.api(`/me/appointments/${a.appointment_id}/cancel`, { method: 'POST' }); await loadBookings(); }
-            catch (e) { cancel.disabled = false; alert(e.message || 'ยกเลิกไม่สำเร็จ'); }
-          });
-          item.append(cancel);
-        }
-        bookings.append(item);
+      rows.forEach((a) => bookings.append(bookingItem(a)));
+    } catch (e) { retryBox(bookings, 'โหลดนัดหมายไม่สำเร็จ (' + e.message + ')', loadBookings); }
+  }
+  function bookingItem(a) {
+    const item = node('article', null, 'account-request-item'); item.dataset.appointmentId = a.appointment_id;
+    const when = dateText(a.appointment_time, { month: 'short' }) + ' เวลา ' + hhmm(a.appointment_time) + ' น.';
+    item.append(node('strong', when));
+    item.append(node('p', (a.services?.length ? a.services : [a.service_name || 'บริการ']).join(' · ')));
+    item.append(node('p', 'ช่าง: ' + (a.staff_name || 'ไม่ระบุช่าง')));
+    item.append(node('p', 'โต๊ะ: ' + (a.table_number ? (a.table_display_name || a.table_number) : 'ร้านจัดโต๊ะให้')));
+    if (a.note) item.append(node('p', 'หมายเหตุ: ' + a.note));
+    item.append(node('span', STATUS[a.status] || a.status, 'account-request-status status-' + String(a.status).toLowerCase()));
+    const upcoming = ['PENDING', 'CONFIRMED'].includes(a.status) && new Date(a.appointment_time) > new Date();
+    if (upcoming) {
+      const actions = node('div', null, 'account-request-actions');
+      const move = node('button', 'เลื่อนนัด', 'outline-button'); move.type = 'button'; move.setAttribute('aria-expanded', 'false');
+      const cancel = node('button', 'ยกเลิก', 'outline-button'); cancel.type = 'button';
+      move.addEventListener('click', () => {
+        const open = item.querySelector('.account-reschedule');
+        if (open) { open.remove(); move.setAttribute('aria-expanded', 'false'); return; }
+        move.setAttribute('aria-expanded', 'true');
+        item.append(rescheduleForm(a, () => { move.setAttribute('aria-expanded', 'false'); move.focus(); }));
       });
-    } catch (e) {
-      bookings.replaceChildren(node('p', 'โหลดนัดหมายไม่สำเร็จ (' + e.message + ')'));
-      const retry = node('button', 'ลองใหม่', 'outline-button'); retry.type = 'button'; retry.addEventListener('click', loadBookings);
-      bookings.append(retry);
+      cancel.addEventListener('click', () => {
+        cancelTarget = a; cancelTrigger = cancel;
+        $('cancel-dialog-description').textContent = `นัด ${when} จะถูกยกเลิกและแจ้งไปที่ร้าน`;
+        $('cancel-dialog-error').hidden = true;
+        dialog.showModal(); $('cancel-back').focus();
+      });
+      actions.append(move, cancel); item.append(actions);
     }
+    return item;
   }
 
-  // ---- คูปองของฉัน (Voucher ที่ยังใช้ได้) ----
-  function renderVouchers() {
-    const box = $('account-vouchers');
-    box.replaceChildren();
-    const usable = (me.vouchers || []).filter((v) => v.usable);
-    if (!usable.length) {
-      const link = node('a', 'ดูบัตรของขวัญ'); link.href = 'gift-voucher.html';
-      box.append(node('p', 'ยังไม่มีบัตรของขวัญ'), link);
-      return;
+  // ---- เลื่อนนัด: วัน => เวลา (เวลาเปิดร้าน + ช่างว่าง) => โต๊ะ ----
+  function thailandNow() {
+    const v = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((p) => [p.type, p.value]));
+    return { date: `${v.year}-${v.month}-${v.day}`, time: `${v.hour}:${v.minute}` };
+  }
+  function seatMarkup() {
+    const seats = node('section', null, 'booking-seat-section');
+    seats.append(node('h4', 'โต๊ะรับบริการ'), node('p', 'เลือกวันและเวลาเพื่อดูโต๊ะที่ว่าง', 'seat-hint'));
+    const controls = node('div', null, 'seat-controls'); controls.hidden = true;
+    const auto = node('button', null, 'seat-auto'); auto.type = 'button'; auto.setAttribute('aria-pressed', 'false');
+    const text = node('span'); text.append(node('strong', 'ให้ร้านเลือกโต๊ะให้'), node('small', 'ทางร้านจะจัดโต๊ะที่เหมาะสมกับบริการของคุณ'));
+    const mark = node('span'); mark.setAttribute('aria-hidden', 'true'); mark.append(icon('check'));
+    auto.append(text, mark);
+    const legend = node('p', null, 'seat-legend');
+    legend.append(node('span', 'ว่าง', 'legend-available'), node('span', 'เลือกแล้ว', 'legend-selected'), node('span', 'ไม่ว่าง', 'legend-unavailable'));
+    const grid = node('div', null, 'seat-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'โต๊ะรับบริการ');
+    controls.append(auto, legend, grid);
+    const status = node('p', '', 'seat-status'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    seats.append(controls, status);
+    return seats;
+  }
+  function rescheduleForm(a, onClose) {
+    const n = a.appointment_id, minutes = Number(a.total_minutes) || 60;
+    const form = node('form', null, 'account-reschedule');
+    form.append(node('h3', 'เลื่อนนัด'), node('p', `เลือกวันและเวลาใหม่ (ใช้เวลาประมาณ ${C.minutes(minutes)}) ร้านจะยืนยันนัดใหม่อีกครั้ง`, 'profile-help'));
+    const grid = node('div', null, 'profile-form-grid');
+    const dateWrap = node('div', null, 'profile-input'), timeWrap = node('div', null, 'profile-input');
+    const dLabel = node('label', 'วันที่ *'), date = document.createElement('input'); date.type = 'date'; date.required = true; date.id = 'reschedule-date-' + n; dLabel.htmlFor = date.id;
+    const tLabel = node('label', 'เวลา *'), time = document.createElement('select'); time.required = true; time.id = 'reschedule-time-' + n; tLabel.htmlFor = time.id;
+    dateWrap.append(dLabel, date); timeWrap.append(tLabel, time); grid.append(dateWrap, timeWrap);
+    const seats = seatMarkup();
+    const actions = node('div', null, 'profile-form-actions'), save = node('button', 'ยืนยันเลื่อนนัด', 'profile-save'), close = node('button', 'ปิด', 'profile-cancel');
+    save.type = 'submit'; close.type = 'button'; actions.append(save, close);
+    const error = node('p', '', 'profile-error'); error.setAttribute('role', 'alert');
+    form.append(grid, seats, actions, error);
+
+    const initial = a.table_mode === 'manual' && a.table_number ? { tableMode: 'manual', tableNumber: a.table_number } : { tableMode: 'auto' };
+    const picker = window.MY88TablePicker({ root: seats, initial, load: (q) => A.api(`/me/appointments/${n}/tables?` + q) });
+    let hours = [], stylistIds = [], busy = { date: '', list: [] };
+    const now = thailandNow(); date.min = now.date;
+    const oldDate = ymd(a.appointment_time), oldTime = hhmm(a.appointment_time);
+    function renderTimes() {
+      const keep = time.value;
+      const day = date.value && date.value >= now.date ? date.value : '';
+      const slots = R.slotsFor(day, hours, minutes);
+      // ไม่นับนัดนี้เองตอนดูว่าช่างว่างไหม
+      const list = busy.date === day ? busy.list.slice() : [];
+      if (day === oldDate) { const i = list.findIndex((b) => (b.staff_id ?? null) === (a.staff_id ?? null) && b.start === oldTime); if (i >= 0) list.splice(i, 1); }
+      const free = new Set(busy.date === day ? R.freeSlots(slots, list, a.staff_id ?? null, minutes, stylistIds) : slots);
+      time.replaceChildren(new Option(day ? (slots.length ? 'เลือกเวลา' : 'วันนี้ไม่มีเวลาที่ว่างพอ') : 'เลือกวันก่อน', ''));
+      slots.forEach((s) => { const o = new Option(free.has(s) ? s : s + ' (ไม่ว่าง)', s); o.disabled = (day === now.date && s <= now.time) || !free.has(s); time.append(o); });
+      time.value = [...time.options].some((o) => o.value === keep && !o.disabled) ? keep : '';
     }
-    usable.forEach((v) => {
-      const item = node('div', null, 'account-voucher-item');
-      item.append(node('strong', v.voucher_name));
-      item.append(node('p', v.option_selected === 'C' ? `เหลือ ${v.remaining_treatments} ครั้ง` : `เครดิตคงเหลือ ${baht(v.remaining_credit)}`));
-      item.append(node('small', 'ใช้ได้ถึง ' + day(v.expired_at)));
-      box.append(item);
+    const refreshTables = () => picker.refresh({ date: date.value, time: time.value, serviceIds: null });
+    date.addEventListener('change', async () => {
+      renderTimes(); refreshTables();
+      const day = date.value; if (!day) return;
+      try {
+        const r = await A.api('/public/availability?date=' + encodeURIComponent(day), { auth: false });
+        if (date.value !== day) return;
+        busy = { date: day, list: r.busy || [] }; renderTimes(); refreshTables();
+      } catch (_) { /* server ตรวจซ้ำตอนบันทึก */ }
     });
+    time.addEventListener('change', refreshTables);
+    close.addEventListener('click', () => { form.remove(); onClose(); });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      if (!picker.valid()) { error.textContent = 'กรุณาเลือกโต๊ะที่ว่าง หรือให้ร้านเลือกโต๊ะให้'; picker.focus(); return; }
+      const t = picker.selection();
+      save.disabled = true; error.textContent = '';
+      try {
+        await A.api(`/me/appointments/${n}`, { method: 'PATCH', body: { appointment_time: `${date.value}T${time.value}:00`, table_mode: t.tableMode, table_number: t.tableMode === 'manual' ? t.tableNumber : null } });
+        await loadBookings();
+        bookingsStatus.textContent = 'เลื่อนนัดแล้ว รอร้านยืนยันนัดใหม่';
+      } catch (e) { error.textContent = e.message || 'เลื่อนนัดไม่สำเร็จ กรุณาลองอีกครั้ง'; save.disabled = false; }
+    });
+    renderTimes();
+    catalog().then((cat) => { hours = cat.shop?.hours || []; stylistIds = cat.stylists.map((s) => s.staff_id); renderTimes(); })
+      .catch((e) => { error.textContent = 'โหลดเวลาเปิดร้านไม่ได้ (' + e.message + ')'; });
+    requestAnimationFrame(() => date.focus());
+    return form;
   }
 
-  window.SalonMe.then((data) => { me = data; renderProfile(); renderVouchers(); })
-    .catch((e) => { profileStatus.textContent = 'โหลดข้อมูลสมาชิกไม่สำเร็จ (' + e.message + ') กรุณารีเฟรชหน้า'; });
+  $('cancel-back').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => { if (cancelTrigger?.isConnected) cancelTrigger.focus(); });
+  $('cancel-confirm').addEventListener('click', async () => {
+    if (!cancelTarget) return;
+    const button = $('cancel-confirm'); button.disabled = true;
+    try {
+      await A.api(`/me/appointments/${cancelTarget.appointment_id}/cancel`, { method: 'POST' });
+      cancelTarget = null; dialog.close();
+      await loadBookings();
+      bookingsStatus.textContent = 'ยกเลิกนัดแล้ว';
+    } catch (e) { $('cancel-dialog-error').textContent = e.message || 'ยกเลิกไม่สำเร็จ'; $('cancel-dialog-error').hidden = false; }
+    finally { button.disabled = false; }
+  });
+
+  // ================= บัตรของขวัญ =================
+  const voucherBox = $('account-voucher-list');
+  async function loadVouchers() {
+    voucherBox.replaceChildren(node('p', 'กำลังโหลดบัตรของขวัญ…'));
+    try {
+      const list = await A.api('/me/vouchers');
+      voucherBox.replaceChildren();
+      if (!list.length) {
+        const link = node('a', 'ดูบัตรของขวัญ', 'outline-button'); link.href = 'gift-voucher.html';
+        voucherBox.append(node('p', 'ยังไม่มีบัตรของขวัญ'), link);
+        return;
+      }
+      list.forEach((v) => {
+        const item = node('article', null, 'account-voucher-item' + (v.usable ? '' : ' is-used'));
+        item.append(node('strong', v.voucher_name));
+        item.append(node('p', v.option_selected === 'C' ? `เหลือ ${v.remaining_treatments} ครั้ง` : `เครดิตคงเหลือ ${C.baht(v.remaining_credit)}`));
+        item.append(node('small', (new Date(v.expired_at) < new Date() ? 'หมดอายุเมื่อ ' : 'ใช้ได้ถึง ') + dateText(v.expired_at)));
+        item.append(node('span', v.usable ? 'ใช้ได้' : 'ใช้ไม่ได้แล้ว', 'account-request-status ' + (v.usable ? 'status-confirmed' : 'status-cancelled')));
+        voucherBox.append(item);
+      });
+    } catch (e) { retryBox(voucherBox, 'โหลดบัตรของขวัญไม่สำเร็จ (' + e.message + ')', loadVouchers); }
+  }
+
+  window.SalonMe.then((data) => { me = data; updateHeader(); renderSections(); })
+    .catch((e) => { $('profile-status').textContent = 'โหลดข้อมูลสมาชิกไม่สำเร็จ (' + e.message + ') กรุณารีเฟรชหน้า'; });
+  document.addEventListener('my88-languagechange', () => { if (me) { updateHeader(); renderSections(); } });
   loadBookings();
+  loadVouchers();
 })();

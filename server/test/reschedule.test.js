@@ -126,3 +126,13 @@ test('my vouchers is a list for a new customer', async () => {
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.ok(Array.isArray(r.body));
 });
+
+test('my appointments list carries the booking length so the reschedule form can offer valid times', async () => {
+  const { rows: two } = await pool.query('SELECT service_id, COALESCE(duration_minutes, 60) AS m FROM services ORDER BY service_id LIMIT 2');
+  const id = await customer();
+  const a = await bookFor(id, { service_ids: two.map((s) => s.service_id), appointment_time: at('10:00') });
+  const r = await request(app).get('/api/me/appointments').set(auth(id));
+  assert.equal(r.status, 200);
+  const mine = r.body.find((x) => x.appointment_id === a.appointment_id);
+  assert.equal(mine.total_minutes, two.reduce((s, x) => s + Number(x.m), 0));
+});

@@ -1,6 +1,6 @@
 /* ประวัติการเข้ารับบริการ — จาก me.history (ประวัติทำผมที่ช่างบันทึกในระบบร้าน) ผ่าน window.SalonMe ของ account.js */
 (() => {
-  const root = document.getElementById('service-history'); if (!root || !window.SalonMe) return;
+  const root = document.getElementById('panel-service-history') || document.getElementById('service-history'); if (!root || !window.SalonMe) return;
   const $ = (id) => document.getElementById(id), list = $('service-history-list'), status = $('service-history-status'), filters = $('service-history-filters'), summary = $('service-history-summary'), dialog = $('service-history-dialog');
   let records = null, trigger = null;
   const TZ = 'Asia/Bangkok';

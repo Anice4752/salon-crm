@@ -218,7 +218,10 @@ meRouter.put('/health', ah(async (req, res) => {
   res.status(201).json(await addHealthRecord({ query }, req.user.sub, d.health, 'account'));
 }));
 
-const MY_APPOINTMENT_SQL = `SELECT a.*, s.service_name, st.staff_name, t.display_name AS table_display_name, ${SERVICES_SQL}
+const MY_APPOINTMENT_SQL = `SELECT a.*, s.service_name, st.staff_name, t.display_name AS table_display_name, ${SERVICES_SQL},
+            -- ความยาวการจอง (นาที) แบบเดียวกับ bookingMinutes — ฟอร์มเลื่อนนัดใช้เลือกเวลาที่บริการเสร็จก่อนร้านปิด
+            COALESCE((SELECT sum(COALESCE(sx.duration_minutes, 60)) FROM appointment_services ax JOIN services sx USING (service_id)
+                       WHERE ax.appointment_id = a.appointment_id), COALESCE(s.duration_minutes, 60), 60)::int AS total_minutes
        FROM appointments a
        LEFT JOIN services s USING (service_id) LEFT JOIN staff st USING (staff_id)
        LEFT JOIN salon_tables t ON t.table_number = a.table_number`;

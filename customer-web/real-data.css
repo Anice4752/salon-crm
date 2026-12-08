@@ -55,3 +55,47 @@
 /* บัตรของขวัญ: สรุปสิทธิ์ 3 ตัวเลือก */
 .voucher-options { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .voucher-options li { line-height: 1.5; }
+
+/* หน้าบัญชี: ฟอร์มเลื่อนนัด (ใช้หน้าตาเลือกโต๊ะเดียวกับหน้าจอง) */
+.page-account .account-request-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.4rem; }
+.page-account .account-reschedule { margin:1rem 0 .5rem; padding:1.25rem; border:1px solid #d7cbbd; background:#fffdfa; }
+.page-account .account-reschedule h3 { margin:0 0 .3rem; font-size:1.1rem; }
+.page-account .account-reschedule h4 { margin:1rem 0 .5rem; font-size:1rem; }
+.page-account .account-reschedule .booking-seat-section { margin:1rem 0; }
+.page-account .account-voucher-item { padding:1rem 0; border-top:1px solid #d7cbbd; }
+.page-account .account-voucher-item.is-used { opacity:.7; }
+.page-account .account-voucher-item p, .page-account .account-voucher-item small { display:block; margin:.35rem 0; }
+.page-account .health-consent { margin:1rem 0; font-weight:600; }
+.page-account .account-reschedule .booking-seat-section { margin:2rem 0; padding:1.5rem 0 0; border-top:1px solid #d9c9bc; }
+.page-account .account-reschedule .booking-seat-section h2 { margin:.4rem 0; color:#392b25; font-size:1.25rem; }
+.page-account .account-reschedule .seat-description,.page-account .account-reschedule .seat-preview-note,.page-account .account-reschedule .seat-hint { line-height:1.6; color:#5d4e45; }
+.page-account .account-reschedule .seat-preview-note { font-size:.85rem; }
+.page-account .account-reschedule .seat-hint { padding:1rem; background:#f7f1eb; border-left:3px solid #a58978; }
+.page-account .account-reschedule .seat-controls[hidden] { display:none; }
+.page-account .account-reschedule .seat-auto { display:flex; align-items:center; justify-content:space-between; gap:1rem; width:100%; min-height:68px; padding:1rem; text-align:left; border:1px solid #b49d8f; background:#fffdfa; color:#3e3029; font:inherit; cursor:pointer; }
+.page-account .account-reschedule .seat-auto strong,.page-account .account-reschedule .seat-auto small { display:block; }
+.page-account .account-reschedule .seat-auto small { margin-top:.2rem; color:inherit; font-size:.85rem; font-weight:400; }
+.page-account .account-reschedule .seat-auto > span:last-child { opacity:0; font-size:1.15rem; }
+.page-account .account-reschedule .seat-auto[aria-pressed="true"] { background:#e8d8cb; border-color:#6a4b3e; box-shadow:inset 3px 0 #6a4b3e; }
+.page-account .account-reschedule .seat-auto[aria-pressed="true"] > span:last-child { opacity:1; }
+.page-account .account-reschedule .seat-legend { display:flex; flex-wrap:wrap; gap:.55rem 1.2rem; margin:1rem 0 .8rem; color:#55483f; font-size:.85rem; }
+.page-account .account-reschedule .seat-legend span::before { content:''; display:inline-block; width:.75rem; height:.75rem; margin-right:.35rem; border:1px solid #9c887c; vertical-align:middle; background:#fffdfa; }
+.page-account .account-reschedule .seat-legend .legend-selected::before { background:#4d372d; border-color:#4d372d; }
+.page-account .account-reschedule .seat-legend .legend-unavailable::before { background:#dedbd7; border-color:#aaa49e; }
+.page-account .account-reschedule .seat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.6rem; position:relative; }
+.page-account .account-reschedule .seat-card { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem; min-height:115px; padding:.6rem .3rem; border:1px solid #c6b2a3; background:#fffdfa; color:#46352c; font:inherit; cursor:pointer; transition:background-color .2s,color .2s,border-color .2s; animation:seat-fade .24s ease-out; }
+.page-account .account-reschedule .seat-card svg { width:32px; height:32px; }
+.page-account .account-reschedule .seat-card strong { font-size:1rem; letter-spacing:.03em; }
+.page-account .account-reschedule .seat-card-status { font-size:.8rem; }
+.page-account .account-reschedule .seat-check { position:absolute; top:.35rem; right:.5rem; font-weight:700; }
+.page-account .account-reschedule .seat-card:not(:disabled):hover { border-color:#604537; background:#f2e8df; }
+.page-account .account-reschedule .seat-card[aria-pressed="true"],.page-account .account-reschedule .seat-card[aria-pressed="true"]:hover { background:#4d372d; color:#fff; border-color:#4d372d; }
+.page-account .account-reschedule .seat-card:disabled { background:#e8e6e3; color:#605c58; border-color:#cbc6c1; cursor:not-allowed; }
+.page-account .account-reschedule .seat-card:disabled svg { opacity:.65; }
+.page-account .account-reschedule .seat-card:focus-visible,.page-account .account-reschedule .seat-auto:focus-visible { outline:3px solid #764d3e; outline-offset:3px; }
+.page-account .account-reschedule .seat-status { min-height:1.4em; color:#693f34; line-height:1.5; font-size:.9rem; }
+.page-account .account-reschedule .seat-skeleton { display:block; min-height:115px; border:1px solid #d0c5bb; background:#e4ddd6; }
+.page-account .account-reschedule .seat-grid.is-loading { pointer-events:none; }
+.page-account .account-reschedule .seat-grid.is-loading::after { content:''; position:absolute; inset:0; background:#eee5ddaa; }
+@media(max-width:480px) { .page-account .account-reschedule .seat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(prefers-reduced-motion:reduce) { .page-account .account-reschedule .seat-card { animation:none; transition:none; } }

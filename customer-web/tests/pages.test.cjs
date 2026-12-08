@@ -54,3 +54,11 @@ for (const page of pages) {
     });
   }
 }
+
+// สคริปต์ที่ไวยากรณ์พัง = ทั้งไฟล์ไม่ทำงานในเบราว์เซอร์ (เคยเกิดกับ table-picker.js ตอนแก้)
+test('every local script parses', () => {
+  const broken = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js')).filter((f) => {
+    try { new Function(fs.readFileSync(path.join(ROOT, f), 'utf8')); return false; } catch (e) { return !/import|export/.test(e.message); }
+  });
+  assert.deepEqual(broken, []);
+});
