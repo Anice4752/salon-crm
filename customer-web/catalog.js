@@ -1,5 +1,5 @@
 /* ข้อมูลร้านจากระบบจริง (GET /api/public/catalog) — โหลดครั้งเดียวต่อหน้า
- * window.SalonCatalog: load, baht, minutes, renderLoadError, esc
+ * window.SalonCatalog: load, baht, minutes, renderLoadError, esc, voucherOptions
  */
 (() => {
   let loading = null;
@@ -13,6 +13,16 @@
   const minutes = (n) => `${Number(n || 0).toLocaleString('th-TH')} นาที`;
   /** กันข้อความจากฐานข้อมูลกลายเป็น HTML */
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /** สิทธิ์ 3 ตัวเลือกของ Voucher (ข้อมูลจริงจากตาราง vouchers) */
+  function voucherOptions(v) {
+    const times = Number(v.opt_c_treatments || 0).toLocaleString('th-TH', { maximumFractionDigits: 1 });
+    return [
+      `A: เครดิตบริการ ${baht(v.opt_a_credit)}`,
+      `B: มูลค่ารวม ${baht(v.opt_b_total_value)} (รวมเครดิตสินค้า ${baht(v.opt_b_product_credit)})`,
+      `C: ใช้บริการ ${times} ครั้ง (ฟรีบริการราคาสูงสุดในบิล)`,
+    ];
+  }
 
   /** แสดง "โหลดข้อมูลไม่สำเร็จ" + ปุ่มลองใหม่ แทนเนื้อหาใน container */
   function renderLoadError(container, retry, error) {
@@ -32,5 +42,5 @@
     container.append(box);
   }
 
-  window.SalonCatalog = Object.freeze({ load, baht, minutes, renderLoadError, esc });
+  window.SalonCatalog = Object.freeze({ load, baht, minutes, renderLoadError, esc, voucherOptions });
 })();

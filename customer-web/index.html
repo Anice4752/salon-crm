@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MY88 Salon - Home</title>
-    <link rel="stylesheet" href="styles.css?v=2" /><script src="animations.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="config.js"></script><script src="api-client.js"></script><script src="navbar.js?v=12" defer></script><script src="reviews.js" defer></script>
+    <link rel="stylesheet" href="styles.css?v=2" /><script src="animations.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="config.js"></script><script src="api-client.js"></script><script src="navbar.js?v=12" defer></script><script src="catalog.js"></script><script src="home.js" defer></script>
   <link rel="stylesheet" href="luxury.css?v=18" />
   <script src="i18n.js?v=13" defer></script>
   <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/ibm-plex-sans-thai-400-thai.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="typography.css?v=1" />
-  <link rel="stylesheet" href="navbar-avatar.css?v=5" /><link rel="stylesheet" href="ux-usability.css?v=1" /></head>
+  <link rel="stylesheet" href="navbar-avatar.css?v=5" /><link rel="stylesheet" href="real-data.css?v=1" /><link rel="stylesheet" href="ux-usability.css?v=1" /></head>
   <body class="home-page">
     <header class="site-header">
       <a class="brand" href="index.html">
@@ -51,16 +51,11 @@
 
       <section class="home-services" id="home-services" aria-labelledby="home-services-title">
         <div class="home-services-heading"><p class="section-mark">OUR SERVICES</p><h2 id="home-services-title">Service</h2><p>ดูแลความงามในแบบที่เป็นคุณ ด้วยบริการที่หลากหลายในที่เดียว <span class="service-photo-note">ภาพบริการเป็นภาพประกอบ</span></p></div>
-        <div class="home-service-grid">
-          <a href="services.html?category=hair#services"><span class="service-photo service-photo-1" role="img" aria-label="ภาพประกอบบริการทำผม"></span><span class="home-service-icon" aria-hidden="true">✂</span><strong>Hair</strong><small>ตัดผม ทำสี และบำรุงเส้นผม</small><span class="home-service-arrow" aria-hidden="true">↗</span></a>
-          <a href="services.html?category=nails#services"><span class="service-photo service-photo-7" role="img" aria-label="ภาพประกอบบริการทำเล็บ"></span><span class="home-service-icon" aria-hidden="true">✧</span><strong>Nails</strong><small>ออกแบบเล็บและทาสีเจล</small><span class="home-service-arrow" aria-hidden="true">↗</span></a>
-          <a href="services.html?category=spa#services"><span class="service-photo service-photo-9" role="img" aria-label="ภาพประกอบบริการสปา"></span><span class="home-service-icon" aria-hidden="true">✿</span><strong>Spa</strong><small>ผ่อนคลายด้วยสปามือและเท้า</small><span class="home-service-arrow" aria-hidden="true">↗</span></a>
-          <a href="services.html?category=wax#services"><span class="service-photo service-photo-13" role="img" aria-label="ภาพประกอบบริการแว็กซ์ขน"></span><span class="home-service-icon" aria-hidden="true">◌</span><strong>Wax</strong><small>ดูแลผิวด้วยบริการแว็กซ์ขน</small><span class="home-service-arrow" aria-hidden="true">↗</span></a>
-        </div>
+        <div class="home-service-grid" id="home-service-grid"></div>
         <a class="home-services-link" href="services.html">ดูบริการทั้งหมด <span aria-hidden="true">→</span></a>
       </section>
 
-      <section class="home-quick-links" aria-label="ทางลัดบริการ"><a href="services.html#services"><strong>เลือกบริการ</strong><span>ทำผม เล็บ สปา และอื่น ๆ →</span></a><a href="gift-packages.html"><strong>บัตรของขวัญ</strong><span>เลือกแพ็กเกจให้คนพิเศษ →</span></a><a href="portfolio.html"><strong>ผลงานของเรา</strong><span>สอบถามรายละเอียดกับร้าน →</span></a></section>
+      <section class="home-quick-links" aria-label="ทางลัดบริการ"><a href="services.html#services"><strong>เลือกบริการ</strong><span>ทำผม เล็บ สปา และอื่น ๆ →</span></a><a href="gift-packages.html"><strong>บัตรของขวัญ</strong><span>เลือกแพ็กเกจให้คนพิเศษ →</span></a><a href="booking.html"><strong>จองคิว</strong><span>เลือกวัน เวลา และช่างที่ต้องการ →</span></a></section>
       <section class="about section-pad" id="about">
         <div class="section-mark">ABOUT US</div>
         
@@ -81,71 +76,17 @@
         <div class="section-heading team-heading">
           <div>
             <p class="section-mark">PROFESSIONAL</p>
-            <h2>OUR TEAM</h2><p>ภาพและรายชื่อทีมงานตัวอย่าง</p>
+            <h2>OUR TEAM</h2><p>ทีมช่างของร้าน MY88</p>
           </div>
           <div class="team-note">
-            <p>ทำความรู้จักกับสไตลิสต์และแนวทางการดูแลของทีม MY88 คลิกที่รูปหรือชื่อเพื่อดูประวัติ</p>
+            <p>เลือกช่างที่ต้องการ แล้วจองคิวกับช่างคนนั้นได้ทันที</p>
             
           </div>
         </div>
 
-        <div class="team-grid">
-          <article class="team-card">
-            <a class="team-profile-image" href="stylist-will.html" aria-label="ดูประวัติ วิลล่า เวน"><img loading="lazy" src="assets/team-will.png" alt="วิลล่า เวน" /></a>
-            <div class="team-card-body">
-              <div>
-                <h3><a class="team-profile-name" href="stylist-will.html">วิลล่า เวน</a></h3>
-                <p>สไตลิสต์อาวุโส (ตัวอย่าง)</p>
-              </div>
-              <a href="booking.html?stylist=will">จองมาสเตอร์ →</a>
-            </div>
-          </article>
-
-          <article class="team-card">
-            <a class="team-profile-image" href="stylist-elena.html" aria-label="ดูประวัติ เอลานา ครูซ"><img loading="lazy" src="assets/team-elena.png" alt="เอลานา ครูซ" /></a>
-            <div class="team-card-body">
-              <div>
-                <h3><a class="team-profile-name" href="stylist-elena.html">เอลานา ครูซ</a></h3>
-                <p>สไตลิสต์ (ตัวอย่าง)</p>
-              </div>
-              <a href="booking.html?stylist=elena">จองซีเนียร์ →</a>
-            </div>
-          </article>
-
-          <article class="team-card">
-            <a class="team-profile-image" href="stylist-marc.html" aria-label="ดูประวัติ มาร์ก โอแบร์"><img loading="lazy" src="assets/team-marc.png" alt="มาร์ก โอแบร์" /></a>
-            <div class="team-card-body">
-              <div>
-                <h3><a class="team-profile-name" href="stylist-marc.html">มาร์ก โอแบร์</a></h3>
-                <p>สไตลิสต์ (ตัวอย่าง)</p>
-              </div>
-              <a href="booking.html?stylist=marc">จองสไตลิสต์ →</a>
-            </div>
-          </article>
-        </div>
-      </section><section class="home-portfolio section-pad" aria-labelledby="home-portfolio-title">
-        <div class="home-portfolio-heading"><div><p class="section-mark">THE MY88 EDIT</p><h2 id="home-portfolio-title">Our work<span>.</span></h2></div><div><p>ภาพผลงานตัวอย่างและแรงบันดาลใจสำหรับลุคในแบบของคุณ</p><a href="portfolio.html">ดูคลังภาพทั้งหมด <span aria-hidden="true">↗</span></a></div></div>
-        <div class="home-portfolio-grid">
-          <a href="portfolio.html"><img src="assets/work-hair.png" alt="ตัวอย่างงานผมโทนธรรมชาติ" loading="lazy"><span>01 / HAIR</span></a>
-          <a href="portfolio.html"><img src="assets/work-nails.png" alt="ตัวอย่างงานเล็บโทนเรียบ" loading="lazy"><span>02 / NAILS</span></a>
-          <a href="portfolio.html"><img src="assets/work-lash.png" alt="ตัวอย่างงานขนตาลุคธรรมชาติ" loading="lazy"><span>03 / LASH</span></a>
-        </div>
+        <div class="team-grid" id="team-grid"></div>
       </section>
-<section class="testimonial" id="reviews" aria-label="ข้อความประกอบ">
-        <p class="section-mark">WORDS OF CARE</p><h2>ข้อความประกอบ</h2>
-        <p class="reviews-summary">ข้อความประกอบการนำเสนอ ไม่ใช่รีวิวที่ตรวจสอบแล้ว</p>
-        <div class="review-carousel" aria-roledescription="carousel" aria-label="ข้อความประกอบ">
-          <div class="review-slide" role="group" aria-roledescription="slide" aria-label="ข้อความ 1 จาก 3">
-            <blockquote>“บริการดีมากค่ะ สระผมมือนุ่มมาก ชอบ ๆ พี่พนักงานเป็นกันเองมากค่ะ”</blockquote><cite>ข้อความประกอบ</cite>
-          </div>
-          <div class="review-slide" role="group" aria-roledescription="slide" aria-label="ข้อความ 2 จาก 3" hidden>
-            <blockquote>“ทำเล็บสวยมาก อุปกรณ์สะอาด โปรแกรมดูแลหนังศีรษะดีงาม”</blockquote><cite>ข้อความประกอบ</cite>
-          </div>
-          <div class="review-slide" role="group" aria-roledescription="slide" aria-label="ข้อความ 3 จาก 3" hidden>
-            <blockquote>“พี่ ๆ ให้คำแนะนำเรื่องผม ความงามทุกด้านได้ดีมาก ๆ ค่า”</blockquote><cite>ข้อความประกอบ</cite>
-          </div>
-        </div>
-      </section>
+
 
       <section class="location section-pad beige">
         <div class="location-brand" aria-hidden="true">MY<span>88</span></div>
@@ -195,7 +136,7 @@
           <a href="about.html">ปรัชญา</a>
           <a href="services.html">เมนูบริการ</a>
           <a href="index.html#team">ทีมงาน</a>
-          <a href="portfolio.html">คลังงาน</a>
+          
         </div>
 
         <div class="footer-contacts"><h3>ติดตามเรา</h3><a href="line-oa.html">LINE OA</a><span>Facebook: สอบถามร้าน</span><span>TikTok: สอบถามร้าน</span></div>

@@ -1,0 +1,57 @@
+/* ส่วนเสริมดีไซน์สำหรับข้อมูลจริงจากระบบร้าน (ใช้สี/ฟอนต์เดิมของ MY88) */
+
+/* รูปการ์ดบริการ: ร้านมีแต่บริการผม → ใช้รูปงานผมของต้นฉบับทุกใบ */
+.service-photo.real-photo {
+  background-image: url('assets/work-hair.png');
+  background-size: cover;
+  background-position: center;
+}
+
+/* โหลดข้อมูลไม่สำเร็จ + ปุ่มลองใหม่ (catalog.js) */
+.catalog-load-error {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 24px;
+  border: 1px dashed #d8c8bc;
+  border-radius: 12px;
+  background: #faf6f2;
+}
+.catalog-load-error p { margin: 0; color: #6b5d53; }
+.catalog-loading { grid-column: 1 / -1; color: #8a7b70; }
+
+/* OUR TEAM: วงกลมตัวอักษรแทนรูป (ยังไม่มีรูปช่าง) */
+.team-initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: #eee2da;
+  color: #5b4a3f;
+  font-size: clamp(40px, 6vw, 72px);
+  font-weight: 500;
+  margin-bottom: 18px;
+}
+
+/* ร้านค้า: ยังไม่มีรูปสินค้า → กล่องสีพื้นหลังเดิม + ชื่อหมวด */
+.product-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 9px;
+  background: #eee2da;
+  color: #8a6f5f;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 16px;
+}
+
+/* บัตรของขวัญ: สรุปสิทธิ์ 3 ตัวเลือก */
+.voucher-options { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.voucher-options li { line-height: 1.5; }

@@ -20,13 +20,7 @@
 MY 88 by อ.รัตน์ เป็นร้านเสริมสวยและเสริมหล่อในพิษณุโลก ให้บริการทำผม ทำเล็บ แว็กซ์ขน และสปามือเท้าสำหรับทุกวัย เราเลือกใช้ผลิตภัณฑ์เกรดพรีเมียม พร้อมให้คำปรึกษาเรื่องหนังศีรษะ เส้นผม ผิว ขน เล็บ มือ และเท้า\tMY 88 by Ajarn Rat is a family beauty salon in Phitsanulok, offering hair, nail, waxing and hand and foot spa services for all ages. We use premium products and offer consultations on hair, scalp, skin, nails, hands and feet.
 เราเชี่ยวชาญด้านการทำสีผมและฟื้นฟูหนังศีรษะและเส้นผม ดูแลโดย อ.รัตน์ ผู้ก่อตั้งร้านทำผม The Looks เป็นเวลา 7 ปี ก่อนมาเป็น MY Salon & barber 88\tWe specialize in hair color and hair and scalp care. The salon is led by Ajarn Rat, founder of The Looks for seven years before MY Salon & barber 88.
 อ่านเพิ่มเติม\tRead more
-ภาพและรายชื่อทีมงานตัวอย่าง\tTeam names and images are examples.
 ทำความรู้จักกับสไตลิสต์และแนวทางการดูแลของทีม MY88 คลิกที่รูปหรือชื่อเพื่อดูประวัติ\tMeet the MY88 stylists and learn about their approach. Select a photo or name to view a profile.
-วิลล่า เวน\tVilla Vane
-เอลานา ครูซ\tElana Cruz
-มาร์ก โอแบร์\tMarc Aubert
-สไตลิสต์อาวุโส (ตัวอย่าง)\tSenior stylist (example)
-สไตลิสต์ (ตัวอย่าง)\tStylist (example)
 จองมาสเตอร์ →\tBook a master stylist →
 จองซีเนียร์ →\tBook a senior stylist →
 จองสไตลิสต์ →\tBook a stylist →
@@ -61,8 +55,6 @@ TikTok: สอบถามร้าน\tTikTok: ask the salon
 ติดตามเรา\tFollow us
 สอบถามข้อมูล\tEnquiries
 ติดต่อเรา\tContact us
-LINE OA (หน้าจอจำลอง)\tLINE OA (demo)
-LINE OA จำลอง\tLINE OA (demo)
 ติดต่อร้านทาง LINE ↗\tContact us on LINE ↗
 โทร 099-239-9535\tCall 099-239-9535
 © 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด\t© 2026 MY88 SALON. All rights reserved.
@@ -108,7 +100,6 @@ LINE OA จำลอง\tLINE OA (demo)
 `.trim();
   const servicePairs = `
 เมนูบริการของเรา\tOur services
-ทุกทรีตเมนต์เริ่มต้นด้วยการปรึกษาภาพรวมเพื่อความเข้าใจความต้องการและไลฟ์สไตล์ของคุณ ราคาบนหน้านี้เป็นราคาจำลอง และอาจแตกต่างจากราคาจริง\tEvery treatment begins with a consultation to understand your needs and lifestyle. Prices shown are examples and may differ from actual prices.
 ขั้นตอนการจอง\tBooking steps
 1 เลือกบริการ\t1 Choose services
 2 เลือกวันและเวลา\t2 Choose date and time
@@ -131,7 +122,6 @@ LINE OA จำลอง\tLINE OA (demo)
 เลือกสีเล็บและลุคที่เหมาะกับคุณ\tChoose nail colors and a look to suit you.
 เริ่มต้น ฿350\tFrom ฿350
 เลือกบริการที่ใช่สำหรับคุณ\tFind the right service for you
-ราคาและเวลาเป็นตัวอย่าง อาจเปลี่ยนตามสภาพเส้นผม ความยาว และรายละเอียดบริการ กรุณายืนยันกับร้าน\tPrices and durations are examples and may vary by hair condition, length and service. Please confirm with the salon.
 ค้นหาบริการ\tSearch services
 ค้นหา เช่น ทำสีผม ทาสีเจล หรือสปาเท้า\tSearch for hair color, gel polish or a foot spa
 ล้าง\tClear
@@ -160,21 +150,13 @@ LINE OA จำลอง\tLINE OA (demo)
 ลิฟคิ้ว\tBrow lift
 จัดแต่งคิ้วให้ได้รูปตามสไตล์ที่ชอบ\tShape and style brows to suit your look.
 ปรึกษาบริเวณที่ต้องการดูแลและตัวเลือกแว็กซ์\tDiscuss the areas and waxing options you prefer.
-เวลาประมาณ 45–60 นาที (ตัวอย่าง)\tApprox. 45–60 minutes (example)
-เวลาประมาณ 2–3 ชั่วโมง (ตัวอย่าง)\tApprox. 2–3 hours (example)
-เวลาประมาณ 60 นาที (ตัวอย่าง)\tApprox. 60 minutes (example)
-เวลาประมาณ 90–120 นาที (ตัวอย่าง)\tApprox. 90–120 minutes (example)
-เวลาประมาณ 45 นาที (ตัวอย่าง)\tApprox. 45 minutes (example)
-เวลาประมาณ 30–60 นาที (ตัวอย่าง)\tApprox. 30–60 minutes (example)
 บริการที่เลือก\tSelected services
 0 รายการ\t0 services
 เลือกได้หลายบริการ แล้วตรวจสอบรายการก่อนจอง\tSelect multiple services and review them before booking.
 ซ่อนรายการบริการ\tHide selected services
 ล้างทั้งหมด\tClear all
 ยังไม่ได้เลือกบริการ\tNo services selected yet
-ราคารวมเริ่มต้น (ตัวอย่าง)\tStarting total (example)
 จองบริการ\tBook services
-ราคาเป็นตัวอย่าง กรุณาสอบถามร้านเพื่อยืนยันราคาจริง\tPrices are examples. Please confirm actual prices with the salon.
 ไม่พบบริการที่ค้นหา\tNo matching services
 ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่น\tTry another search or choose a different category.
 แสดงบริการทั้งหมด\tShow all services
@@ -184,14 +166,12 @@ LINE OA จำลอง\tLINE OA (demo)
 ลบ\tRemove
 จองคิวรับบริการ\tBook an appointment
 เลือกบริการและวันเวลาที่ต้องการ แล้วติดต่อร้านเพื่อยืนยันนัดหมาย\tChoose your services and preferred date and time, then contact the salon to confirm.
-แสดงตัวอย่างสรุปการนัดหมาย\tPreview your appointment summary
 เลือกบริการและเวลาที่ต้องการ\tChoose services and a preferred time
 กรุณาติดต่อร้านเพื่อยืนยันนัดหมาย\tPlease contact the salon to confirm your appointment.
 รายละเอียดการนัดหมาย\tAppointment details
 ชื่อของคุณ *\tYour name *
 กรอกชื่อเต็ม\tEnter your full name
 อีเมล *\tEmail *
-คุณ@ตัวอย่าง.com\tyou@example.com
 เลือกช่าง\tChoose a stylist
 ช่างที่ว่าง\tAvailable stylist
 บริการที่เลือก *\tSelected services *
@@ -206,7 +186,6 @@ LINE OA จำลอง\tLINE OA (demo)
 วันและเวลานี้เป็นเพียงความต้องการของคุณ กรุณาติดต่อร้านเพื่อยืนยันก่อนเข้ารับบริการ\tThis is your preferred date and time. Please contact the salon to confirm before visiting.
 ตรวจสอบรายละเอียด →\tReview details →
 สรุปการนัดหมาย\tAppointment summary
-ตัวอย่างรายละเอียดที่คุณเลือก กรุณาติดต่อร้านเพื่อยืนยันการนัดหมายจริง\tA preview of your selected details. Contact the salon to confirm the appointment.
 แพ็กเกจที่สนใจ\tPackage of interest
 บริการ\tService
 ช่าง\tStylist
@@ -218,7 +197,6 @@ LINE OA จำลอง\tLINE OA (demo)
 วันและเวลานี้ยังไม่ได้รับการยืนยัน และยังไม่มีการชำระเงิน\tThe date and time are not yet confirmed and no payment has been made.
 ติดต่อร้านทาง LINE\tContact the salon on LINE
 แก้ไขรายละเอียด\tEdit details
-ดูตัวอย่างใบเสร็จ →\tView sample receipt →
 `.trim();
   const memberPairs = `
 เข้าสู่ระบบ\tSign in
@@ -315,7 +293,6 @@ LINE OA จำลอง\tLINE OA (demo)
 ยังไม่มีคูปองในขณะนี้\tNo coupons at the moment
 ดูบัตรของขวัญ →\tView gift cards →
 แพ็กเกจแนะนำ\tRecommended packages
-ตัวอย่างแพ็กเกจแนะนำ สอบถามรายละเอียดปัจจุบันได้ที่ร้าน\tExample packages. Contact the salon for current details.
 ราคา\tPrice
 ดูแพ็กเกจ\tView package
 `.trim();
@@ -323,12 +300,10 @@ LINE OA จำลอง\tLINE OA (demo)
 เลือกของขวัญให้คนพิเศษ\tChoose a gift for someone special
 ← กลับหน้าบัตรของขวัญ\t← Back to gift cards
 เลือกหนึ่งแพ็กเกจที่ชอบ แล้วตรวจสอบรายละเอียดก่อนติดต่อร้าน\tChoose a package and review the details before contacting the salon.
-รายละเอียดและราคาเป็นตัวอย่างจำลอง กรุณาติดต่อร้านเพื่อยืนยันก่อนซื้อ\tDetails and prices are examples. Contact the salon to confirm before purchasing.
 แพ็กเกจของขวัญ\tGift packages
 เลือกได้ 1 แพ็กเกจ\tChoose one package
 เลือกแพ็กเกจบัตรของขวัญ\tChoose a gift card package
 สไลด์และออกแบบซิลลูเอต\tSignature cut and silhouette design
-เหมาะกับผู้ที่อยากเปลี่ยนลุค ใช้เวลาประมาณ 60–90 นาที (ตัวอย่าง)\tFor a new look. Approximately 60–90 minutes (example).
 ปรึกษาทรงผม\tHair consultation
 สระและตัดแต่งทรง\tWash and haircut
 จัดแต่งทรงหลังบริการ\tFinishing and styling
@@ -336,18 +311,15 @@ LINE OA จำลอง\tLINE OA (demo)
 แนะนำ\tRecommended
 ดัดผมสถาปัตยกรรมและออกแบบทรง\tSculpted perm and styling
 ดัดผมสถาปัตยกรรม & ออกแบบทรง\tSculpted perm and styling
-เหมาะกับผู้ที่ชอบผมมีวอลลุ่ม ใช้เวลาประมาณ 2–3 ชั่วโมง (ตัวอย่าง)\tFor added volume. Approximately 2–3 hours (example).
 ปรึกษาสภาพเส้นผม\tHair consultation
 ออกแบบและดัดลอน\tCurl design and perm
 แนะนำการดูแลหลังบริการ\tAftercare advice
 ฟื้นฟูเส้นผมและดูแลหนังศีรษะ\tHair restoration and scalp care
-เหมาะกับผู้ที่อยากผ่อนคลายและดูแลผม ใช้เวลาประมาณ 90 นาที (ตัวอย่าง)\tFor relaxation and hair care. Approximately 90 minutes (example).
 ปรึกษาสภาพผมและหนังศีรษะ\tHair and scalp consultation
 ทรีตเมนต์บำรุงเส้นผม\tNourishing hair treatment
 สรุปแพ็กเกจ\tPackage summary
 ยังไม่ได้เลือกแพ็กเกจ\tNo package selected yet
 เลือกแพ็กเกจเพื่อดูรายละเอียดที่นี่\tChoose a package to see details here.
-ราคาแพ็กเกจตัวอย่าง\tExample package price
 ติดต่อร้านเพื่อซื้อ →\tContact the salon to purchase →
 กรุณาแจ้งชื่อแพ็กเกจและยืนยันราคาและเงื่อนไขกับร้าน ไม่มีการชำระเงินผ่านหน้านี้\tTell the salon your chosen package and confirm the price and terms. No payment is made on this page.
 แพ็กเกจที่เลือก\tSelected package
@@ -356,7 +328,6 @@ LINE OA จำลอง\tLINE OA (demo)
 ซื้อบัตรของขวัญ\tBuy a gift card
 ดูแพ็กเกจทั้งหมด →\tView all packages →
 โปรโมชั่นนักเรียนลด 50%\tStudent promotion: 50% off
-ตัวอย่างแพ็กเกจและราคา กรุณาสอบถามร้านเพื่อยืนยันรายละเอียดปัจจุบัน\tExample packages and prices. Contact the salon to confirm current details.
 ตัดแต่งทรงผมที่เน้นโครงสร้างสไลด์อย่างละเอียด เพื่อให้เข้ากับรูปหน้าและดูแลทรงเองได้ง่าย\tA carefully tailored cut designed for your features and easy styling.
 ออกแบบลอนผมและดัดเชิงสถาปัตยกรรม เพิ่มมิติและความพริ้วไหวให้เส้นผม\tCustom curl design and perming for dimension and movement.
 ทรีตเมนต์บำรุงเส้นผมพร้อมดูแลหนังศีรษะ\tA nourishing hair treatment with scalp care.
@@ -368,11 +339,9 @@ LINE OA จำลอง\tLINE OA (demo)
 เข้าใช้บริการ\tEnjoy your service
 นัดหมายกับร้านและแจ้งรายละเอียดบัตรก่อนเข้ารับบริการ\tBook with the salon and provide the card details before your visit.
 พร้อมมอบของขวัญที่ไม่เหมือนใคร?\tReady to give a special gift?
-ภาพและรายละเอียดเป็นตัวอย่างจำลอง โดยใช้ภาพประกอบซ้ำในบางรายการ\tImages and details are examples; some images are reused.
 ดูบริการทั้งหมด →\tView all services →
 เลือกหมวดหมู่ผลงาน\tChoose a portfolio category
 งานขนตา\tLashes
-แสดงผลงานตัวอย่างทั้งหมด 6 รายการ\tShowing all 6 examples
 สีผมโทนธรรมชาติ\tNatural hair color
 ไอเดียสีผมที่ดูนุ่มนวลและเข้ากับลุคประจำวัน\tSoft hair color ideas for an everyday look.
 เล็บสไตล์มินิมอล\tMinimalist nails
@@ -388,7 +357,6 @@ LINE OA จำลอง\tLINE OA (demo)
 อยากปรึกษาลุคที่เหมาะกับคุณ?\tWant advice on your look?
 พูดคุยกับทีม MY88 เพื่อเลือกบริการที่ตอบโจทย์\tTalk to our team about the right service for you.
 จองปรึกษา →\tBook a consultation →
-ตัวอย่างผลิตภัณฑ์สำหรับการดูแลเส้นผม สอบถามสินค้าและราคาปัจจุบันได้ที่ร้าน\tExample hair-care products. Contact the salon for current availability and prices.
 ผลิตภัณฑ์ดูแลผม\tHair-care products
 ผลิตภัณฑ์บำรุงผม\tHair care
 เครื่องมือจัดแต่งทรง\tStyling tools
@@ -414,9 +382,6 @@ LINE OA จำลอง\tLINE OA (demo)
 ออยล์บำรุงสกัดจากพืชออร์แกนิก เพิ่มความเงางามและปกป้องผมจากความร้อน\tPlant-based organic oil for shine and heat protection.
 `.trim();
   const extraPairs = `
-ตัวอย่างหน้าจอแชทและเมนูสำหรับเข้าสู่เว็บไซต์ MY88 Salon\tA demo chat and menu for visiting the MY88 Salon website.
-ตัวอย่างแชท LINE OA\tLINE OA chat demo
-Official Account · หน้าจอจำลอง\tOfficial Account · demo
 สวัสดีค่ะ ยินดีต้อนรับสู่ MY88 Salon\tHello and welcome to MY88 Salon.
 สมัครสมาชิกใหม่หรือเข้าสู่ระบบเพื่อดูแลทุกการนัดหมายของคุณได้ที่เมนูด้านล่างค่ะ ✨\tRegister or sign in using the menu below to manage your appointments. ✨
 ยินดีต้อนรับสู่ครอบครัว MY88\tWelcome to the MY88 family
@@ -425,9 +390,7 @@ Official Account · หน้าจอจำลอง\tOfficial Account · demo
 ข้อความ\tMessage
 สไตลิสต์\tStylist
 สไตลิสต์อาวุโส\tSenior stylist
-ภาพ ชื่อ และประวัตินี้เป็นข้อมูลตัวอย่างสำหรับหน้าทีมงาน\tThis photo, name and profile are examples for the team page.
 เกี่ยวกับช่าง\tAbout the stylist
-ประวัติการทำงาน (ตัวอย่าง)\tExperience (example)
 มีประสบการณ์ให้คำปรึกษาและดูแลลูกค้าในร้านซาลอน โดยเริ่มจากการประเมินความต้องการ วางแผนบริการ และแนะนำการดูแลต่อที่บ้าน\tSalon consultation and client care experience, from assessing needs and planning services to advising on home care.
 ความถนัดและบริการ\tSpecialties and services
 การทำสีและการดูแลเส้นผม\tHair color and hair care
@@ -465,19 +428,11 @@ Official Account · หน้าจอจำลอง\tOfficial Account · demo
 ตรวจสอบข้อมูลสำคัญ\tReview important information
 `.trim();
   const remainingPairs = `
-ตัวอย่างนัดหมาย รอการยืนยันจากร้าน\tExample appointment awaiting salon confirmation
 ดูรายละเอียด →\tView details →
 ยังไม่ได้เลือก\tNot selected
 MY88 Salon - ลงทะเบียนสมาชิก\tMY88 Salon - Register
-MY88 Salon - LINE OA จำลอง\tMY88 Salon - LINE OA demo
 เลือกแพ็กเกจของขวัญ | MY88 Salon\tChoose a gift package | MY88 Salon
 ผลงานของเรา | MY88 Salon\tOur portfolio | MY88 Salon
-วิลล่า เวน | MY88 Salon\tVilla Vane | MY88 Salon
-เอลานา ครูซ | MY88 Salon\tElana Cruz | MY88 Salon
-มาร์ก โอแบร์ | MY88 Salon\tMarc Aubert | MY88 Salon
-ภาพตัวอย่าง วิลล่า เวน\tExample photo of Villa Vane
-ภาพตัวอย่าง เอลานา ครูซ\tExample photo of Elana Cruz
-ภาพตัวอย่าง มาร์ก โอแบร์\tExample photo of Marc Aubert
 เปิดการค้นหา\tOpen search
 ปิดการค้นหา\tClose search
 ค้นหาในเว็บไซต์\tSearch the website
@@ -492,7 +447,6 @@ MY88 Salon - LINE OA จำลอง\tMY88 Salon - LINE OA demo
 ร้านค้า\tStore
 MY88 Salon และข้อมูลติดต่อ\tMY88 Salon and contact details
 เรื่องราวและผลงานของร้าน\tOur story and portfolio
-ผลงานตัวอย่างทำผม ทำเล็บ และขนตา\tExample hair, nail and lash work
 ทำผม ทำสี สปา และดูแลหนังศีรษะ\tHaircuts, color, spa and scalp care
 เลือกบริการ ช่าง และเวลาที่ต้องการ\tChoose services, a stylist and your preferred time
 เปรียบเทียบและเลือกแพ็กเกจของขวัญ\tCompare and choose gift packages
@@ -521,9 +475,6 @@ MY88 Salon และข้อมูลติดต่อ\tMY88 Salon and contact
 แพ็กเกจฟื้นฟูโครงสร้าง & สปาลึก\tRestorative treatment and deep spa package
 ศาสตร์แห่งการดูแลจากธรรมชาติ ผสานเคราตินแบบปิ้ง ฟื้นฟูความแข็งแรงของเส้นใยตั้งแต่รากผมจรดปลายในบรรยากาศผ่อนคลายสูงสุด\tA relaxing treatment combining natural care and keratin to nourish hair from root to tip.
 สถาปัตยกรรมและการออกแบบเส้นผมเชิงโครงสร้าง ความแม่นยำทุกองศาเพื่อสอดรับกับสรีระและโครงหน้าของคุณอย่างสมบูรณ์แบบ\tThoughtful hair design tailored to your features.
-วิลล่า เวน (ตัวอย่าง)\tVilla Vane (example)
-เอลานา ครูซ (ตัวอย่าง)\tElana Cruz (example)
-มาร์ก โอแบร์ (ตัวอย่าง)\tMarc Aubert (example)
 บริการ: ยังไม่ได้เลือก\tServices: none selected
 ช่าง: ช่างที่ว่าง\tStylist: available stylist
 วันและเวลา: ยังไม่ได้เลือก\tDate and time: not selected
@@ -531,30 +482,20 @@ MY88 Salon และข้อมูลติดต่อ\tMY88 Salon and contact
 ภาพประกอบบริการทำเล็บ\tIllustrative image: nail service
 ภาพประกอบบริการสปา\tIllustrative image: spa service
 ผลิตภัณฑ์ดูแลเส้นผม Scalp Advanced\tScalp Advanced hair-care products
-ดูประวัติ วิลล่า เวน\tView Villa Vane's profile
-ดูประวัติ เอลานา ครูซ\tView Elana Cruz's profile
-ดูประวัติ มาร์ก โอแบร์\tView Marc Aubert's profile
 รีวิวลูกค้า\tCustomer reviews
 รีวิวจากลูกค้า\tCustomer reviews
 5 จาก 5 ดาว\t5 out of 5 stars
 หน้าร้าน MY88 Salon\tMY88 Salon storefront
 โทรหาร้าน\tCall the salon
-ตัวอย่างงานผมโทนธรรมชาติ\tExample of natural hair color
 HAIR · งานผม\tHAIR
-ตัวอย่างงานเล็บโทนเรียบ\tExample of minimal nail art
 NAILS · งานเล็บ\tNAILS
-ตัวอย่างงานขนตาลุคธรรมชาติ\tExample of natural lashes
 LASH · งานขนตา\tLASH
 ภาพประกอบไอเดียจัดแต่งทรงผม\tIllustrative hairstyle
 ภาพประกอบไอเดียสีเล็บ\tIllustrative nail colors
 ภาพประกอบไอเดียดูแลขนตา\tIllustrative lash care
-ตัวอย่างใบเสร็จรับเงิน\tSample receipt
-เอกสารตัวอย่างสำหรับแสดงรูปแบบใบเสร็จ ไม่ใช่หลักฐานการชำระเงินจริง\tThis sample illustrates the receipt format and is not proof of payment.
 ● ชำระเงินสำเร็จ\t● Payment successful
 วันที่ออกใบเสร็จ 2 พ.ค. 2569 - 14:32 น.\tIssued 2 May 2026 - 14:32
-พิมพ์ตัวอย่าง\tPrint sample
 บันทึกเป็น PDF\tSave as PDF
-เอกสารตัวอย่าง · ไม่ใช่หลักฐานการชำระเงินจริง\tSample document · not proof of payment
 88/2-3 ถนนพระองค์ขาว ตำบลในเมือง อำเภอเมืองพิษณุโลก จังหวัดพิษณุโลก 65000\t88/2–3 Phra Ong Khao Road, Nai Mueang, Mueang Phitsanulok, Phitsanulok 65000
 ใบเสร็จรับเงิน / หลักฐานการชำระเงิน\tReceipt / proof of payment
 วันที่ชำระเงิน\tPayment date
@@ -577,29 +518,14 @@ LASH · งานขนตา\tLASH
 ยอดรับชำระ\tAmount paid
 ชำระเต็มจำนวน\tPaid in full
 ได้รับชำระเรียบร้อยแล้ว\tPayment received
-เอกสารนี้ใช้เพื่อแสดงตัวอย่างรูปแบบใบเสร็จเท่านั้น\tThis document is only an example of a receipt.
 ← กลับหน้าแรกการจอง\t← Back to booking
 เอกสารนี้สร้างโดยระบบอัตโนมัติ ไม่จำเป็นต้องมีลายเซ็น\tThis document was generated automatically and does not require a signature.
 `.trim();
   const auditPairs = `
-เข้าสู่ระบบตัวอย่าง	Demo sign-in
-หน้านี้เป็นการจำลอง ไม่มีการตรวจสอบรหัสผ่านหรือสร้างบัญชีจริง โปรดอย่าใช้ข้อมูลส่วนตัวหรือรหัสผ่านจริง	This is a demonstration. Passwords are not checked and no real account is created. Do not use personal information or a real password.
-เข้าสู่หน้าบัญชีตัวอย่างด้วยข้อมูลสมมติในเบราว์เซอร์นี้เท่านั้น	Open a sample account using fictional information in this browser only.
-เปิดบัญชีตัวอย่าง	Open demo account
-แบบฟอร์มจำลองสำหรับทดลองใช้งาน โปรดใช้ข้อมูลสมมติเท่านั้น	This form is a demonstration. Please use fictional information only.
-ระบบสมาชิกนี้เป็นเพียงตัวอย่าง ข้อมูลที่กรอกบางส่วนเก็บชั่วคราวในเบราว์เซอร์ ไม่ได้สร้างบัญชีจริง โปรดใช้ข้อมูลสมมติและอย่ากรอกรหัสผ่านหรือข้อมูลสุขภาพจริง	This is a demonstration. Some sample data is stored temporarily in your browser; no real account is created. Do not enter real passwords or health information.
-ข้อมูลสุขภาพ (ปิดรับในระบบตัวอย่าง)	Health information (disabled in this demo)
 เพื่อความเป็นส่วนตัว ส่วนนี้ปิดรับข้อมูล โปรดแจ้งร้านโดยตรงเมื่อเข้ารับบริการจริง	For privacy, this section is disabled. Discuss relevant information directly with the salon at your actual appointment.
-ระบบตัวอย่างไม่รับหรือจัดเก็บรหัสผ่าน	This demo does not accept or store passwords.
-ปิดรับรหัสผ่านในระบบตัวอย่าง	Passwords are disabled in this demo
-บันทึกข้อมูลตัวอย่าง	Save sample information
-ส่วนนี้จำลองหน้าจอเท่านั้น ไม่ใช่การให้ความยินยอมจริงหรือการสมัครสมาชิกกับร้าน	This screen is a demonstration, not actual consent or registration with the salon.
-รับทราบว่านี่เป็นระบบตัวอย่างและจะใช้ข้อมูลสมมติ *	I understand this is a demonstration and will use fictional information. *
-บัญชีตัวอย่างในเบราว์เซอร์นี้เท่านั้น ไม่ใช่บัญชีสมาชิกจริง และไม่มีการยืนยันตัวตน	This is a sample account in this browser only, not a real membership or authenticated account.
 เวลาที่เลือกเป็นเพียงคำขอ ไม่ใช่เวลาว่างที่ยืนยันแล้ว	Your preferred time is a request, not confirmed availability.
 กรุณาเลือกบริการเพื่อดูระยะเวลาโดยประมาณ	Select services to see an estimated duration.
 ไม่มีการชำระเงินจริง	No real payment was made
-ตัวอย่างเอกสาร · ไม่มีการชำระเงิน	Sample document · no payment made
 * ข้อมูลที่จำเป็นสำหรับการติดต่อกลับ	* Required contact details
 ยังไม่มีรายละเอียดการจอง	No booking details yet
 เลือกบริการและวันเวลาที่ต้องการเพื่อเริ่มต้น จากนั้นติดต่อร้านเพื่อยืนยัน	Choose your services and preferred date and time, then contact the salon to confirm.
@@ -638,15 +564,11 @@ LINE ID (ถ้ามี)	LINE ID (optional)
 ดูบริการ	Explore services
 ราคาและระยะเวลา	Price and duration
 สอบถามร้าน	Contact the salon
-สอบถามราคา	Ask about pricing
-กรุณาสอบถามราคาและระยะเวลาบริการกับร้าน	Please contact the salon for pricing and service duration.
-สอบถามราคาและระยะเวลากับร้าน	Contact the salon for pricing and service duration.
 ไม่ระบุช่าง	No stylist preference
 ความต้องการช่าง	Stylist preference
 ตรวจสอบรายละเอียดก่อนติดต่อร้านเพื่อยืนยันการนัดหมาย	Review your details before contacting the salon to confirm your appointment.
 ตรวจสอบรายละเอียดก่อนติดต่อร้าน	Review your details before contacting the salon.
 เลือกบริการที่สนใจ แล้วปรึกษาร้านเพื่อยืนยันรายละเอียด ราคา และวันเวลาที่สะดวก	Choose your services, then contact the salon to confirm details, pricing and your preferred time.
-ราคาและระยะเวลาขึ้นอยู่กับรายละเอียดบริการ กรุณาสอบถามร้านก่อนนัดหมาย	Pricing and duration depend on the service. Please ask the salon before your appointment.
 กรุณาติดต่อร้านเพื่อยืนยันราคาและระยะเวลา	Please contact the salon to confirm pricing and duration.
 การดูแลที่เริ่มจากการพูดคุย	Care starts with a conversation
 สอบถามรายละเอียดกับร้าน →	Ask the salon for details →
@@ -673,7 +595,6 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
 ผลิตภัณฑ์จัดแต่งทรงผม	Hair styling products
 เซรั่มเข้มข้นฟื้นฟูโครงสร้างเส้นผมชั้นลึก สำหรับผมที่ผ่านการทำเคมี	A concentrated serum for chemically treated hair.
 โคลนพอกผมสูตรเข้มข้นสำหรับบำรุงรากผมและหนังศีรษะ สำหรับการดูแลเส้นผมและหนังศีรษะ	A concentrated mud treatment for the hair and scalp.
-กรุณาสอบถามร้านเพื่อยืนยันราคาและรายละเอียดปัจจุบัน	Please contact the salon to confirm current prices and details.
 กรุณาติดต่อร้านเพื่อยืนยันราคาและรายละเอียดก่อนซื้อ	Please confirm prices and details with the salon before purchasing.
 ราคาแพ็กเกจ	Package price
 กลับหน้าบัตรของขวัญ	Back to gift vouchers
@@ -728,7 +649,6 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
 ดูเมนูบริการ	View service menu
 เลือกบริการเพิ่มเติม	Choose additional services
 เพิ่มหรือแก้ไขบริการได้ตามต้องการ	Add or edit services to suit your needs.
-ราคาและระยะเวลาเป็นข้อมูลประกอบการออกแบบ ยังไม่ได้ยืนยันกับร้าน	Prices and durations are illustrative and have not been confirmed by the salon.
 เพิ่มบริการ	Add service
 เลือกแล้ว	Selected
 นำออก	Remove
@@ -742,9 +662,6 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
 ดูรายละเอียดคำขอ	View request details
 ดูสรุปรายการ	View item summary
 ช่างที่สนใจ	Preferred stylist
-วิลล่า เวน (ข้อมูลประกอบ)	Villa Vane (illustrative profile)
-เอลานา ครูซ (ข้อมูลประกอบ)	Elana Cruz (illustrative profile)
-มาร์ก โอแบร์ (ข้อมูลประกอบ)	Marc Aubert (illustrative profile)
 ดูรายละเอียดรายการ	View item details
 สรุปรายการบริการ	Service summary
 รายละเอียดคำขอที่เตรียมไว้ ยังไม่ได้ยืนยันนัดหมายหรือชำระเงิน	Prepared request details. No appointment or payment has been confirmed.
@@ -760,12 +677,9 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
 รายละเอียดบริการ	Service details
 จำนวน	Quantity
 ราคาเริ่มต้น	Starting price
-ราคาเป็นข้อมูลประกอบการออกแบบ ยังไม่ได้ยืนยันกับร้าน	Prices are illustrative and have not been confirmed by the salon.
 กรุณาติดต่อร้านเพื่อยืนยันบริการ ราคา และวันเวลาที่สะดวก	Please contact the salon to confirm services, prices and your preferred time.
 กลับไปหน้าบัญชี	Back to account
 ดูบริการทั้งหมด	View all services
-ข้อความประกอบ	Illustrative messages
-ข้อความประกอบการนำเสนอ ไม่ใช่รีวิวที่ตรวจสอบแล้ว	Illustrative text, not verified customer reviews.
 ทำความรู้จักทีมงาน	Meet the team
 รายชื่อและภาพใช้เพื่อประกอบการนำเสนอ กรุณาสอบถามทีมงานปัจจุบันกับร้าน	Names and images are illustrative. Please contact the salon about the current team.
 หากต้องการติดต่อร้าน กรุณาเปิด LINE โดยตรง	To contact the salon, open LINE directly.

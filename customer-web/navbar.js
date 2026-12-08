@@ -109,8 +109,7 @@ window.MY88Logout = function () { window.SalonApi.logout(); };
 
   const pages = [
     { title: 'หน้าแรก', description: 'MY88 Salon และข้อมูลติดต่อ', url: 'index.html', keywords: 'home บ้าน ติดต่อ ที่อยู่ แผนที่ เวลา ร้าน เบอร์ โทร' },
-    { title: 'เกี่ยวกับเรา', description: 'เรื่องราวและผลงานของร้าน', url: 'about.html', keywords: 'about เกี่ยวกับ ร้าน ผลงาน สถานที่' },
-    { title: 'คลังภาพผลงาน', description: 'สอบถามผลงานและแนวทางบริการ', url: 'portfolio.html', keywords: 'portfolio gallery ผลงาน คลังภาพ ภาพ งานผม เล็บ ขนตา' },
+    { title: 'เกี่ยวกับเรา', description: 'เรื่องราวและผลงานของร้าน', url: 'about.html', keywords: 'about เกี่ยวกับ ร้าน ผลงาน สถานที่' },
     { title: 'ทำสีผม', description: 'ค้นหาบริการทำสีผม', url: 'services.html?search=ทำสีผม#services', keywords: 'ทำสีผม สีผม hair color colouring coloring dye' },
     { title: 'ทาสีเจล', description: 'ค้นหาบริการทาสีเจล', url: 'services.html?search=ทาสีเจล#services', keywords: 'ทาสีเจล สีเจล เล็บ gel polish nails' },
     { title: 'บริการของเรา', description: 'ทำผม ทำสี สปา และดูแลหนังศีรษะ', url: 'services.html', keywords: 'services hair color haircut spa scalp nails brows lashes wax บริการ ตัดผม ทำสี ย้อม ผม สปา หนังศีรษะ ราคา' },
