@@ -158,6 +158,7 @@ router.post('/:id/vouchers', requireStaff(), ah(async (req, res) => {
   const cv = await withTransaction(async (db) => {
     const { rows: [v] } = await db.query('SELECT * FROM vouchers WHERE voucher_id=$1', [d.voucher_id]);
     if (!v) throw notFound('ไม่พบ Voucher');
+    if (!v.is_active) throw badRequest('Voucher นี้หยุดขายแล้ว');
     const { rows: [c] } = await db.query('SELECT customer_id FROM customers WHERE customer_id=$1', [req.params.id]);
     if (!c) throw notFound('ไม่พบลูกค้า');
     const credit = d.option_selected === 'A' ? v.opt_a_credit : d.option_selected === 'B' ? v.opt_b_total_value : 0;

@@ -33,6 +33,7 @@
 | 19 | 8 ธ.ค. 2026 | `release/stock-adjust-packs` | (commit ที่มีไฟล์นี้) | `salon-crm-after-stock-adjust-packs.zip` | ข้อ 17 + ทิ้งของเสีย/ปรับยอดนับเป็นขวดได้ และปิดกล่องแล้วค่าที่กรอกหาย (`CHANGES-2026-12.md` ข้อ 18) — push ขึ้น `main` แล้ว 8 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
 | 20 | 8 ธ.ค. 2026 | `backup/before-customer-web` | `932c47a` | `salon-crm-before-customer-web-932c47a.zip` + `neon-data-before-customer-web-2026-12-08.json` | เหมือนข้อ 19 (push แล้ว) + เอกสารออกแบบและแผน customer-web — ก่อนเพิ่มคอลัมน์ใน Neon และทำเว็บลูกค้า; JSON คือข้อมูล Neon ทุกตาราง (29 ตาราง รวมรูป ~0.7 MB) |
 | 21 | 8 ธ.ค. 2026 | `release/customer-web` | `aabe772` | `salon-crm-after-customer-web-aabe772.zip` | เว็บลูกค้า customer-web (ดีไซน์ MY88 + ข้อมูลจริง), server รองรับอีเมล/หลายบริการ/catalog สาธารณะ, เว็บพนักงานแสดงข้อมูลใหม่ — push แล้ว 8 ธ.ค. 2026 (หลังเจ้าของร้านเทส + แก้กันจองทับเวลา `21d4ad2`; ดู CHANGES ข้อ 20); Neon เพิ่มคอลัมน์แล้วตั้งแต่ข้อ 20 (ไม่มีข้อมูลเปลี่ยนเพิ่ม จึงไม่ได้ dump ใหม่) |
+| 22 | 8 ธ.ค. 2026 | `backup/before-voucher-admin` | `72bc3c0` | `salon-crm-before-voucher-admin-72bc3c0.zip` + `neon-data-before-voucher-admin-2026-12-08.json` | เว็บลูกค้าขึ้น Vercel แล้ว (push แล้ว) — ก่อนเพิ่มคอลัมน์ `vouchers.is_active` และหน้าจัดการ Voucher; JSON คือข้อมูล Neon ทุกตาราง (30 ตาราง ~1 MB) |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
@@ -101,6 +102,7 @@ git ย้อนได้แค่โค้ด ฐานข้อมูลบน
 | 7 ธ.ค. 2026 | ลบหมวดบริการ #6 "บริการทดสอบคีย์บอร์ด" ที่สคริปต์ตรวจสร้างโดยไม่ตั้งใจ (ไม่มีบริการอ้างถึง ไม่มีแถว audit) | แถวเดิมอยู่ใน `neon-service_categories-6-before-delete-2026-12-07.json` ไม่ต้องย้อน |
 | 7 ธ.ค. 2026 | `npm run db:demo` ล้างข้อมูลบน Neon ทั้งหมด (รวม audit/inventory log) แล้วสร้างข้อมูลจำลองใหม่ 3 รอบ (รอบหลังๆ หลังทดสอบใช้งานและแก้สคริปต์ เพื่อให้กรณีทดสอบครบ) + เปิดโต๊ะ T05/T07 ผ่าน API ให้มีสถานะกำลังบริการ — ทุกคนต้องเข้าสู่ระบบใหม่ | กู้จาก `neon-data-before-demo-reseed-2026-12-07.json` (ข้อมูลก่อนล้าง) |
 | 8 ธ.ค. 2026 | เพิ่มคอลัมน์ลูกค้า (email, nickname, line_id, facebook, discovery_source, referrer_name, occupation, workplace, subdistrict, district, province, media_consent), `appointments.note`, ตาราง `appointment_services` และเติมบริการเดิมของนัด 42 แถว (`server/src/db/migrations/2026-12-08-customer-web.sql`) — เพิ่มอย่างเดียว ไม่ลบข้อมูล เว็บที่ deploy อยู่ยังใช้ได้ | โค้ดเวอร์ชันเก่าไม่ใช้ช่องเหล่านี้ ปล่อยไว้ได้; ถ้าต้องการลบจริง: `DROP TABLE appointment_services; ALTER TABLE appointments DROP COLUMN note; ALTER TABLE customers DROP COLUMN email, …` ข้อมูลก่อนเปลี่ยนอยู่ใน `neon-data-before-customer-web-2026-12-08.json` |
+| 8 ธ.ค. 2026 | เพิ่ม `vouchers.is_active BOOLEAN NOT NULL DEFAULT TRUE` (`server/src/db/migrations/2026-12-08-voucher-admin.sql`) — เพิ่มอย่างเดียว Voucher เดิมทุกใบเป็น TRUE | โค้ดเวอร์ชันเก่าไม่ใช้ช่องนี้ ปล่อยไว้ได้; ลบจริง: `ALTER TABLE vouchers DROP COLUMN is_active;` ข้อมูลก่อนเปลี่ยนอยู่ใน `neon-data-before-voucher-admin-2026-12-08.json` |
 
 ถ้าต้องการย้อนฐานข้อมูลทั้งก้อน ใช้ฟีเจอร์ Restore (point-in-time) ในหน้า Neon Console ได้ภายในช่วงเวลาที่แผนของคุณเก็บประวัติไว้
 

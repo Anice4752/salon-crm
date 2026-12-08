@@ -9,6 +9,7 @@ import { round2 } from '../lib/money.js';
 import { promptpayQr } from '../lib/promptpay.js';
 import { config } from '../config.js';
 import { requireStaff } from '../middleware/auth.js';
+import { createVoucher, deleteVoucher, listVouchersAdmin, parseVoucher, setVoucherActive, updateVoucher } from '../lib/vouchers.js';
 
 export const router = Router();
 
@@ -225,4 +226,25 @@ router.put('/promotions/:id', requireStaff('manager'), ah(async (req, res) => {
   res.json(p);
 }));
 
-router.get('/vouchers', ah(async (_req, res) => res.json((await query('SELECT * FROM vouchers ORDER BY price')).rows)));
+// รายการที่ขายได้ (ซ่อนที่หยุดขาย)
+router.get('/vouchers', ah(async (_req, res) => res.json((await query('SELECT * FROM vouchers WHERE is_active ORDER BY price')).rows)));
+
+// ---------------- จัดการ Voucher (admin) ----------------
+const who = (req) => ({ staffId: req.user.sub, ip: req.ip });
+router.get('/vouchers/all', requireStaff('admin'), ah(async (_req, res) => res.json(await listVouchersAdmin({ query }))));
+router.post('/vouchers', requireStaff('admin'), ah(async (req, res) => {
+  const d = parseVoucher(req.body);
+  res.status(201).json(await withTransaction((db) => createVoucher(db, d, who(req))));
+}));
+router.put('/vouchers/:id', requireStaff('admin'), ah(async (req, res) => {
+  const d = parseVoucher(req.body);
+  res.json(await withTransaction((db) => updateVoucher(db, Number(req.params.id), d, who(req))));
+}));
+router.patch('/vouchers/:id', requireStaff('admin'), ah(async (req, res) => {
+  const { is_active } = parse(z.object({ is_active: z.boolean() }), req.body);
+  res.json(await withTransaction((db) => setVoucherActive(db, Number(req.params.id), is_active, who(req))));
+}));
+router.delete('/vouchers/:id', requireStaff('admin'), ah(async (req, res) => {
+  await withTransaction((db) => deleteVoucher(db, Number(req.params.id), who(req)));
+  res.json({ ok: true });
+}));

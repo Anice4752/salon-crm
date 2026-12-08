@@ -16,7 +16,7 @@ const MENU = [
     ['/promotions', '🏷️ โปรโมชัน'], ['/purchase-orders', '🚚 ใบสั่งซื้อ (PO)'],
   ] },
   { group: 'ผู้ดูแลระบบ', role: 'admin', items: [
-    ['/admin/products', '🧴 สินค้า & Threshold'], ['/admin/presets', '🧪 Preset สูตรบริการ'], ['/admin/services', '✂️ บริการ & ราคา'],
+    ['/admin/products', '🧴 สินค้า & Threshold'], ['/admin/presets', '🧪 Preset สูตรบริการ'], ['/admin/services', '✂️ บริการ & ราคา'], ['/admin/vouchers', '🎁 Voucher'],
     ['/admin/staff', '👥 พนักงาน & สิทธิ์'], ['/admin/tables', '🔢 โต๊ะบริการ'], ['/admin/audit', '🛡️ Audit Log'], ['/admin/qr', '📱 QR ลงทะเบียน'],
   ] },
 ];

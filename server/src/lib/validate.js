@@ -21,6 +21,8 @@ const LABEL = {
   service_id: 'บริการ', staff_id: 'ช่าง', customer_id: 'ลูกค้า', appointment_time: 'เวลานัด', table_number: 'โต๊ะ',
   staff_name: 'ชื่อพนักงาน', role: 'ตำแหน่ง', product_name: 'ชื่อสินค้า', service_name: 'ชื่อบริการ', category_name: 'ชื่อหมวด',
   price: 'ราคา', quantity: 'จำนวน', reason: 'เหตุผล', from: 'วันที่เริ่ม', to: 'วันที่สิ้นสุด', status: 'สถานะ',
+  voucher_name: 'ชื่อ Voucher', opt_a_credit: 'เครดิตบริการ (A)', opt_b_product_credit: 'เครดิตสินค้า (B)', opt_b_total_value: 'มูลค่ารวม (B)',
+  opt_c_treatments: 'จำนวนครั้ง (C)', validity_years: 'อายุ (ปี)',
 };
 const label = (path) => path.map((p) => LABEL[p] ?? p).join(' › ');
 

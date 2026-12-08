@@ -82,7 +82,8 @@ CREATE TABLE vouchers (
   opt_b_product_credit NUMERIC(10,2) NOT NULL,
   opt_b_total_value    NUMERIC(10,2) NOT NULL,
   opt_c_treatments     NUMERIC(5,1)  NOT NULL,
-  validity_years       INT NOT NULL
+  validity_years       INT NOT NULL,
+  is_active            BOOLEAN NOT NULL DEFAULT TRUE   -- [EXT] หยุดขาย = FALSE (บัตรที่ขายแล้วยังใช้ได้)
 );
 INSERT INTO vouchers (voucher_name, price, opt_a_credit, opt_b_product_credit, opt_b_total_value, opt_c_treatments, validity_years) VALUES
   ('Voucher 3,500',   3500.00,  3675.00,  245.00,  3745.00,  1.0, 1),

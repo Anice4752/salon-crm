@@ -23,6 +23,7 @@ import PurchaseOrders from './pages/manage/PurchaseOrders.jsx';
 import Products from './pages/admin/Products.jsx';
 import Presets from './pages/admin/Presets.jsx';
 import Services from './pages/admin/Services.jsx';
+import Vouchers from './pages/admin/Vouchers.jsx';
 import StaffAdmin from './pages/admin/Staff.jsx';
 import TablesAdmin from './pages/admin/TablesAdmin.jsx';
 import Audit from './pages/admin/Audit.jsx';
@@ -91,6 +92,7 @@ export default function App() {
               <Route path="/admin/products" element={m('admin', <Products />)} />
               <Route path="/admin/presets" element={m('admin', <Presets />)} />
               <Route path="/admin/services" element={m('admin', <Services />)} />
+              <Route path="/admin/vouchers" element={m('admin', <Vouchers />)} />
               <Route path="/admin/staff" element={m('admin', <StaffAdmin />)} />
               <Route path="/admin/tables" element={m('admin', <TablesAdmin />)} />
               <Route path="/admin/audit" element={m('admin', <Audit />)} />
