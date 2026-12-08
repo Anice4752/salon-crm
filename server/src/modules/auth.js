@@ -9,6 +9,8 @@ import { parse } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { authenticate, signAccessToken } from '../middleware/auth.js';
 import { normalizeAllergies } from '../lib/allergy.js';
+import { healthSchema, healthToAllergies } from '../lib/health-answers.js';
+import { PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
 
 export const router = Router();
 
@@ -66,26 +68,35 @@ const registerSchema = z.object({
   address: z.string().max(500).optional().nullable(),
   allergies: z.string().max(1000).optional().nullable(),
   pdpa_consent: z.literal(true, { error: 'ต้องยินยอมการเก็บข้อมูลส่วนบุคคล' }),
-});
+  health: healthSchema.optional().nullable(),   // ฟอร์มของเว็บลูกค้า (customer-web)
+}).extend(profileFieldsSchema.shape);
 
 router.post('/customer/register', ah(async (req, res) => {
   const d = parse(registerSchema, req.body);
   const hash = await bcrypt.hash(d.password, 10);
+  // เว็บลูกค้าส่งคำตอบสุขภาพแบบแยกข้อ → รวมเป็นข้อความแพ้สาร; เว็บ/แอปเดิมส่ง allergies ตรง ๆ
+  const allergies = d.health ? healthToAllergies(d.health) : normalizeAllergies(d.allergies);
+  const profile = PROFILE_FIELDS.map((f) => d[f] ?? null);
   const result = await withTransaction(async (db) => {
     const existing = await db.query('SELECT customer_id, password_hash FROM customers WHERE phone=$1 FOR UPDATE', [d.phone]);
+    const row = existing.rows[0];
+    if (row?.password_hash) throw conflict('เบอร์โทรนี้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ');
+    await assertEmailFree(db, d.email, row?.customer_id ?? null);
     let c;
-    if (existing.rows[0]) {
-      // ลูกค้าเก่าที่พนักงานสร้างไว้ให้ แต่ยังไม่มีรหัสผ่าน → ให้ตั้งรหัสเองได้
-      if (existing.rows[0].password_hash) throw conflict('เบอร์โทรนี้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ');
+    if (row) {
+      // ลูกค้าเก่าที่พนักงานสร้างไว้ให้ แต่ยังไม่มีรหัสผ่าน → ให้ตั้งรหัสเองได้ (ช่องที่ไม่ได้กรอกคงค่าเดิม)
+      const sets = PROFILE_FIELDS.map((f, i) => `${f}=COALESCE($${i + 7}, ${f})`).join(', ');
       ({ rows: [c] } = await db.query(
-        `UPDATE customers SET customer_name=$1, dob=$2, address=$3, allergies=COALESCE($4, allergies), password_hash=$5, pdpa_consent_at=NOW()
+        `UPDATE customers SET customer_name=$1, dob=$2, address=$3, allergies=COALESCE($4, allergies), password_hash=$5, pdpa_consent_at=NOW(), ${sets}
           WHERE customer_id=$6 RETURNING customer_id, customer_name`,
-        [d.customer_name, d.dob || null, d.address || null, normalizeAllergies(d.allergies), hash, existing.rows[0].customer_id]));
+        [d.customer_name, d.dob || null, d.address || null, allergies, hash, row.customer_id, ...profile]));
     } else {
+      const cols = PROFILE_FIELDS.join(', ');
+      const vals = PROFILE_FIELDS.map((_, i) => `$${i + 7}`).join(', ');
       ({ rows: [c] } = await db.query(
-        `INSERT INTO customers (customer_name, phone, dob, address, allergies, password_hash, pdpa_consent_at)
-         VALUES ($1,$2,$3,$4,$5,$6,NOW()) RETURNING customer_id, customer_name`,
-        [d.customer_name, d.phone, d.dob || null, d.address || null, normalizeAllergies(d.allergies), hash]));
+        `INSERT INTO customers (customer_name, phone, dob, address, allergies, password_hash, pdpa_consent_at, ${cols})
+         VALUES ($1,$2,$3,$4,$5,$6,NOW(), ${vals}) RETURNING customer_id, customer_name`,
+        [d.customer_name, d.phone, d.dob || null, d.address || null, allergies, hash, ...profile]));
     }
     const tokens = await issueTokens(db, { customerId: c.customer_id }, customerClaims(c));
     return { ...tokens, user: customerClaims(c) };
@@ -94,10 +105,15 @@ router.post('/customer/register', ah(async (req, res) => {
 }));
 
 router.post('/customer/login', ah(async (req, res) => {
-  const { phone, password } = parse(z.object({ phone: z.string().trim(), password: z.string() }), req.body);
-  const { rows: [c] } = await query('SELECT * FROM customers WHERE phone=$1', [phone]);
-  if (!c || !c.password_hash || !(await bcrypt.compare(password, c.password_hash))) {
-    throw unauthorized('เบอร์โทรหรือรหัสผ่านไม่ถูกต้อง');
+  // identifier = เบอร์โทรหรืออีเมล (เว็บลูกค้า); phone = แบบเดิมของเว็บ React / แอปมือถือ
+  const d = parse(z.object({ identifier: z.string().optional(), phone: z.string().optional(), password: z.string() })
+    .refine((v) => (v.identifier ?? v.phone ?? '').trim() !== '', { message: 'กรุณากรอกเบอร์โทรหรืออีเมล', path: ['identifier'] }), req.body);
+  const id = (d.identifier ?? d.phone).trim();
+  const { rows: [c] } = id.includes('@')
+    ? await query('SELECT * FROM customers WHERE LOWER(email) = LOWER($1)', [id])
+    : await query('SELECT * FROM customers WHERE phone=$1', [id]);
+  if (!c || !c.password_hash || !(await bcrypt.compare(d.password, c.password_hash))) {
+    throw unauthorized('เบอร์โทร/อีเมลหรือรหัสผ่านไม่ถูกต้อง');
   }
   const tokens = await issueTokens({ query }, { customerId: c.customer_id }, customerClaims(c));
   res.json({ ...tokens, user: customerClaims(c) });

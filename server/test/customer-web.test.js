@@ -105,3 +105,73 @@ test('appointment_services cascades on delete', () => inTx(async (db) => {
   const left = await one('SELECT count(*)::int AS n FROM appointment_services WHERE appointment_id=$1', [a.appointment_id]);
   assert.equal(left.n, 0);
 }));
+
+// ---------------- Task 3: สมัคร + ล็อกอินด้วยเบอร์หรืออีเมล ----------------
+const register = (body) => request(app).post('/api/auth/customer/register').send({ password: '123456', pdpa_consent: true, ...body });
+const login = (body) => request(app).post('/api/auth/customer/login').send(body);
+const customerRow = async (where, params) => (await pool.query(`SELECT * FROM customers WHERE ${where}`, params)).rows[0];
+
+test('register stores new fields and health as allergies', async () => {
+  const r = await register({
+    customer_name: 'มะลิ ใจงาม', phone: '0990000301', email: '  Mali@Test.invalid ', nickname: 'ลิ', line_id: 'mali',
+    media_consent: 'anonymous', province: 'กรุงเทพฯ', health: { chemical_allergy: 'yes', chemical_details: 'แพ้ PPD' },
+  });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const c = await customerRow('phone=$1', ['0990000301']);
+  assert.equal(c.email, 'mali@test.invalid');
+  assert.equal(c.nickname, 'ลิ');
+  assert.equal(c.line_id, 'mali');
+  assert.equal(c.province, 'กรุงเทพฯ');
+  assert.equal(c.media_consent, 'anonymous');
+  assert.equal(c.allergies, 'แพ้สารเคมี (ยืด/ดัด/ฟอก/ทำสี): แพ้ PPD');
+});
+
+test('register rejects password shorter than 6', async () => {
+  const r = await register({ customer_name: 'ทดสอบ', phone: '0990000302', password: '12345' });
+  assert.equal(r.status, 400);
+});
+
+test('register rejects email used by another customer', async () => {
+  await makeCustomer({ phone: '0990000303', email: 'taken@test.invalid' });
+  const r = await register({ customer_name: 'ทดสอบ', phone: '0990000304', email: 'TAKEN@test.invalid' });
+  assert.equal(r.status, 409, JSON.stringify(r.body));
+  assert.equal(r.body.error.message, 'อีเมลนี้ถูกใช้แล้ว');
+});
+
+test('walk-in registering with a taken email changes nothing', async () => {
+  await makeCustomer({ phone: '0990000303', email: 'taken@test.invalid' });
+  await makeCustomer({ phone: '0990000305', name: 'วอล์กอิน ทดสอบ' });
+  const r = await register({ customer_name: 'ชื่อใหม่', phone: '0990000305', email: 'taken@test.invalid' });
+  assert.equal(r.status, 409, JSON.stringify(r.body));
+  const c = await customerRow('phone=$1', ['0990000305']);
+  assert.equal(c.password_hash, null);
+  assert.equal(c.customer_name, 'วอล์กอิน ทดสอบ');
+});
+
+test('walk-in registering fills the existing row', async () => {
+  const w = await makeCustomer({ phone: '0990000305', name: 'วอล์กอิน ทดสอบ' });
+  const r = await register({ customer_name: 'วอล์กอิน ทดสอบ', phone: '0990000305', email: 'walkin@test.invalid' });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.user.sub, w.customer_id);
+  assert.equal((await customerRow('customer_id=$1', [w.customer_id])).email, 'walkin@test.invalid');
+});
+
+test('login by email ignores case and spaces', async () => {
+  const c = await makeCustomer({ phone: '0990000306', password: 'secret1', email: 'login@test.invalid' });
+  const r = await login({ identifier: ' LOGIN@Test.invalid ', password: 'secret1' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(r.body.accessToken);
+  assert.equal(r.body.user.sub, c.customer_id);
+});
+
+test('login by phone via identifier and legacy phone field', async () => {
+  await makeCustomer({ phone: '0990000306', password: 'secret1' });
+  assert.equal((await login({ identifier: '0990000306', password: 'secret1' })).status, 200);
+  assert.equal((await login({ phone: '0990000306', password: 'secret1' })).status, 200);
+});
+
+test('login with unknown email fails', async () => {
+  const r = await login({ identifier: 'nobody@test.invalid', password: 'secret1' });
+  assert.equal(r.status, 401);
+  assert.equal(r.body.error.message, 'เบอร์โทร/อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+});
