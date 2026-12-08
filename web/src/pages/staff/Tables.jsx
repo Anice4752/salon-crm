@@ -32,7 +32,7 @@ export default function Tables() {
           <button key={t.table_number} onClick={() => (t.status === 'BUSY' ? nav(`/sessions/${t.session_id}`) : setPicked(t))}
             className={`min-h-36 rounded-2xl border-2 p-4 text-left transition ${STYLE[t.status]}`}>
             <div className="flex items-center justify-between">
-              <span className="text-2xl font-bold">{t.table_number}</span>
+              <span><span className="text-2xl font-bold">{t.table_number}</span>{t.display_name && <span className="ml-2 text-sm text-stone-600">{t.display_name}</span>}</span>
               <span className="badge bg-white/70">{LABEL[t.status]}</span>
             </div>
             {t.status === 'BUSY' && (
@@ -44,6 +44,7 @@ export default function Tables() {
             )}
             {t.status === 'RESERVED' && <div className="mt-3 text-sm text-amber-800">{t.reserved_note || 'จองไว้'}</div>}
             {t.status === 'FREE' && <div className="mt-6 text-sm text-emerald-700">แตะเพื่อเปิด Session</div>}
+            {t.next_appointment && <div className="mt-2 text-xs font-semibold text-sky-800">นัดถัดไป {t.next_appointment.time} {t.next_appointment.customer_name}</div>}
           </button>
         ))}
       </div>
@@ -68,7 +69,8 @@ function OpenSessionModal({ table, onClose, onChanged }) {
     setErr(null);
     try {
       const s = await api('/sessions', { method: 'POST', body: { table_number: table.table_number, customer_id: customer.customer_id, staff_id: Number(staffId || user.sub) } });
-      toast(`เปิด Session โต๊ะ ${table.table_number} แล้ว`);
+      // โต๊ะมีนัดของลูกค้าคนอื่นใกล้ถึงเวลา → เตือน (เปิดได้ตามปกติ)
+      toast(s.warning || `เปิด Session โต๊ะ ${table.table_number} แล้ว`, s.warning ? 'warning' : undefined);
       close(); nav(`/sessions/${s.session_id}`);
     } catch (e) { setErr(e); }
   };
@@ -81,6 +83,7 @@ function OpenSessionModal({ table, onClose, onChanged }) {
   return (
     <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close}>
       <div className="space-y-4">
+        {table?.next_appointment && <p role="note" className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">โต๊ะนี้มีนัด {table.next_appointment.time} {table.next_appointment.customer_name}</p>}
         <FieldGroup label="ลูกค้า"><CustomerPicker value={customer} onChange={setCustomer} /></FieldGroup>
         <Field label="ช่างผู้รับผิดชอบ">
           <select className="input" value={staffId || user.sub} onChange={(e) => setStaffId(e.target.value)}>

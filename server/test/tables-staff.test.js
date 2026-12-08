@@ -142,6 +142,7 @@ test('table status shows the next booking today', async (t) => {
   const zs2 = rows.find((r) => r.table_number === 'ZS2');
   assert.equal(zs2.next_appointment.appointment_id, id);
   assert.equal(zs2.next_appointment.customer_name, 'คุณถัดไป');
+  assert.equal(zs2.display_name, 'โต๊ะพนักงาน 2');
   assert.match(zs2.next_appointment.time, /^\d{2}:\d{2}$/);
   assert.equal(rows.find((r) => r.table_number === 'ZS1').next_appointment, null);
 });
@@ -166,4 +167,9 @@ test('admin can create a table with a name and categories', async () => {
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(r.body.display_name, 'เตียงขนตา');
   assert.deepEqual(r.body.category_ids, [hair.category_id]);
+});
+
+test('table status includes the name customers see', async () => {
+  const rows = (await request(app).get('/api/tables').set(await staffAuth())).body;
+  assert.equal(rows.find((r) => r.table_number === 'ZS1').display_name, 'โต๊ะพนักงาน 1');
 });

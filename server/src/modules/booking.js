@@ -20,7 +20,7 @@ export const router = Router();
 // ---------------- Tables (FR-13) — หน้าเว็บ Poll ทุก 5 วินาที ----------------
 router.get('/tables', requireStaff(), ah(async (_req, res) => {
   const { rows } = await query(
-    `SELECT t.table_number, t.is_reserved, t.reserved_note,
+    `SELECT t.table_number, t.display_name, t.is_reserved, t.reserved_note,
             s.session_id, s.opened_at, s.customer_id, s.staff_id, s.order_id,
             c.customer_name, c.phone, c.dob, ${ALERT_SQL('c')} AS allergy_alert,
             st.staff_name,

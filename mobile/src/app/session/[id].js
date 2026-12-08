@@ -30,7 +30,7 @@ export default function SessionScreen() {
           <BirthdayTag today={ses.birthday_today} month={ses.birthday_month} />
           <Muted>ช่าง {ses.staff_name} · ⏱ {minutes(ses.elapsed_minutes)}{!open ? ` · ${ses.status}` : ''}</Muted>
         </Card>
-        <AllergyBanner allergies={ses.allergies} />
+        <AllergyBanner allergies={ses.allergy_alert} />
 
         {open && (
           <>

@@ -47,7 +47,7 @@ export default function OpenSession() {
         <Card>
           <View style={s.row}><View><Text style={{ fontWeight: '700', fontSize: 16 }}>{cust.customer_name}</Text><Muted>{cust.phone}</Muted></View>
             <Pressable onPress={() => setCust(null)} accessibilityRole="button" accessibilityLabel="เปลี่ยนลูกค้า" hitSlop={12} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }}><Text style={{ color: C.brand, fontWeight: '600' }}>เปลี่ยน</Text></Pressable></View>
-          <View style={{ marginTop: 8 }}><AllergyBanner allergies={cust.allergies} /></View>
+          <View style={{ marginTop: 8 }}><AllergyBanner allergies={cust.allergy_alert ?? cust.allergies} /></View>
         </Card>
       ) : newC ? (
         <Card>

@@ -33,7 +33,7 @@ export default function CustomerPicker({ value, onChange }) {
           <div><div className="font-semibold">{value.customer_name}</div><div className="text-sm text-stone-500">{value.phone}</div></div>
           <button type="button" className="btn-link underline" onClick={() => onChange(null)}>เปลี่ยน</button>
         </div>
-        <AllergyBanner allergies={value.allergies} />
+        <AllergyBanner allergies={value.allergy_alert ?? value.allergies} />
       </div>
     );
   }

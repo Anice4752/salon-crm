@@ -58,7 +58,7 @@ export default function SessionPage() {
         )}
       </div>
 
-      <AllergyBanner allergies={s.allergies} />
+      <AllergyBanner allergies={s.allergy_alert} />
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-3">

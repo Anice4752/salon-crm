@@ -23,7 +23,7 @@ export default function Customers() {
             <Card style={c.has_allergy && { borderColor: '#f87171' }}>
               <View style={s.row}><Text style={{ fontWeight: '700', fontSize: 16 }}>{c.customer_name}</Text>{c.has_allergy && <Badge text="⚠️ แพ้สาร" color={C.red} bg={C.redBg} />}</View>
               <Muted>{c.phone}</Muted>
-              {c.has_allergy && <Text style={{ color: C.red, marginTop: 4 }}>{c.allergies}</Text>}
+              {c.has_allergy && <Text style={{ color: C.red, marginTop: 4 }}>{c.allergy_alert}</Text>}
             </Card>
           </Pressable>
         )}

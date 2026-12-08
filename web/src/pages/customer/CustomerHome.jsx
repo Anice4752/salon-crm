@@ -69,7 +69,8 @@ export default function CustomerHome() {
           <div className="card space-y-2 text-sm">
             <div><b>วันเกิด:</b> {date(me.dob)}</div>
             <div><b>ที่อยู่:</b> {me.address || '-'}</div>
-            <div className={me.has_allergy ? 'text-red-700' : ''}><b>ประวัติแพ้สารเคมี:</b> {me.allergies || 'ไม่มี'}</div>
+            <div className={`whitespace-pre-line ${me.has_allergy ? 'text-red-700' : ''}`}><b>ประวัติแพ้สารเคมี:</b> {me.allergy_alert || 'ไม่มี'}</div>
+            <div className="text-xs text-stone-600">แก้ข้อมูลสุขภาพได้ที่หน้าบัญชีบนเว็บไซต์ร้าน</div>
             <button className="btn-secondary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button>
           </div>
         )}
@@ -110,7 +111,7 @@ function BookModal({ open, onClose, onSaved }) {
 
 function EditMe({ open, me, onClose, onSaved }) {
   const [f, setF] = useState(null);
-  const v = f || { customer_name: me.customer_name, dob: me.dob || '', address: me.address || '', allergies: me.allergies || '' };
+  const v = f || { customer_name: me.customer_name, dob: me.dob || '', address: me.address || '' };
   const [err, setErr] = useState(null);
   const [busy, run] = useBusy();
   const save = async () => { try { await api('/me', { method: 'PUT', body: { ...v, dob: v.dob || null } }); onSaved(); onClose(); setF(null); } catch (e) { setErr(e); } };
@@ -120,7 +121,6 @@ function EditMe({ open, me, onClose, onSaved }) {
         <Field label="ชื่อ"><input className="input" value={v.customer_name} onChange={(e) => setF({ ...v, customer_name: e.target.value })} /></Field>
         <Field label="วันเกิด"><input className="input" type="date" value={v.dob} onChange={(e) => setF({ ...v, dob: e.target.value })} /></Field>
         <Field label="ที่อยู่"><textarea className="input" value={v.address} onChange={(e) => setF({ ...v, address: e.target.value })} /></Field>
-        <Field label="ประวัติแพ้สารเคมี" hint="ถ้าไม่แพ้ ไม่ต้องกรอก"><textarea className="input" value={v.allergies} onChange={(e) => setF({ ...v, allergies: e.target.value })} /></Field>
         <ErrorText error={err} />
         <button className="btn-primary w-full" onClick={() => run(save)} disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
       </div>

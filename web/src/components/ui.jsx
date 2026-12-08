@@ -196,7 +196,7 @@ export function AllergyBanner({ allergies, compact }) {
   return (
     <div role="alert" className={`flex items-start gap-2 rounded-xl border-2 border-red-400 bg-red-50 text-red-800 ${compact ? 'p-2 text-sm' : 'p-4'}`}>
       <span className="text-xl leading-none">⚠️</span>
-      <div><b>ประวัติแพ้สารเคมี:</b> {allergies}</div>
+      <div className="whitespace-pre-line"><b>ประวัติแพ้สารเคมี:</b> {allergies}</div>
     </div>
   );
 }

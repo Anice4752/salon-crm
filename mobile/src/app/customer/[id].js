@@ -12,7 +12,7 @@ export default function CustomerDetail() {
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.pad}>
       <Card><Text style={{ fontSize: 20, fontWeight: '700' }}>{c.customer_name}</Text><BirthdayTag today={c.birthday_today} month={c.birthday_month} /><Muted>{c.phone} · วันเกิด {date(c.dob)}</Muted>{c.notes ? <Text style={{ marginTop: 4 }}>📝 {c.notes}</Text> : null}</Card>
-      <AllergyBanner allergies={c.allergies} />
+      <AllergyBanner allergies={c.allergy_alert} />
       <Card>
         <H>Voucher / Package</H>
         {c.vouchers.length === 0 && <Muted>ไม่มี</Muted>}

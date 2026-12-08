@@ -11,7 +11,7 @@ export default function Profile() {
   const { data: me, error, reload } = useApi('/me');
   const [f, setF] = useState(null);
   const [err, setErr] = useState(null);
-  useEffect(() => { if (me) setF({ customer_name: me.customer_name, dob: me.dob || '', address: me.address || '', allergies: me.allergies || '' }); }, [me]);
+  useEffect(() => { if (me) setF({ customer_name: me.customer_name, dob: me.dob || '', address: me.address || '' }); }, [me]);
   const [busy, run] = useBusy();
   if (!f) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   const save = async () => { setErr(null); try { await api('/me', { method: 'PUT', body: { ...f, dob: f.dob || null } }); Alert.alert('บันทึกแล้ว'); } catch (e) { setErr(e); } };
@@ -22,7 +22,7 @@ export default function Profile() {
         <Input label="ชื่อ" value={f.customer_name} onChangeText={(v) => setF({ ...f, customer_name: v })} />
         <Input label="วันเกิด (ปปปป-ดด-วว)" value={f.dob} onChangeText={(v) => setF({ ...f, dob: v })} />
         <Input label="ที่อยู่" value={f.address} multiline onChangeText={(v) => setF({ ...f, address: v })} />
-        <Input label="ประวัติแพ้สารเคมี" hint="ถ้าไม่แพ้ ไม่ต้องกรอก" value={f.allergies} multiline onChangeText={(v) => setF({ ...f, allergies: v })} />
+        <Muted style={{ marginBottom: 8 }}>แก้ข้อมูลสุขภาพ/ประวัติแพ้ได้ที่หน้าบัญชีบนเว็บไซต์ร้าน</Muted>
         <ErrorText error={err} />
         <Button title="บันทึก" loading={busy} onPress={() => run(save)} />
       </Card>

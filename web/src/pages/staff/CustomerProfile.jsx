@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
+import { healthAnswerRows, healthSourceText } from '../../lib/tables-health.js';
 import { AllergyBanner, BirthdayTag, Empty, ErrorText, Field, Modal, PageHeader, PhotoThumb, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 export default function CustomerProfile() {
@@ -25,9 +26,10 @@ export default function CustomerProfile() {
     <div className="space-y-4">
       <PageHeader title={<>{c.customer_name} <BirthdayTag today={c.birthday_today} month={c.birthday_month} /></>} subtitle={`${c.phone} · วันเกิด ${date(c.dob)} ${c.has_account ? '· ลงทะเบียนผ่าน QR แล้ว' : ''}`}
         actions={<>{c.has_account && <button className="btn-secondary" onClick={resetPassword}>ตั้งรหัสผ่านใหม่</button>}<button className="btn-secondary" onClick={() => setSell(true)}>ขาย Voucher/Package</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
-      <AllergyBanner allergies={c.allergies} />
+      <AllergyBanner allergies={c.allergy_alert} />
       {c.notes && <div className="card text-sm"><b>บันทึกส่วนตัว:</b> {c.notes}</div>}
       <MemberInfo c={c} />
+      <HealthRecords records={c.health_records || []} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <section className="card lg:col-span-2">
@@ -162,5 +164,43 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
         </div>
       </form>
     </Modal>
+  );
+}
+
+const healthStamp = (r) => `${healthSourceText(r.source)} · ยินยอมเมื่อ ${dateTime(r.consented_at)}`;
+
+function HealthAnswers({ record }) {
+  const rows = healthAnswerRows(record.answers);
+  if (!rows.length) return <p className="text-sm text-stone-600">ไม่ได้ตอบ</p>;
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+      {rows.map(([q, a]) => <div key={q} className="contents"><dt className="text-stone-600">{q}</dt><dd>{a}</dd></div>)}
+    </dl>
+  );
+}
+
+/** ข้อมูลสุขภาพที่ลูกค้าแจ้งเอง (อ่านอย่างเดียว): ฉบับล่าสุด + ฉบับก่อนหน้าพร้อมวันที่ยินยอม — ช่องประวัติแพ้ของพนักงานแก้แยกได้ตามเดิม */
+function HealthRecords({ records }) {
+  if (!records.length) return null;
+  const [latest, ...older] = records;
+  return (
+    <section className="card">
+      <h2 className="mb-1 font-semibold">ข้อมูลสุขภาพที่ลูกค้าแจ้ง</h2>
+      <p className="mb-3 text-xs text-stone-600">{healthStamp(latest)}</p>
+      <HealthAnswers record={latest} />
+      {older.length > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm text-brand-700">ฉบับก่อนหน้า ({older.length})</summary>
+          <div className="mt-2 space-y-3">
+            {older.map((r) => (
+              <div key={r.record_id} className="rounded-lg border border-stone-200 p-3">
+                <p className="mb-2 text-xs text-stone-600">{healthStamp(r)}</p>
+                <HealthAnswers record={r} />
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </section>
   );
 }

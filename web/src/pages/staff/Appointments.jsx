@@ -7,6 +7,7 @@ import MonthCalendar from '../../components/MonthCalendar.jsx';
 import { dayForMonth, groupByDay, isSaneDay, monthRange } from '../../lib/calendar.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
 import { firstMissing } from '../../lib/missing.js';
+import { tableText } from '../../lib/tables-health.js';
 import { AllergyTag, Empty, ErrorText, Field, FieldGroup, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 const STATUS = { PENDING: ['รอยืนยัน', 'bg-amber-100 text-amber-800'], CONFIRMED: ['ยืนยันแล้ว', 'bg-sky-100 text-sky-800'], IN_SERVICE: ['กำลังบริการ', 'bg-brand-100 text-brand-700'], DONE: ['เสร็จ', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100 text-stone-700'] };
@@ -45,7 +46,20 @@ export default function Appointments() {
     if (!table) return;
     try {
       const s = await api('/sessions', { method: 'POST', body: { table_number: table, customer_id: a.customer_id, staff_id: a.staff_id || undefined, appointment_id: a.appointment_id } });
+      if (s.warning) toast(s.warning, 'warning');
       nav(`/sessions/${s.session_id}`);
+    } catch (e) { toast(e.message, 'error'); }
+  };
+  /** จัด/ย้าย/ล้างโต๊ะของนัด: โต๊ะต้องว่าง (ไม่ว่าง = ข้อความจากระบบ), หมวดไม่ตรง = บันทึกได้แต่เตือน */
+  const NO_TABLE = '__none';
+  const setTable = async (a) => {
+    const options = [{ value: NO_TABLE, label: 'ยังไม่จัดโต๊ะ' }, ...(tables.data || []).map((t) => ({ value: t.table_number, label: t.display_name ? `${t.table_number} — ${t.display_name}` : t.table_number }))];
+    const v = await ask({ title: `โต๊ะของนัด ${time(a.appointment_time)} ${a.customer_name}`, label: 'โต๊ะ', defaultValue: a.table_number || NO_TABLE, okText: 'บันทึก', options });
+    if (!v) return;
+    try {
+      const r = await api(`/appointments/${a.appointment_id}`, { method: 'PATCH', body: { table_number: v === NO_TABLE ? null : v } });
+      toast(r.warning || 'บันทึกโต๊ะแล้ว', r.warning ? 'warning' : undefined);
+      reload();
     } catch (e) { toast(e.message, 'error'); }
   };
 
@@ -59,7 +73,7 @@ export default function Appointments() {
         {data?.length === 0 && <Empty>ไม่มีนัดในวันนี้</Empty>}
         {data?.length > 0 && (
           <table className="table table-actions">
-            <thead><tr><th scope="col">เวลา</th><th scope="col">ลูกค้า</th><th scope="col">บริการ</th><th scope="col">ช่าง</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
+            <thead><tr><th scope="col">เวลา</th><th scope="col">ลูกค้า</th><th scope="col">บริการ</th><th scope="col">ช่าง</th><th scope="col">โต๊ะ</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
             <tbody>
               {data.map((a) => (
                 <tr key={a.appointment_id}>
@@ -70,10 +84,12 @@ export default function Appointments() {
                     {a.note && <div className="text-xs text-stone-600">📝 {a.note}</div>}
                   </td>
                   <td>{a.staff_name || '-'}</td>
+                  <td>{tableText(a) || <span className="badge bg-stone-100 text-stone-700">ยังไม่จัดโต๊ะ</span>}</td>
                   <td><span className={`badge ${STATUS[a.status][1]}`}>{STATUS[a.status][0]}</span></td>
                   <td className="space-x-2 whitespace-nowrap text-right">
                     {a.status === 'PENDING' && <button className="text-sm text-sky-700" onClick={() => setStatus(a, 'CONFIRMED')}>ยืนยัน</button>}
                     {['PENDING', 'CONFIRMED'].includes(a.status) && d === today() && <button className="text-sm font-semibold text-brand-700" onClick={() => start(a)}>เริ่มบริการ</button>}
+                    {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="text-sm text-stone-700" onClick={() => setTable(a)}>โต๊ะ</button>}
                     {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="btn-link-danger" onClick={() => setStatus(a, 'CANCELLED')}>ยกเลิก</button>}
                   </td>
                 </tr>
@@ -92,14 +108,15 @@ function AddAppointment({ open, date: d, onClose, onSaved }) {
   const shop = useApi(open ? '/shop-info' : null);
   const toast = useToast();
   const staff = useApi(open ? '/staff' : null);
+  const tables = useApi(open ? '/tables' : null);
   const [c, setC] = useState(null);
-  const [f, setF] = useState({ service_id: '', staff_id: '', time: '10:00' });
+  const [f, setF] = useState({ service_id: '', staff_id: '', time: '10:00', table_number: '' });
   const [err, setErr] = useState(null);
   const [busy, run] = useBusy();
   const save = async () => {
     try {
-      await api('/appointments', { method: 'POST', body: { customer_id: c.customer_id, service_id: f.service_id ? Number(f.service_id) : null, staff_id: f.staff_id ? Number(f.staff_id) : null, appointment_time: `${d}T${f.time}:00` } });
-      onSaved(); onClose(); setC(null); setErr(null); toast('บันทึกนัดแล้ว');
+      const r = await api('/appointments', { method: 'POST', body: { customer_id: c.customer_id, service_id: f.service_id ? Number(f.service_id) : null, staff_id: f.staff_id ? Number(f.staff_id) : null, appointment_time: `${d}T${f.time}:00`, table_number: f.table_number || null } });
+      onSaved(); onClose(); setC(null); setErr(null); toast(r.warning ? `บันทึกนัดแล้ว — ${r.warning}` : 'บันทึกนัดแล้ว', r.warning ? 'warning' : undefined);
     } catch (e) { setErr(e); }
   };
   return (
@@ -109,6 +126,7 @@ function AddAppointment({ open, date: d, onClose, onSaved }) {
         <Field label="เวลา" hint={shop.data && `ร้านรับนัด ${shop.data.hours_text}`}><input type="time" className="input" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
         <Field label="บริการ"><select className="input" value={f.service_id} onChange={(e) => setF({ ...f, service_id: e.target.value })}><option value="">-</option>{services.data?.map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name}</option>)}</select></Field>
         <Field label="ช่าง"><select className="input" value={f.staff_id} onChange={(e) => setF({ ...f, staff_id: e.target.value })}><option value="">ไม่ระบุ</option>{staff.data?.map((s) => <option key={s.staff_id} value={s.staff_id}>{s.staff_name}</option>)}</select></Field>
+        <Field label="โต๊ะ" hint="ไม่บังคับ — โต๊ะต้องว่างช่วงเวลานี้"><select className="input" value={f.table_number} onChange={(e) => setF({ ...f, table_number: e.target.value })}><option value="">ยังไม่จัดโต๊ะ</option>{tables.data?.map((t) => <option key={t.table_number} value={t.table_number}>{t.display_name ? `${t.table_number} — ${t.display_name}` : t.table_number}</option>)}</select></Field>
         <ErrorText error={err} />
         <div>
           <button type="submit" className="btn-primary w-full" disabled={busy || !c}>{busy ? 'กำลังบันทึก…' : 'บันทึกนัด'}</button>
