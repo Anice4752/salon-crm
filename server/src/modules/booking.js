@@ -9,6 +9,7 @@ import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { claimAppointment, linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
 import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-services.js';
+import { assertBookable, bookingMinutes, lockBookings } from '../lib/availability.js';
 import { todayInBangkok, withBirthday } from '../lib/birthday.js';
 import { applyPreset, dispatchAlerts, editServiceFormula, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
 
@@ -223,6 +224,8 @@ router.post('/appointments', requireStaff(), ah(async (req, res) => {
   }), req.body);
   if (!withinShopHours(d.appointment_time)) throw badRequest(`ร้านรับนัดเฉพาะเวลา ${shopHoursText()}`);
   const a = await withTransaction(async (db) => {
+    await lockBookings(db);
+    await assertBookable(db, { start: d.appointment_time, minutes: await bookingMinutes(db, [d.service_id]), staffId: d.staff_id ?? null });
     const { rows: [row] } = await db.query(
       `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,'CONFIRMED') RETURNING *`,
       [d.customer_id, d.service_id ?? null, d.staff_id ?? null, d.appointment_time]);
@@ -237,9 +240,22 @@ router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
     status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'DONE']).optional(),
     staff_id: z.coerce.number().int().optional().nullable(),
   }), req.body);
-  const { rows: [a] } = await query(
-    `UPDATE appointments SET status=COALESCE($1,status), staff_id=COALESCE($2,staff_id) WHERE appointment_id=$3 RETURNING *`,
-    [d.status ?? null, d.staff_id ?? null, req.params.id]);
-  if (!a) throw notFound();
+  const a = await withTransaction(async (db) => {
+    await lockBookings(db);
+    const { rows: [old] } = await db.query('SELECT * FROM appointments WHERE appointment_id=$1', [req.params.id]);
+    if (!old) throw notFound();
+    const active = (s) => ['PENDING', 'CONFIRMED', 'IN_SERVICE'].includes(s);
+    const status = d.status ?? old.status, staffId = d.staff_id ?? old.staff_id;
+    // ตรวจเฉพาะตอนย้ายช่าง หรือเปิดนัดที่ยกเลิก/เสร็จแล้วกลับมา — ยืนยันนัดเดิมไม่ต้องตรวจ
+    if (active(status) && (staffId !== old.staff_id || !active(old.status))) {
+      const { rows: svc } = await db.query('SELECT service_id FROM appointment_services WHERE appointment_id=$1', [old.appointment_id]);
+      const minutes = await bookingMinutes(db, svc.length ? svc.map((r) => r.service_id) : [old.service_id]);
+      await assertBookable(db, { start: old.appointment_time, minutes, staffId, excludeId: old.appointment_id });
+    }
+    const { rows: [row] } = await db.query(
+      `UPDATE appointments SET status=COALESCE($1,status), staff_id=COALESCE($2,staff_id) WHERE appointment_id=$3 RETURNING *`,
+      [d.status ?? null, d.staff_id ?? null, old.appointment_id]);
+    return row;
+  });
   res.json(a);
 }));

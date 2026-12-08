@@ -1,0 +1,69 @@
+// กันจองทับเวลา (เจ้าของร้านเลือก 8 ธ.ค. 2026: กันต่อช่าง)
+// - นัดหนึ่งกินเวลาช่าง = ผลรวม duration_minutes ของทุกบริการในนัด (ไม่มี → 60 นาที)
+// - ช่างหนึ่งคนรับได้ทีละนัด
+// - นัด "ไม่ระบุช่าง" ต้องมีช่างว่างให้ 1 คน และกันช่างว่างไว้ 1 คนจนกว่าร้านจะใส่ช่างให้
+// นัดที่นับ: PENDING / CONFIRMED / IN_SERVICE (ยกเลิกหรือเสร็จแล้วไม่นับ)
+import { conflict } from './errors.js';
+import { listStylists } from './stylists.js';
+
+const ACTIVE = `('PENDING','CONFIRMED','IN_SERVICE')`;
+
+/** เวลาสิ้นสุดของนัด a (SQL expression) */
+const END_SQL = `a.appointment_time + make_interval(mins => COALESCE(
+    (SELECT sum(COALESCE(sv.duration_minutes, 60)) FROM appointment_services x JOIN services sv USING (service_id) WHERE x.appointment_id = a.appointment_id),
+    (SELECT COALESCE(sv.duration_minutes, 60) FROM services sv WHERE sv.service_id = a.service_id),
+    60)::int)`;
+
+/** เวลารวมของบริการที่เลือก (นาที) */
+export async function bookingMinutes(db, serviceIds) {
+  const ids = (serviceIds || []).filter((x) => x != null);
+  if (!ids.length) return 60;
+  const { rows: [r] } = await db.query(
+    'SELECT COALESCE(sum(COALESCE(duration_minutes, 60)), 60)::int AS m FROM services WHERE service_id = ANY($1)', [ids]);
+  return r.m;
+}
+
+/** ให้การจอง/ย้ายนัดทำทีละรายการ กันสองคนกดจองช่วงเดียวกันพร้อมกัน (ล็อกถึงจบ transaction) */
+export async function lockBookings(db) {
+  await db.query(`SELECT pg_advisory_xact_lock(hashtext('salon.appointments'))`);
+}
+
+/**
+ * ตรวจว่าจองได้ไหม ไม่ได้ → 409 STYLIST_BUSY / FULLY_BOOKED
+ * start = เวลาเริ่ม (string แบบเดียวกับที่บันทึกลง appointments.appointment_time)
+ */
+export async function assertBookable(db, { start, minutes, staffId = null, excludeId = null }) {
+  const stylists = await listStylists(db);
+  const ids = new Set(stylists.map((s) => s.staff_id));
+  const { rows } = await db.query(
+    `SELECT a.staff_id FROM appointments a
+      WHERE a.status IN ${ACTIVE} AND a.appointment_id IS DISTINCT FROM $3
+        AND a.appointment_time < $1::timestamp + make_interval(mins => $2::int)
+        AND a.appointment_time > $1::timestamp - INTERVAL '1 day'
+        AND ${END_SQL} > $1::timestamp`,
+    [start, minutes, excludeId]);
+  const busy = new Set(rows.filter((r) => ids.has(r.staff_id)).map((r) => r.staff_id));
+  const unassigned = rows.filter((r) => r.staff_id == null).length;
+  const free = stylists.filter((s) => !busy.has(s.staff_id)).length;
+  if (staffId != null && ids.has(staffId)) {
+    if (busy.has(staffId)) {
+      const name = stylists.find((s) => s.staff_id === staffId).staff_name;
+      throw conflict(`${name} ไม่ว่างช่วงเวลานี้ กรุณาเลือกเวลาอื่นหรือช่างคนอื่น`, 'STYLIST_BUSY');
+    }
+    if (free - 1 < unassigned) throw conflict('ช่วงเวลานี้คิวเต็ม กรุณาเลือกเวลาอื่น', 'FULLY_BOOKED');
+  } else if (staffId == null && free - unassigned < 1) {
+    throw conflict('ช่วงเวลานี้คิวเต็ม กรุณาเลือกเวลาอื่น', 'FULLY_BOOKED');
+  }
+}
+
+/** ช่วงเวลาที่ไม่ว่างของวัน (เวลาไทย) สำหรับหน้าเว็บลูกค้า — ไม่มีข้อมูลลูกค้า; staff_id null = นัดไม่ระบุช่าง */
+export async function busyOnDate(db, date) {
+  const stylists = await listStylists(db);
+  const ids = new Set(stylists.map((s) => s.staff_id));
+  const { rows } = await db.query(
+    `SELECT a.staff_id, to_char(a.appointment_time, 'HH24:MI') AS start, to_char(${END_SQL}, 'HH24:MI') AS "end"
+       FROM appointments a
+      WHERE a.status IN ${ACTIVE} AND a.appointment_time >= $1::date AND a.appointment_time < $1::date + 1
+      ORDER BY a.appointment_time, a.appointment_id`, [date]);
+  return rows.filter((r) => r.staff_id == null || ids.has(r.staff_id));
+}

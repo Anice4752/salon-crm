@@ -16,6 +16,8 @@
   const services = new Map(); // service_id → service
   let selectedOrder = [];
   let shop = { open: '10:00', close: '20:00' };
+  let stylistIds = [];
+  let busy = { date: '', list: [] }; // ช่วงที่ช่างไม่ว่างของวันที่เลือก (GET /api/public/availability)
 
   // ---- ผู้จอง: ข้อมูลจากบัญชี (แก้ไม่ได้ในหน้านี้) ----
   nameInput.readOnly = true; contact.readOnly = true;
@@ -38,8 +40,34 @@
   function renderTimes() {
     const keep = timeInput.value || draft.time || '';
     timeInput.replaceChildren(new Option('เลือกเวลา', ''));
-    for (let m = toMin(shop.open); m < toMin(shop.close); m += 30) timeInput.append(new Option(toHHMM(m)));
+    for (let m = toMin(shop.open); m < toMin(shop.close); m += 30) timeInput.append(new Option(toHHMM(m), toHHMM(m)));
     timeInput.value = keep;
+  }
+  // กันจองทับ (กติกาเดียวกับ server): ช่างหนึ่งคนรับทีละคิว นับเวลาตามบริการที่เลือก;
+  // "ไม่ระบุช่าง" ต้องเหลือช่างว่าง 1 คน — server ตรวจซ้ำอีกครั้งตอนส่งจอง
+  function selectedMinutes() {
+    const total = selectedOrder.reduce((sum, id) => sum + Number(services.get(id)?.duration_minutes || 60), 0);
+    return total || 60;
+  }
+  function slotTaken(hhmm) {
+    if (busy.date !== date.value || !busy.list.length) return false;
+    const start = toMin(hhmm), end = start + selectedMinutes();
+    const overlap = busy.list.filter((b) => toMin(b.start) < end && toMin(b.end) > start);
+    const taken = new Set(overlap.filter((b) => b.staff_id != null).map((b) => b.staff_id));
+    const unassigned = overlap.filter((b) => b.staff_id == null).length;
+    const free = stylistIds.filter((id) => !taken.has(id)).length;
+    const staff = stylist.value ? Number(stylist.value) : null;
+    return staff != null ? taken.has(staff) || free - 1 < unassigned : free - unassigned < 1;
+  }
+  async function loadBusy() {
+    const day = date.value;
+    if (!day || busy.date === day) return;
+    try {
+      const r = await window.SalonApi.api('/public/availability?date=' + encodeURIComponent(day), { auth: false });
+      if (date.value !== day) return; // เปลี่ยนวันระหว่างโหลด
+      busy = { date: day, list: r.busy || [] };
+      updateAvailableTimes(); updatePreview(); saveDraft();
+    } catch (_) { /* โหลดไม่ได้ → ยังเลือกได้ทุกเวลา server จะแจ้งถ้าไม่ว่าง */ }
   }
   function updateAvailableTimes() {
     const now = thailandNow();
@@ -47,7 +75,9 @@
     // วันอาทิตย์ร้านเปิด 13:00 (ตามเวลาเปิดที่ร้านแจ้งไว้บนหน้านี้)
     const sunday = date.value && new Date(date.value + 'T00:00:00Z').getUTCDay() === 0;
     [...timeInput.options].forEach((o) => {
-      o.disabled = !!o.value && ((!date.value || date.value < now.date) || (sunday && o.value < '13:00') || (date.value === now.date && o.value <= now.time));
+      const full = !!o.value && slotTaken(o.value);
+      o.disabled = !!o.value && (full || (!date.value || date.value < now.date) || (sunday && o.value < '13:00') || (date.value === now.date && o.value <= now.time));
+      if (o.value) o.textContent = full ? o.value + ' (ไม่ว่าง)' : o.value;
     });
     if (timeInput.selectedOptions[0]?.disabled) timeInput.value = '';
     date.setCustomValidity(date.value && date.value < now.date ? 'กรุณาเลือกวันที่ไม่ย้อนหลังตามเวลาประเทศไทย' : '');
@@ -115,9 +145,10 @@
     const input = e.target.closest('input[name="service"]'); if (!input) return;
     const id = Number(input.value);
     selectedOrder = input.checked ? [...selectedOrder.filter((x) => x !== id), id] : selectedOrder.filter((x) => x !== id);
-    updatePreview(); saveDraft();
+    updateAvailableTimes(); updatePreview(); saveDraft();
   });
   [stylist, date, timeInput].forEach((x) => x.addEventListener('change', () => { updateAvailableTimes(); updatePreview(); }));
+  date.addEventListener('change', loadBusy);
   form.addEventListener('input', saveDraft);
   form.addEventListener('change', saveDraft);
   document.addEventListener('my88-languagechange', updatePreview);
@@ -145,6 +176,7 @@
       grid.replaceChildren(...cat.services.map((s) => card(s, categories.get(s.category_id))));
       // ช่าง: "ไม่ระบุช่าง" + ช่างทุกคน + เจ้าของร้าน
       stylist.replaceChildren(new Option('ไม่ระบุช่าง', ''), ...cat.stylists.map((s) => new Option(s.staff_name, String(s.staff_id))));
+      stylistIds = cat.stylists.map((s) => s.staff_id);
       const wantStylist = params.get('stylist') ?? (draft.staff_id != null ? String(draft.staff_id) : '');
       if ([...stylist.options].some((o) => o.value === wantStylist)) stylist.value = wantStylist;
       // บริการ: จาก draft เดิม + ?service=1,4 (ลิงก์จากหน้าบริการ)
@@ -161,6 +193,7 @@
       updateAvailableTimes();
       updatePreview();
       saveDraft();
+      loadBusy();
     } catch (error) {
       panel.open = true;
       C.renderLoadError(grid, init, error);

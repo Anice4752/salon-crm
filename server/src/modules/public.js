@@ -3,7 +3,10 @@
 import { Router } from 'express';
 import { pool } from '../db/pool.js';
 import { config } from '../config.js';
+import { z } from 'zod';
 import { ah } from '../lib/errors.js';
+import { parse } from '../lib/validate.js';
+import { busyOnDate } from '../lib/availability.js';
 import { listStylists } from '../lib/stylists.js';
 
 export const router = Router();
@@ -49,4 +52,11 @@ export async function buildCatalog(db) {
 router.get('/catalog', ah(async (_req, res) => {
   res.set('Cache-Control', 'public, max-age=60');
   res.json(await buildCatalog(pool));
+}));
+
+// ช่วงเวลาที่ช่างไม่ว่างของวันหนึ่ง (หน้าจองใช้ปิดเวลาที่จองไม่ได้) — ไม่มีชื่อ/เบอร์ลูกค้า
+router.get('/availability', ah(async (req, res) => {
+  const { date } = parse(z.object({ date: z.iso.date() }), req.query);
+  res.set('Cache-Control', 'no-store');
+  res.json({ date, busy: await busyOnDate(pool, date) });
 }));
