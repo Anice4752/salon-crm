@@ -1,0 +1,6 @@
+/* Keep first-screen copy available immediately; preserve the other site interactions. */
+.home-page .home-hero-content > *{animation:none}
+.registration-optional{margin:1.25rem 0;padding:0 1rem 1rem;border:1px solid #e4d8ce;background:#fbf8f4}
+.registration-optional summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:#493a32}
+.registration-optional summary:focus-visible{outline:2px solid #98736c;outline-offset:2px}
+.registration-optional:not([open]){padding-bottom:0}

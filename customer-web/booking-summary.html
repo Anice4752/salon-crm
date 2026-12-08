@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MY88 Salon - Booking Summary</title>
+    <link rel="stylesheet" href="styles.css?v=2" /><script src="animations.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="config.js"></script><script src="api-client.js"></script><script src="navbar.js?v=12" defer></script>
+  <link rel="stylesheet" href="luxury.css?v=18" />
+  <script src="i18n.js?v=13" defer></script>
+  <link rel="stylesheet" href="typography.css?v=1" />
+  <link rel="stylesheet" href="functional-ui.css?v=1" />
+  <link rel="stylesheet" href="navbar-avatar.css?v=5" /><link rel="stylesheet" href="booking-confirmation.css?v=1" /></head>
+  <body class="page-booking-summary">
+    <header class="site-header">
+      <a class="brand" href="index.html"><span>MY88 SALON</span><small>HAIR &amp; BEAUTY</small></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="index.html">HOME</a><a href="about.html">ABOUT US</a><a href="services.html">SERVICES</a><a href="gift-voucher.html">GIFT CARDS</a><a href="store.html">STORE</a>
+      </nav>
+      <div class="header-actions" aria-label="Quick actions"><a class="header-book-now" href="booking.html">BOOK NOW</a>
+        <a href="login.html" aria-label="Account">
+          <svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0m8-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /></svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="summary-page">
+<nav class="booking-steps" aria-label="ขั้นตอนการจอง"><a href="booking.html?edit=1#booking-service-label">1 เลือกบริการ</a><span class="step-separator">→</span><a href="booking.html?edit=1">2 เลือกวันและเวลา</a><span class="step-separator">→</span><span aria-current="step">3 ตรวจสอบข้อมูล</span></nav>
+      <div class="summary-heading"><p class="section-mark">BOOKING PREVIEW</p><h1>สรุปการนัดหมาย</h1><p class="section-copy">ตรวจสอบรายละเอียดก่อนติดต่อร้านเพื่อยืนยันการนัดหมาย</p></div>
+      <div id="booking-empty" class="booking-empty" hidden role="status"><h2>ยังไม่มีรายละเอียดการจอง</h2><p>เลือกบริการและวันเวลาที่ต้องการเพื่อเริ่มต้น จากนั้นติดต่อร้านเพื่อยืนยัน</p><a class="button" href="services.html#services">เลือกบริการ</a></div>
+      <div class="summary-board booking-preview" id="booking-preview">
+        <section class="summary-card"><h2>รายละเอียดการนัดหมาย</h2><div class="summary-lines">
+          <div class="summary-row"><span>บริการ</span><strong id="booking-service">—</strong></div>
+          <div class="summary-row" id="booking-stylist-row"><span>ช่างที่สนใจ</span><strong id="booking-stylist">—</strong></div><div class="summary-row"><span>วันที่</span><strong id="booking-date">—</strong></div>
+          <div class="summary-row"><span>เวลา</span><strong id="booking-time">—</strong></div>
+          <div class="summary-row"><span>ชื่อผู้จอง</span><strong id="booking-name">—</strong></div>
+          <div class="summary-row"><span>อีเมล</span><strong id="booking-email">—</strong></div><div class="summary-row" id="booking-note-row" hidden><span>หมายเหตุ</span><strong id="booking-note">—</strong></div>
+          <div class="summary-estimates" id="booking-estimates" hidden><div class="summary-row"><span>ราคาเริ่มต้นรวมโดยประมาณ</span><strong id="booking-estimate-price">—</strong></div><div class="summary-row"><span>ระยะเวลาโดยประมาณ</span><strong id="booking-estimate-duration">—</strong></div></div><p class="summary-estimate-note" id="booking-estimate-note">กรุณาสอบถามราคาและระยะเวลาบริการกับร้าน</p>
+        </div></section>
+        <aside class="summary-card preview-next" aria-labelledby="confirmation-title"><p class="section-mark">YOUR BOOKING REQUEST</p><h2 id="confirmation-title">ตรวจสอบคำขอจอง</h2><p id="confirmation-description">ปุ่มด้านล่างบันทึกข้อมูลไว้ในอุปกรณ์เท่านั้น ร้านยังไม่ได้รับคำขอ กรุณาติดต่อร้านเพื่อยืนยันวันและเวลา</p><div id="confirmation-result" class="confirmation-result" role="status" aria-live="polite" hidden><strong id="confirmation-result-title"></strong><p id="confirmation-result-message"></p><p id="confirmation-reference" hidden></p></div><p id="confirmation-error" class="confirmation-error" role="alert" hidden></p><div id="confirmation-actions" class="confirmation-actions"><button id="confirm-booking" class="confirmation-primary" type="button">บันทึกคำขอในอุปกรณ์</button><a class="outline-button confirmation-edit" href="booking.html?edit=1">แก้ไขการจอง</a><button id="cancel-booking" class="confirmation-cancel" type="button">ยกเลิกการจอง</button></div><a id="start-new-booking" class="outline-button confirmation-new" href="booking.html" hidden>เริ่มคำขอใหม่</a></aside>
+      </div>
+      <dialog id="cancel-dialog" class="cancel-dialog" aria-labelledby="cancel-dialog-title" aria-describedby="cancel-dialog-description"><div class="cancel-dialog-body"><p class="section-mark">BOOKING REQUEST</p><h2 id="cancel-dialog-title">ต้องการยกเลิกการจองนี้หรือไม่?</h2><p id="cancel-dialog-description">หากยกเลิก รายละเอียดคำขอจองที่ยังไม่ได้ส่งจะถูกลบออก</p><p id="cancel-dialog-error" class="confirmation-error" role="alert" hidden></p><div class="cancel-dialog-actions"><button type="button" id="cancel-back" class="outline-button">กลับไปตรวจสอบ</button><button type="button" id="cancel-confirm" class="cancel-confirm">ยืนยันการยกเลิก</button></div></div></dialog>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-grid">
+        <div class="footer-brand"><h2>MY88 SALON</h2><small>HAIR &amp; BEAUTY</small><p>ร้านทำผมและความงามในพิษณุโลก พร้อมดูแลคุณในทุกวันพิเศษ</p></div>
+        <div><h3>นำทาง</h3><a href="about.html">เรื่องราวของเรา</a><a href="gift-voucher.html">บัตรของขวัญ</a><a href="store.html">สินค้าและผลิตภัณฑ์</a><a href="booking.html">จองบริการ</a></div>
+        <div><h3>ติดตามเรา</h3><a href="line-oa.html">LINE OA</a></div>
+        <div><h3>ติดต่อเรา</h3><a href="tel:0992399535">โทร 099-239-9535</a><a href="https://lin.ee/8wBuZTO" target="_blank" rel="noopener noreferrer">ติดต่อร้านทาง LINE ↗</a></div>
+      </div>
+      <div class="footer-wordmark">MY88 SALON</div>
+      <div class="footer-bottom"><span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span></div>
+    </footer>
+    <script src="local-data.js?v=3"></script><script src="booking-confirmation.js?v=2" defer></script>
+  </body>
+</html>

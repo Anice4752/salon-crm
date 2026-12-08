@@ -1,0 +1,8 @@
+/* Motion is decorative and never participates in hit testing. */
+.service-flight { position:fixed; left:0; top:0; z-index:1000; display:grid; place-items:center; width:30px; height:30px; border:1px solid #b89c75; border-radius:50%; background:#f6f1e9; color:#59403a; box-shadow:0 5px 18px #3529222b; pointer-events:none; font-size:13px; line-height:1; will-change:transform,opacity; }
+.page-services :is(.recommend-select,.service-card-link):active { transform:scale(.97); }
+.page-booking .booking-service-card input:active + .service-card-content { transform:scale(.99); }
+.booking-cart-shortcut { position:fixed; z-index:30; right:max(16px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom)); display:inline-flex; align-items:center; gap:.6rem; min-height:48px; max-width:calc(100vw - 32px); padding:.7rem 1rem; border:1px solid #b89c75; border-radius:999px; background:#352922; color:#fffaf7; box-shadow:0 8px 24px #35292233; font-size:.8125rem; font-weight:700; }
+.booking-cart-shortcut[hidden] { display:none; }
+.booking-cart-shortcut-count { display:grid; place-items:center; min-width:26px; height:26px; border-radius:50%; background:#f6f1e9; color:#352922; font-variant-numeric:tabular-nums; }
+@media (prefers-reduced-motion:reduce) { .page-services :is(.recommend-select,.service-card-link):active,.page-booking .booking-service-card input:active + .service-card-content { transform:none; } }

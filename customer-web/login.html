@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MY88 Salon - Login</title>
+    <link rel="stylesheet" href="styles.css?v=2" /><script src="animations.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="config.js"></script><script src="api-client.js"></script><script src="navbar.js?v=12" defer></script>
+
+  <link rel="stylesheet" href="luxury.css?v=18" />
+  <script src="i18n.js?v=9" defer></script>
+  <link rel="stylesheet" href="typography.css?v=1" />
+  <link rel="stylesheet" href="functional-ui.css?v=1" /><link rel="stylesheet" href="navbar-avatar.css?v=5" /></head>
+  <body class="login-page page-login">
+    <header class="site-header">
+      <a class="brand" href="index.html"><span>MY88 SALON</span><small>HAIR &amp; BEAUTY</small></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="index.html">HOME</a><a href="about.html">ABOUT US</a><a href="services.html">SERVICES</a><a href="gift-voucher.html">GIFT CARDS</a><a href="store.html">STORE</a>
+      </nav>
+      <div class="header-actions"><a class="header-book-now" href="booking.html">BOOK NOW</a>
+        <a href="login.html" aria-label="Account">
+          <svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0m8-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /></svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="auth-page"><div class="auth-header"><p class="section-mark" style="justify-content:center">LOGIN</p><h1>เข้าสู่ระบบ</h1><p class="demo-notice">บัญชีใช้ได้เฉพาะบนอุปกรณ์นี้ ไม่ใช่บัญชีออนไลน์ที่ปลอดภัย กรุณาอย่าใช้รหัสผ่านจริง</p></div><div class="auth-box"><form id="login-form"><div class="auth-field"><label for="login-identifier">อีเมล</label><input id="login-identifier" type="email" autocomplete="email" required placeholder="กรอกอีเมล" /></div><div class="auth-field"><label for="login-password">รหัสผ่าน</label><input id="login-password" type="password" autocomplete="current-password" required /><button type="button" class="password-toggle" data-password-toggle="login-password" aria-pressed="false">แสดงรหัสผ่าน</button></div><button type="submit" class="auth-button">เข้าสู่ระบบ</button><p id="login-status" role="status" aria-live="polite"></p></form><div class="login-shortcut"><p>ยังไม่มีบัญชีใช่หรือไม่?</p><a href="register.html" class="outline-button" style="width:100%;justify-content:center;border-radius:999px">ลงทะเบียนสมาชิกใหม่</a></div></div></main>
+
+    <footer class="site-footer" style="padding-top: 40px; padding-bottom: 40px;">
+      <div class="footer-bottom" style="border: 0; padding: 0;">
+        <span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span>
+      </div>
+    </footer>
+  <script src="local-data.js?v=1"></script><script src="local-auth.js?v=1"></script><script>
+try { if (sessionStorage.getItem('my88RegistrationSaved') === '1') { document.getElementById('login-status').textContent = 'บันทึกบัญชีในอุปกรณ์นี้แล้ว กรุณาเข้าสู่ระบบ'; sessionStorage.removeItem('my88RegistrationSaved'); } } catch (_) {}
+document.getElementById('login-form').addEventListener('submit',async function(event){
+ event.preventDefault(); const button=this.querySelector('button[type=submit]'),status=document.getElementById('login-status'); button.disabled=true;status.textContent='กำลังตรวจสอบข้อมูลบนอุปกรณ์';
+ try { const valid=await window.MY88LocalAuth.verify(document.getElementById('login-identifier').value,document.getElementById('login-password').value); if(!valid)throw new Error('อีเมลหรือรหัสผ่านไม่ตรงกัน'); const profile=window.MY88Data.profile.get(); if(!profile?.phone)throw new Error('ไม่พบข้อมูลโปรไฟล์บนอุปกรณ์นี้'); sessionStorage.setItem('my88Login',profile.phone); window.location.href='account.html'; }
+ catch(error){status.textContent=error.message||'ไม่สามารถเข้าสู่ระบบได้ กรุณาลองอีกครั้ง';button.disabled=false;}
+});</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+storage-state.json
+
+# Dependencies, generated output and logs
+node_modules/
+coverage/
+dist/
+build/
+playwright-report/
+test-results/
+*.log
+npm-debug.log*
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.orig

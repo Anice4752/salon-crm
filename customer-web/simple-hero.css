@@ -1,0 +1,20 @@
+/* Shared spacing for actions in simple-hero sections. */
+.simple-hero > div:first-child > :is(.button, .outline-button, .dark-pill, .restore-hero-actions) {
+  margin-block-start: clamp(1.5rem, 2.5vw, 2rem);
+}
+.simple-hero .restore-hero-actions {
+  gap: .75rem 1.25rem;
+}
+.simple-hero > div:first-child > :is(.button, .outline-button, .dark-pill),
+.simple-hero .restore-hero-actions :is(.button, .outline-button, .dark-pill, .restore-hero-link) {
+  min-height: 48px;
+  box-sizing: border-box;
+}
+.simple-hero > div:first-child > :is(.button, .outline-button, .dark-pill):focus-visible,
+.simple-hero .restore-hero-actions a:focus-visible {
+  outline: 2px solid #b89c75;
+  outline-offset: 4px;
+}
+@media (max-width: 500px) {
+  .simple-hero .restore-hero-actions { column-gap: 1rem; row-gap: .5rem; }
+}

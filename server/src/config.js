@@ -15,7 +15,7 @@ export const config = {
   jwtSecret: required('JWT_SECRET', process.env.NODE_ENV === 'production' ? undefined : 'dev-secret-change-me'),
   accessTokenTtl: process.env.ACCESS_TOKEN_TTL || '15m',
   refreshTokenDays: Number(process.env.REFRESH_TOKEN_DAYS || 7),
-  corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173').split(',').map((s) => s.trim()),
+  corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174').split(',').map((s) => s.trim()),
   maxLoginAttempts: Number(process.env.MAX_LOGIN_ATTEMPTS || 5),
   promptpayId: process.env.PROMPTPAY_ID || '0812345678',
   shopName: process.env.SHOP_NAME || 'Salon CRM',

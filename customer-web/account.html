@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MY88 Salon - Account</title>
+    <link rel="stylesheet" href="styles.css?v=2" /><script src="animations.js" defer></script><script>document.documentElement.classList.add("member-nav-init")</script><script src="config.js"></script><script src="api-client.js"></script><script src="navbar.js?v=12" defer></script>
+    <style>
+      .account-page {
+        background-color: #f0f1f3;
+        padding: 64px 72px 100px;
+        min-height: 80vh;
+      }
+      .account-layout {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 32px;
+        max-width: 1280px;
+        margin: 0 auto;
+        align-items: start;
+      }
+      
+      /* Sidebar Styles */
+      .profile-sidebar {
+        background: #fff;
+        border-radius: 16px;
+        padding: 42px 32px;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.03);
+      }
+      .profile-sidebar h2 {
+        font-size: 20px;
+        font-weight: 500;
+        margin: 0 0 36px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .profile-field {
+        margin-bottom: 24px;
+      }
+      .profile-field label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: #111;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+      }
+      .profile-field p {
+        margin: 0;
+        font-size: 13px;
+        color: #aaa;
+      }
+      .logout-btn {
+        width: 100%;
+        background: #191919;
+        color: #fff;
+        border: none;
+        padding: 14px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 32px;
+      }
+
+      /* Vouchers Grid */
+      .vouchers-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+      }
+      .vc-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.03);
+        min-height: 400px;
+      }
+      .vc-card.dark {
+        background: #151515;
+        color: #fff;
+      }
+      .vc-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+      }
+      .vc-top span:first-child {
+        font-size: 9px;
+        color: #aaa;
+        letter-spacing: 0.05em;
+      }
+      .vc-top span:last-child {
+        font-family: var(--font-body);
+        font-style: italic;
+        font-size: 13px;
+        color: #888;
+      }
+      .vc-card h3 {
+        font-size: 26px;
+        font-weight: 500;
+        line-height: 1.3;
+        margin: 0 0 16px;
+      }
+      .vc-card p {
+        font-size: 12px;
+        color: #888;
+        line-height: 1.6;
+        margin: 0 0 42px;
+        flex-grow: 1;
+      }
+      .vc-card.dark p {
+        color: #999;
+      }
+      .vc-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .vc-price-label {
+        display: block;
+        font-size: 9px;
+        color: #aaa;
+        margin-bottom: 4px;
+      }
+      .vc-price {
+        font-family: var(--font-body);
+        font-size: 26px;
+      }
+      .vc-btn {
+        background: #111;
+        color: #fff;
+        border: none;
+        border-radius: 999px;
+        padding: 10px 16px;
+        font-size: 10px;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.4;
+      }
+      .vc-card.dark .vc-btn {
+        background: #fff;
+        color: #111;
+      }
+
+      /* Responsive */
+      @media (max-width: 1100px) {
+        .account-layout {
+          grid-template-columns: 1fr;
+        }
+        .vouchers-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 768px) {
+        .vouchers-grid {
+          grid-template-columns: 1fr;
+        }
+        .account-page {
+          padding: 40px 24px;
+        }
+      }
+    </style>
+  <link rel="stylesheet" href="luxury.css?v=18" />
+  <script src="i18n.js?v=13" defer></script>
+  <link rel="stylesheet" href="typography.css?v=1" />
+  <link rel="stylesheet" href="functional-ui.css?v=1" />
+  <link rel="stylesheet" href="recovery.css?v=1" />
+  <link rel="stylesheet" href="service-history.css?v=2" /><link rel="stylesheet" href="booking-confirmation.css?v=1" />
+  <link rel="stylesheet" href="navbar-avatar.css?v=5" /></head>
+  <body class="page-account">
+    <header class="site-header">
+      <a class="brand" href="index.html"><span>MY88 SALON</span><small>HAIR &amp; BEAUTY</small></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="index.html">HOME</a><a href="about.html">ABOUT US</a><a href="services.html">SERVICES</a><a href="gift-voucher.html">GIFT CARDS</a><a href="store.html">STORE</a>
+      </nav>
+      <div class="header-actions" aria-label="Quick actions"><a class="header-book-now" href="booking.html">BOOK NOW</a>
+        <a href="login.html" aria-label="Account">
+          <svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0m8-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /></svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="account-page"><p class="demo-notice account-demo">ข้อมูลบนอุปกรณ์นี้ยังไม่มีการยืนยันตัวตน และไม่ใช่บัญชีออนไลน์</p><div class="account-layout"><aside class="profile-sidebar"><h2>ข้อมูลสมาชิก</h2><div class="profile-field"><strong>ข้อมูลที่ใช้เปิดบัญชี</strong><p id="profile-login">—</p></div><div class="profile-field"><strong>ชื่อ - นามสกุล</strong><p id="profile-name">—</p></div><div class="profile-field"><strong>ชื่อเล่น</strong><p id="profile-nickname">—</p></div><div class="profile-field"><strong>หมายเลขโทรศัพท์</strong><p id="profile-phone">—</p></div><div class="profile-field"><strong>LINE ID</strong><p id="profile-line">—</p></div><button class="outline-button profile-edit-toggle" type="button" id="profile-edit-toggle">แก้ไขข้อมูล</button><form id="profile-edit" hidden><label for="edit-first">ชื่อ</label><input id="edit-first" name="firstName" required><label for="edit-last">นามสกุล</label><input id="edit-last" name="lastName" required><label for="edit-nickname">ชื่อเล่น</label><input id="edit-nickname" name="nickname"><label for="edit-line">LINE ID</label><input id="edit-line" name="lineId"><div><button type="submit" class="button">บันทึก</button><button type="button" id="profile-cancel" class="outline-button">ยกเลิก</button></div></form><p id="profile-status" role="status"></p><button class="logout-btn" id="logout-btn" type="button">ออกจากระบบ</button></aside><section class="account-content"><div class="account-welcome"><p class="section-mark">MY MEMBERSHIP</p><h1>ยินดีต้อนรับ</h1><p>ดูข้อมูลที่บันทึกไว้ในเบราว์เซอร์นี้</p></div><a class="outline-button account-history-link" href="#service-history">ดูประวัติการเข้ารับบริการ</a><div class="account-dashboard"><article class="account-widget"><h2>คำขอจองของฉัน</h2><div id="account-appointment"><p>ยังไม่มีข้อมูลนัดหมาย</p><a href="services.html">เลือกบริการ</a></div></article><article class="account-widget"><h2>คะแนนสะสม</h2><p>ยังไม่มีข้อมูลคะแนนสะสม</p></article><article class="account-widget"><h2>คูปองของฉัน</h2><p>ยังไม่มีคูปองในขณะนี้</p><a href="gift-voucher.html">ดูบัตรของขวัญ</a></article></div><section id="service-history" class="service-history" aria-labelledby="service-history-title"><div class="history-header"><div><p class="section-mark">MY SERVICE HISTORY</p><h2 id="service-history-title">ประวัติการเข้ารับบริการ</h2><p>ดูรายละเอียดการเข้ารับบริการของคุณ</p></div><button id="history-mode" type="button" hidden class="outline-button">ดูข้อมูลสาธิต</button></div><p id="history-preview-notice" class="history-preview-notice" hidden>ข้อมูลสาธิตจากต้นแบบหลังบ้าน ไม่ใช่ประวัติหรือหลักฐานการชำระเงินของบัญชีนี้</p><div id="service-history-summary" class="history-summary" hidden></div><form id="service-history-filters" class="history-filters" hidden><label>ค้นหาบริการ<input type="search" id="history-search" placeholder="ชื่อบริการ"></label><label>ตั้งแต่วันที่<input type="date" id="history-from"></label><label>ถึงวันที่<input type="date" id="history-to"></label><label>ประเภทบริการ<select id="history-category"><option value="">ทุกประเภท</option><option value="hair-care">ทำสีและดูแลผม</option><option value="haircut">ตัดผม</option></select></label><label>เรียงลำดับ<select id="history-sort"><option value="new">ใหม่ไปเก่า</option><option value="old">เก่าไปใหม่</option></select></label><button type="reset" class="outline-button">ล้างตัวกรอง</button></form><p id="history-count" aria-live="polite"></p><p id="service-history-status" role="status" aria-live="polite"></p><div id="service-history-list"></div><dialog id="service-history-dialog" class="history-dialog" aria-label="รายละเอียดประวัติบริการ"><button id="history-dialog-close" class="history-dialog-close" type="button" aria-label="ปิดรายละเอียด">×</button><div id="service-history-detail"></div></dialog></section></section></div></main>
+
+    <footer class="site-footer" style="padding-top: 40px; padding-bottom: 40px;">
+      <div class="footer-bottom" style="border: 0; padding: 0;">
+        <span>© 2026 MY88 SALON. สงวนลิขสิทธิ์ทั้งหมด</span>
+      </div>
+    </footer>
+  <script src="local-data.js?v=3"></script>
+  <script>
+ let profile = {}, login = '';
+ try { login = sessionStorage.getItem('my88Login') || ''; profile = window.MY88Data.profile.get() || JSON.parse(sessionStorage.getItem('my88Profile') || '{}'); } catch (error) {}
+ if (!login || login !== profile.phone) { window.location.replace('login.html'); profile = {}; }
+ const values = { 'profile-login': login === 'demo' ? '' : login, 'profile-name': [profile.firstName, profile.lastName].filter(Boolean).join(' '), 'profile-nickname': profile.nickname, 'profile-phone': profile.phone, 'profile-line': profile.lineId };
+ Object.entries(values).forEach(([id, value]) => { document.getElementById(id).textContent = value || '—'; });
+ document.getElementById('logout-btn').addEventListener('click', () => { if (window.MY88Logout) window.MY88Logout(); else { sessionStorage.removeItem('my88Login'); window.location.href = 'login.html'; } });
+</script>
+<script src="account-local.js?v=4" defer></script><script src="service-history-data.js?v=2" defer></script><script src="service-history.js?v=2" defer></script>
+</body>
+</html>

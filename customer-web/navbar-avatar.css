@@ -1,0 +1,18 @@
+/* The pre-rendered guest icon keeps its footprint while the current session is read. */
+.member-nav-init .header-actions > a[aria-label="Account"]{visibility:hidden}
+.header-actions .nav-account{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px}
+.header-actions .nav-account-guest,.header-actions .nav-account-toggle{width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer}
+.header-actions .nav-account-guest[hidden],.header-actions .nav-account-toggle[hidden],.nav-account-panel[hidden]{display:none!important}
+.nav-account-avatar{width:38px;height:38px;display:grid;place-items:center;box-sizing:border-box;border-radius:50%;background:#3d2e26;color:#fbf6ed;font-family:var(--font-body);font-size:15px;font-weight:600;line-height:1;letter-spacing:0;transition:background-color .2s ease,box-shadow .2s ease}
+.nav-account-avatar.is-icon{background:transparent;color:inherit}
+.header-actions .nav-account-toggle:hover .nav-account-avatar,.header-actions .nav-account-toggle[aria-expanded="true"] .nav-account-avatar{background:#695146;box-shadow:0 3px 12px #3d2e2633}
+.header-actions .nav-account-toggle:hover .nav-account-avatar.is-icon,.header-actions .nav-account-toggle[aria-expanded="true"] .nav-account-avatar.is-icon{background:#ede5dd}
+.header-actions .nav-account-toggle:focus-visible,.header-actions .nav-account-guest:focus-visible{outline:2px solid #98736c;outline-offset:2px}
+.header-actions .nav-account-panel{position:absolute;top:calc(100% + 12px);right:0;z-index:120;width:min(290px,calc(100vw - 32px));box-sizing:border-box;padding:16px;background:#fffdfa;border:1px solid #e4d9ce;border-radius:12px;box-shadow:0 16px 45px #2f211d24;color:#342d28}
+.nav-account-identity{display:flex;align-items:center;gap:12px;padding:2px 0 15px;border-bottom:1px solid #ece3da}
+.nav-account-avatar-large{width:42px;height:42px;flex:none;font-size:16px}.nav-account-identity-text{min-width:0;display:grid;gap:3px}.nav-account-identity-text strong,.nav-account-identity-text span{overflow-wrap:anywhere;line-height:1.4}.nav-account-identity-text strong{font-size:14px}.nav-account-identity-text span{font-size:12px;color:#786a60}
+.header-actions .nav-account-links{display:grid;gap:2px;padding-top:9px}.header-actions .nav-account-links a,.header-actions .nav-account-links .nav-account-logout{display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;width:100%;min-width:0;min-height:42px;height:auto;padding:10px 11px;border:0;border-radius:6px;background:transparent;color:#493a32;text-decoration:none;text-align:left;font:inherit;font-size:14px;font-weight:500;cursor:pointer}.header-actions .nav-account-links a:hover,.header-actions .nav-account-links .nav-account-logout:hover,.header-actions .nav-account-links a:focus-visible,.header-actions .nav-account-links .nav-account-logout:focus-visible{background:#f4ede6;outline:2px solid transparent}.header-actions .nav-account-links a:focus-visible,.header-actions .nav-account-links .nav-account-logout:focus-visible{outline-color:#98736c}
+.home-page .header-actions .nav-account-guest svg,.home-page .header-actions .nav-account-toggle .is-icon svg{stroke:#fff}
+@media(max-width:600px){.header-actions .nav-account-panel{right:0;top:calc(100% + 9px)}.header-actions .nav-account{width:44px;height:44px}.nav-account-identity-text span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.nav-account-avatar{transition:none}}
+
