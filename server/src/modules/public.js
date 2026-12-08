@@ -6,7 +6,8 @@ import { config } from '../config.js';
 import { z } from 'zod';
 import { ah } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
-import { busyOnDate } from '../lib/availability.js';
+import { bookingMinutes, busyOnDate } from '../lib/availability.js';
+import { tableOptions } from '../lib/tables.js';
 import { listStylists } from '../lib/stylists.js';
 
 export const router = Router();
@@ -59,4 +60,17 @@ router.get('/availability', ah(async (req, res) => {
   const { date } = parse(z.object({ date: z.iso.date() }), req.query);
   res.set('Cache-Control', 'no-store');
   res.json({ date, busy: await busyOnDate(pool, date) });
+}));
+
+// โต๊ะที่รับบริการที่เลือก + ว่างหรือไม่ ณ วัน/เวลานั้น (หน้าจองใช้ให้ลูกค้าเลือกโต๊ะ) — ส่งแค่เลขโต๊ะ/ชื่อ/ว่าง ไม่มีข้อมูลนัดหรือลูกค้า
+router.get('/tables', ah(async (req, res) => {
+  const q = parse(z.object({
+    date: z.iso.date(),
+    time: z.string().regex(/^\d{2}:\d{2}$/, 'เวลาไม่ถูกต้อง'),
+    service_ids: z.string().regex(/^\d+(,\d+)*$/, 'กรุณาเลือกบริการ'),
+  }), req.query);
+  const serviceIds = [...new Set(q.service_ids.split(',').map(Number))].slice(0, 10);
+  const minutes = await bookingMinutes(pool, serviceIds);
+  res.set('Cache-Control', 'no-store');
+  res.json({ tables: await tableOptions(pool, { start: `${q.date} ${q.time}:00`, minutes, serviceIds }) });
 }));

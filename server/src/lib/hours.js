@@ -29,6 +29,14 @@ export function localParts(start) {
   return m ? { date: m[1], minutes: Number(m[2]) * 60 + Number(m[3]) } : null;
 }
 
+const pad = (n) => String(n).padStart(2, '0');
+
+/** เวลาไทยแบบ 'YYYY-MM-DD HH:MM:00' สำหรับบันทึกลง appointments.appointment_time (timestamp ไม่มี timezone) */
+export function localTimestamp(start) {
+  const p = localParts(start);
+  return p ? `${p.date} ${pad(Math.floor(p.minutes / 60))}:${pad(p.minutes % 60)}:00` : null;
+}
+
 /** ข้อความเวลาทำการ เช่น "จันทร์–เสาร์ 10:00–20:00 น. อาทิตย์ 13:00–20:00 น." */
 export function shopHoursText() {
   const groups = [];

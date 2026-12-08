@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
-import { assertWithinHours } from '../lib/hours.js';
+import { assertWithinHours, localTimestamp } from '../lib/hours.js';
+import { resolveTable } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
 import { requireCustomer, requireStaff } from '../middleware/auth.js';
 import { deletePhotos, savePhoto } from '../lib/photos.js';
@@ -214,21 +215,26 @@ meRouter.post('/appointments', ah(async (req, res) => {
     staff_id: z.coerce.number().int().optional().nullable(),
     note: z.string().trim().max(500).optional().nullable(),
     appointment_time: z.string().datetime({ offset: true }).or(z.string().datetime({ local: true })),
+    table_mode: z.enum(['manual', 'auto']).default('auto'),
+    table_number: z.string().trim().max(20).optional().nullable(),
   }).refine((v) => v.service_ids || v.service_id, { message: 'กรุณาเลือกบริการ', path: ['service_id'] }), req.body);
   const serviceIds = [...new Set(d.service_ids ?? [d.service_id])];
-  if (new Date(d.appointment_time) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
+  const start = localTimestamp(d.appointment_time);
+  if (new Date(start.replace(' ', 'T')) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
   const a = await withTransaction(async (db) => {
     const { rows: found } = await db.query('SELECT service_id FROM services WHERE service_id = ANY($1)', [serviceIds]);
     if (found.length !== serviceIds.length) throw badRequest('ไม่พบบริการที่เลือก');
     if (d.staff_id != null && !(await listStylists(db)).some((s) => s.staff_id === d.staff_id)) throw badRequest('เลือกช่างไม่ถูกต้อง');
-    // ทำทีละการจอง กันกดยืนยันซ้ำ หรือสองคนจองช่างคนเดียวกันพร้อมกัน
+    // ทำทีละการจอง กันกดยืนยันซ้ำ หรือสองคนจองช่าง/โต๊ะเดียวกันพร้อมกัน
     await lockBookings(db);
     const minutes = await bookingMinutes(db, serviceIds);
-    assertWithinHours(d.appointment_time, minutes);
-    await assertBookable(db, { start: d.appointment_time, minutes, staffId: d.staff_id ?? null, customerId: req.user.sub });
+    assertWithinHours(start, minutes);
+    await assertBookable(db, { start, minutes, staffId: d.staff_id ?? null, customerId: req.user.sub });
+    const table = await resolveTable(db, { mode: d.table_mode, tableNumber: d.table_number || null, start, minutes, serviceIds });
     const { rows: [row] } = await db.query(
-      `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, note) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-      [req.user.sub, serviceIds[0], d.staff_id ?? null, d.appointment_time, d.note || null]);
+      `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, note, table_number, table_mode)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [req.user.sub, serviceIds[0], d.staff_id ?? null, start, d.note || null, table, d.table_mode]);
     await saveAppointmentServices(db, row.appointment_id, serviceIds);
     return row;
   });

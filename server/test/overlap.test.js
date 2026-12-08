@@ -4,7 +4,7 @@
 //  - ใช้วันที่ไกลในอนาคต (~900 วัน) ที่ไม่มีนัดจริง
 //  - ไม่เรียก endpoint ที่เขียน audit_logs
 import 'dotenv/config';
-import { test, beforeEach, after } from 'node:test';
+import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.NODE_ENV = 'test';
@@ -22,6 +22,9 @@ const weekday = (ms) => { let t = ms; while (new Date(t).toLocaleDateString('en-
 const DAY = weekday(Date.now() + 900 * 86400000);
 const at = (hhmm) => `${DAY}T${hhmm}:00`;
 
+// เทสต์ในไฟล์นี้ตรวจเรื่องช่าง — นัดจองโต๊ะให้อัตโนมัติด้วย จึงเพิ่มโต๊ะทดสอบ ZO1–ZO8 ให้โต๊ะไม่เต็มก่อนช่าง (ลบทิ้งหลังจบ)
+const SPARE_TABLES = Array.from({ length: 8 }, (_, i) => `ZO${i + 1}`);
+
 async function cleanup() {
   const ids = (await pool.query('SELECT customer_id FROM customers WHERE phone = ANY($1)', [PHONES])).rows.map((r) => r.customer_id);
   if (!ids.length) return;
@@ -29,8 +32,16 @@ async function cleanup() {
   await pool.query('DELETE FROM refresh_tokens WHERE customer_id = ANY($1)', [ids]);
   await pool.query('DELETE FROM customers WHERE customer_id = ANY($1)', [ids]);
 }
+before(async () => {
+  await pool.query('INSERT INTO salon_tables (table_number) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING', [SPARE_TABLES]);
+});
 beforeEach(cleanup);
-after(async () => { await cleanup(); await pool.end(); });
+after(async () => {
+  await cleanup();
+  await pool.query('DELETE FROM appointments WHERE table_number = ANY($1)', [SPARE_TABLES]);
+  await pool.query('DELETE FROM salon_tables WHERE table_number = ANY($1)', [SPARE_TABLES]);
+  await pool.end();
+});
 
 let n = 0;
 async function customer() {

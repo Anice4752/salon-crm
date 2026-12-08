@@ -6,10 +6,10 @@
 import { conflict } from './errors.js';
 import { listStylists } from './stylists.js';
 
-const ACTIVE = `('PENDING','CONFIRMED','IN_SERVICE')`;
+export const ACTIVE = `('PENDING','CONFIRMED','IN_SERVICE')`;
 
 /** เวลาสิ้นสุดของนัด a (SQL expression) */
-const END_SQL = `a.appointment_time + make_interval(mins => COALESCE(
+export const END_SQL = `a.appointment_time + make_interval(mins => COALESCE(
     (SELECT sum(COALESCE(sv.duration_minutes, 60)) FROM appointment_services x JOIN services sv USING (service_id) WHERE x.appointment_id = a.appointment_id),
     (SELECT COALESCE(sv.duration_minutes, 60) FROM services sv WHERE sv.service_id = a.service_id),
     60)::int)`;

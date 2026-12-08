@@ -44,3 +44,10 @@ test('hours text lists weekdays and Sunday', () => {
   assert.match(shopHoursText(), /จันทร์–เสาร์ 10:00–20:00 น\./);
   assert.match(shopHoursText(), /อาทิตย์ 13:00–20:00 น\./);
 });
+
+test('localTimestamp turns any accepted input into Bangkok wall time for storage', async () => {
+  const { localTimestamp } = await import('../src/lib/hours.js');
+  assert.equal(localTimestamp('2026-12-14T03:00:00Z'), '2026-12-14 10:00:00');
+  assert.equal(localTimestamp('2026-12-14T10:00:00+07:00'), '2026-12-14 10:00:00');
+  assert.equal(localTimestamp('2026-12-14T10:30:00'), '2026-12-14 10:30:00');
+});

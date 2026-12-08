@@ -1,0 +1,84 @@
+// จองโต๊ะ (spec 2026-12-08 redesign ส่วนที่ 2)
+// - โต๊ะรับบริการหมวดใดได้ตั้งที่ salon_tables.category_ids (NULL = ทุกหมวด); นัดหนึ่งต้องได้โต๊ะที่รับครบทุกหมวดในนัด
+// - โต๊ะไม่ว่าง = มีนัด PENDING/CONFIRMED/IN_SERVICE ที่ใช้โต๊ะนั้นซ้อนช่วงเวลา (ติดกันได้)
+//   + เฉพาะการจองวันนี้: Session ที่เปิดอยู่ (ถือว่าไม่ว่างถึง max(เปิด + เวลาบริการใน Session, ตอนนี้ + 60 นาที)) และธง is_reserved
+// ทุกฟังก์ชันรับ db (pool หรือ client ใน transaction); ผู้เรียกต้องถือ lockBookings ก่อนบันทึก
+import { conflict, HttpError } from './errors.js';
+import { ACTIVE, END_SQL } from './availability.js';
+
+const SESSION_END_SQL = `GREATEST(
+    s.opened_at + make_interval(mins => COALESCE(
+      (SELECT sum(COALESCE(sv.duration_minutes, 60)) FROM order_details od JOIN services sv USING (service_id)
+        WHERE od.order_id = s.order_id AND od.service_id IS NOT NULL), 60)::int),
+    LOCALTIMESTAMP + INTERVAL '60 minutes')`;
+
+/** โต๊ะที่เปิดใช้และรับบริการทุกหมวดใน serviceIds (เรียงตามเลขโต๊ะ) */
+export async function compatibleTables(db, serviceIds) {
+  const { rows } = await db.query(
+    `SELECT t.table_number, t.display_name FROM salon_tables t
+      WHERE t.is_active AND (t.category_ids IS NULL OR t.category_ids @> (
+        SELECT COALESCE(array_agg(DISTINCT s.category_id) FILTER (WHERE s.category_id IS NOT NULL), '{}')::int[]
+          FROM services s WHERE s.service_id = ANY($1)))
+      ORDER BY t.table_number`, [serviceIds]);
+  return rows;
+}
+
+/** เลขโต๊ะใน tableNumbers ที่ไม่ว่างช่วง [start, start + minutes) */
+export async function busyTables(db, { start, minutes, tableNumbers, excludeId = null }) {
+  if (!tableNumbers.length) return new Set();
+  const { rows } = await db.query(
+    `SELECT a.table_number FROM appointments a
+      WHERE a.table_number = ANY($3) AND a.status IN ${ACTIVE} AND a.appointment_id IS DISTINCT FROM $4
+        AND a.appointment_time < $1::timestamp + make_interval(mins => $2::int)
+        AND a.appointment_time > $1::timestamp - INTERVAL '1 day'
+        AND ${END_SQL} > $1::timestamp
+     UNION
+     SELECT s.table_number FROM service_sessions s
+      WHERE s.status = 'OPEN' AND s.table_number = ANY($3) AND $1::timestamp::date = CURRENT_DATE
+        AND ($4::int IS NULL OR s.appointment_id IS DISTINCT FROM $4)
+        AND $1::timestamp + make_interval(mins => $2::int) > s.opened_at
+        AND $1::timestamp < ${SESSION_END_SQL}
+     UNION
+     SELECT t.table_number FROM salon_tables t
+      WHERE t.table_number = ANY($3) AND t.is_reserved AND $1::timestamp::date = CURRENT_DATE`,
+    [start, minutes, tableNumbers, excludeId]);
+  return new Set(rows.map((r) => r.table_number));
+}
+
+/** โต๊ะที่เข้ากันได้ พร้อมสถานะว่าง — ส่งเฉพาะข้อมูลโต๊ะ ไม่มีข้อมูลลูกค้า/นัด */
+export async function tableOptions(db, { start, minutes, serviceIds, excludeId = null }) {
+  const tables = await compatibleTables(db, serviceIds);
+  const busy = await busyTables(db, { start, minutes, tableNumbers: tables.map((t) => t.table_number), excludeId });
+  return tables.map((t) => ({ table_number: t.table_number, display_name: t.display_name, available: !busy.has(t.table_number) }));
+}
+
+/** เลือกโต๊ะจากรายการ: ไม่มีโต๊ะเข้ากันได้ → null, เต็มหมด → 'FULL', ไม่งั้นโต๊ะว่างตัวแรก */
+export function chooseTable(options) {
+  if (!options.length) return null;
+  const free = options.find((t) => t.available);
+  return free ? free.table_number : 'FULL';
+}
+
+/** ร้านเลือกโต๊ะให้: null = ไม่มีโต๊ะที่รับครบทุกบริการ (ร้านจัดเอง); เต็ม → 409 NO_TABLE */
+export async function pickTable(db, { start, minutes, serviceIds, excludeId = null }) {
+  const choice = chooseTable(await tableOptions(db, { start, minutes, serviceIds, excludeId }));
+  if (choice === 'FULL') throw conflict('ช่วงเวลานี้โต๊ะเต็ม กรุณาเลือกเวลาอื่น', 'NO_TABLE');
+  return choice;
+}
+
+/** โต๊ะนี้ต้องว่างช่วงเวลานี้ — ไม่ว่าง → 409 TABLE_TAKEN */
+export async function assertTableFree(db, { tableNumber, start, minutes, excludeId = null }) {
+  const busy = await busyTables(db, { start, minutes, tableNumbers: [tableNumber], excludeId });
+  if (busy.has(tableNumber)) throw conflict('โต๊ะนี้ไม่ว่างช่วงเวลานี้ กรุณาเลือกโต๊ะอื่น', 'TABLE_TAKEN');
+}
+
+/** โต๊ะของนัดจากฝั่งลูกค้า: manual = โต๊ะที่เลือก (ต้องรับบริการและว่าง), auto = ร้านเลือกให้ */
+export async function resolveTable(db, { mode = 'auto', tableNumber = null, start, minutes, serviceIds, excludeId = null }) {
+  if (mode !== 'manual') return pickTable(db, { start, minutes, serviceIds, excludeId });
+  if (!tableNumber) throw new HttpError(400, 'กรุณาเลือกโต๊ะ', 'BAD_REQUEST');
+  const compatible = await compatibleTables(db, serviceIds);
+  if (!compatible.some((t) => t.table_number === tableNumber)) throw new HttpError(400, 'โต๊ะนี้ไม่รับบริการที่เลือก', 'TABLE_INCOMPATIBLE');
+  await db.query('SELECT 1 FROM salon_tables WHERE table_number = $1 FOR UPDATE', [tableNumber]);
+  await assertTableFree(db, { tableNumber, start, minutes, excludeId });
+  return tableNumber;
+}
