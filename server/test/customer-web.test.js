@@ -276,3 +276,88 @@ test('categories only include those with services', () => inTx(async (db) => {
   assert.ok(!catalog.service_categories.some((c) => c.category_id === cat.category_id));
   assert.ok(catalog.service_categories.length > 0);
 }));
+
+// ---------------- Task 6: นัดหลายบริการ, เลือกช่าง, หมายเหตุ, กันจองซ้ำ ----------------
+const tomorrow = () => new Date(Date.now() + 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+const at = (hhmm) => `${tomorrow()}T${hhmm}:00`;
+const bookMe = (id, body) => request(app).post('/api/me/appointments').set(customerAuth(id)).send(body);
+const myAppointments = async (id) => (await request(app).get('/api/me/appointments').set(customerAuth(id))).body;
+async function refs() {
+  const svc = (await pool.query('SELECT service_id, service_name FROM services ORDER BY service_id LIMIT 2')).rows;
+  const stylists = await listStylists(pool);
+  const [manager] = await roleIds(pool, 'manager');
+  const [owner] = await roleIds(pool, 'admin');
+  return { a: svc[0], b: svc[1], stylistId: stylists[0].staff_id, ownerId: owner, managerId: manager };
+}
+
+test('customer books several services with stylist and note', async () => {
+  const { a, b, stylistId } = await refs();
+  const c = await makeCustomer({ phone: '0990000301' });
+  const r = await bookMe(c.customer_id, { service_ids: [a.service_id, b.service_id], staff_id: stylistId, note: 'ขอช่างคนนี้ค่ะ', appointment_time: at('11:00') });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const row = (await myAppointments(c.customer_id)).find((x) => x.appointment_id === r.body.appointment_id);
+  assert.deepEqual(row.services, [a.service_name, b.service_name]);
+  assert.equal(row.note, 'ขอช่างคนนี้ค่ะ');
+  assert.equal(row.status, 'PENDING');
+  assert.equal(row.service_id, a.service_id);
+});
+
+test('legacy single service_id still works', async () => {
+  const { a } = await refs();
+  const c = await makeCustomer({ phone: '0990000301' });
+  const r = await bookMe(c.customer_id, { service_id: a.service_id, appointment_time: at('11:00') });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const row = (await myAppointments(c.customer_id)).find((x) => x.appointment_id === r.body.appointment_id);
+  assert.deepEqual(row.services, [a.service_name]);
+});
+
+test('owner can be chosen, manager cannot', async (t) => {
+  const { a, ownerId, managerId } = await refs();
+  const c = await makeCustomer({ phone: '0990000301' });
+  assert.equal((await bookMe(c.customer_id, { service_ids: [a.service_id], staff_id: ownerId, appointment_time: at('11:00') })).status, 201);
+  if (!managerId) return t.skip('ไม่มี manager ที่ active');
+  const r = await bookMe(c.customer_id, { service_ids: [a.service_id], staff_id: managerId, appointment_time: at('12:00') });
+  assert.equal(r.status, 400, JSON.stringify(r.body));
+  assert.equal(r.body.error.message, 'เลือกช่างไม่ถูกต้อง');
+});
+
+test('unknown service is rejected', async () => {
+  const { rows: [m] } = await pool.query('SELECT max(service_id) AS m FROM services');
+  const c = await makeCustomer({ phone: '0990000301' });
+  const r = await bookMe(c.customer_id, { service_ids: [m.m + 1000], appointment_time: at('11:00') });
+  assert.equal(r.status, 400, JSON.stringify(r.body));
+  assert.equal(r.body.error.message, 'ไม่พบบริการที่เลือก');
+});
+
+test('same time twice is rejected', async () => {
+  const { a } = await refs();
+  const c = await makeCustomer({ phone: '0990000301' });
+  const first = await bookMe(c.customer_id, { service_ids: [a.service_id], appointment_time: at('11:00') });
+  assert.equal(first.status, 201);
+  const again = await bookMe(c.customer_id, { service_ids: [a.service_id], appointment_time: at('11:00') });
+  assert.equal(again.status, 409, JSON.stringify(again.body));
+  assert.equal(again.body.error.message, 'มีนัดเวลานี้อยู่แล้ว');
+  await request(app).post(`/api/me/appointments/${first.body.appointment_id}/cancel`).set(customerAuth(c.customer_id));
+  assert.equal((await bookMe(c.customer_id, { service_ids: [a.service_id], appointment_time: at('11:00') })).status, 201);
+});
+
+test('staff list shows services and note', async () => {
+  const { a } = await refs();
+  const c = await makeCustomer({ phone: '0990000301' });
+  const r = await bookMe(c.customer_id, { service_ids: [a.service_id], note: 'โน้ตทดสอบ', appointment_time: at('11:00') });
+  const list = (await request(app).get('/api/appointments').query({ date: tomorrow() }).set(await staffAuth())).body;
+  const row = list.find((x) => x.appointment_id === r.body.appointment_id);
+  assert.ok(row, JSON.stringify(list).slice(0, 300));
+  assert.deepEqual(row.services, [a.service_name]);
+  assert.equal(row.note, 'โน้ตทดสอบ');
+});
+
+test('staff-created appointment fills appointment_services', async () => {
+  const { a } = await refs();
+  const c = await makeCustomer({ phone: '0990000301' });
+  const r = await request(app).post('/api/appointments').set(await staffAuth())
+    .send({ customer_id: c.customer_id, service_id: a.service_id, appointment_time: at('11:00') });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const { rows: [n] } = await pool.query('SELECT count(*)::int AS n FROM appointment_services WHERE appointment_id=$1', [r.body.appointment_id]);
+  assert.equal(n.n, 1);
+});

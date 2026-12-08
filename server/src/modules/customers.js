@@ -13,6 +13,8 @@ import { deletePhotos, savePhoto } from '../lib/photos.js';
 import { normalizeAllergies } from '../lib/allergy.js';
 import { birthdaysThisMonth, withBirthday } from '../lib/birthday.js';
 import { PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
+import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-services.js';
+import { listStylists } from '../lib/stylists.js';
 
 export const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
@@ -196,24 +198,40 @@ meRouter.put('/', ah(async (req, res) => {
 
 meRouter.get('/appointments', ah(async (req, res) => {
   const { rows } = await query(
-    `SELECT a.*, s.service_name, st.staff_name FROM appointments a
+    `SELECT a.*, s.service_name, st.staff_name, ${SERVICES_SQL} FROM appointments a
        LEFT JOIN services s USING (service_id) LEFT JOIN staff st USING (staff_id)
       WHERE a.customer_id=$1 ORDER BY a.appointment_time DESC LIMIT 50`, [req.user.sub]);
   res.json(rows);
 }));
 
-// จองคิวล่วงหน้า (Use Case: ลูกค้า)
+// จองคิวล่วงหน้า (Use Case: ลูกค้า) — เว็บลูกค้าส่ง service_ids หลายรายการ, เว็บ/แอปเดิมส่ง service_id เดียว
 meRouter.post('/appointments', ah(async (req, res) => {
   const d = parse(z.object({
-    service_id: z.coerce.number().int(),
+    service_ids: z.array(z.coerce.number().int()).min(1).max(10).optional(),
+    service_id: z.coerce.number().int().optional(),
     staff_id: z.coerce.number().int().optional().nullable(),
+    note: z.string().trim().max(500).optional().nullable(),
     appointment_time: z.string().datetime({ offset: true }).or(z.string().datetime({ local: true })),
-  }), req.body);
+  }).refine((v) => v.service_ids || v.service_id, { message: 'กรุณาเลือกบริการ', path: ['service_id'] }), req.body);
+  const serviceIds = [...new Set(d.service_ids ?? [d.service_id])];
   if (new Date(d.appointment_time) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
   if (!withinShopHours(d.appointment_time)) throw badRequest(`ร้านรับนัดเฉพาะเวลา ${shopHoursText()}`);
-  const { rows: [a] } = await query(
-    `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time) VALUES ($1,$2,$3,$4) RETURNING *`,
-    [req.user.sub, d.service_id, d.staff_id ?? null, d.appointment_time]);
+  const a = await withTransaction(async (db) => {
+    const { rows: found } = await db.query('SELECT service_id FROM services WHERE service_id = ANY($1)', [serviceIds]);
+    if (found.length !== serviceIds.length) throw badRequest('ไม่พบบริการที่เลือก');
+    if (d.staff_id != null && !(await listStylists(db)).some((s) => s.staff_id === d.staff_id)) throw badRequest('เลือกช่างไม่ถูกต้อง');
+    // ล็อกแถวลูกค้า กันกดยืนยันซ้ำสองครั้งพร้อมกันแล้วได้นัดซ้ำ
+    await db.query('SELECT 1 FROM customers WHERE customer_id=$1 FOR UPDATE', [req.user.sub]);
+    const { rows: dup } = await db.query(
+      `SELECT 1 FROM appointments WHERE customer_id=$1 AND appointment_time=$2 AND status IN ('PENDING','CONFIRMED')`,
+      [req.user.sub, d.appointment_time]);
+    if (dup.length) throw conflict('มีนัดเวลานี้อยู่แล้ว', 'DUPLICATE_APPOINTMENT');
+    const { rows: [row] } = await db.query(
+      `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, note) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+      [req.user.sub, serviceIds[0], d.staff_id ?? null, d.appointment_time, d.note || null]);
+    await saveAppointmentServices(db, row.appointment_id, serviceIds);
+    return row;
+  });
   res.status(201).json(a);
 }));
 

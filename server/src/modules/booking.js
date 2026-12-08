@@ -8,6 +8,7 @@ import { shopHoursText, withinShopHours } from '../lib/hours.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { claimAppointment, linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
+import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-services.js';
 import { todayInBangkok, withBirthday } from '../lib/birthday.js';
 import { applyPreset, dispatchAlerts, editServiceFormula, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
 
@@ -203,7 +204,7 @@ router.get('/appointments', requireStaff(), ah(async (req, res) => {
   const { from, to } = parse(z.object({ from: day.optional(), to: day.optional() })
     .refine((q) => Boolean(q.from) === Boolean(q.to), 'ต้องระบุ from และ to พร้อมกัน'), req.query);
   const cols = `SELECT a.*, c.customer_name, c.phone, (c.allergies IS NOT NULL AND btrim(c.allergies) <> '') AS has_allergy,
-            s.service_name, s.duration_minutes, st.staff_name
+            s.service_name, s.duration_minutes, st.staff_name, ${SERVICES_SQL}
        FROM appointments a
        JOIN customers c USING (customer_id)
        LEFT JOIN services s USING (service_id)
@@ -221,9 +222,13 @@ router.post('/appointments', requireStaff(), ah(async (req, res) => {
     staff_id: z.coerce.number().int().optional().nullable(), appointment_time: z.string().min(10),
   }), req.body);
   if (!withinShopHours(d.appointment_time)) throw badRequest(`ร้านรับนัดเฉพาะเวลา ${shopHoursText()}`);
-  const { rows: [a] } = await query(
-    `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,'CONFIRMED') RETURNING *`,
-    [d.customer_id, d.service_id ?? null, d.staff_id ?? null, d.appointment_time]);
+  const a = await withTransaction(async (db) => {
+    const { rows: [row] } = await db.query(
+      `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4,'CONFIRMED') RETURNING *`,
+      [d.customer_id, d.service_id ?? null, d.staff_id ?? null, d.appointment_time]);
+    if (d.service_id) await saveAppointmentServices(db, row.appointment_id, [d.service_id]);
+    return row;
+  });
   res.status(201).json(a);
 }));
 
