@@ -1,38 +1,81 @@
+/* ประวัติการเข้ารับบริการ — จาก me.history (ประวัติทำผมที่ช่างบันทึกในระบบร้าน) ผ่าน window.SalonMe ของ account.js */
 (() => {
-  const root=document.getElementById('service-history'); if(!root)return;
-  const $=id=>document.getElementById(id), list=$('service-history-list'), status=$('service-history-status'), filters=$('service-history-filters'), summary=$('service-history-summary'), dialog=$('service-history-dialog');
-  let mode='account', data=null, request=0, trigger=null;
-  const money=value=>Number.isFinite(value)?'฿'+value.toLocaleString('th-TH'):'ไม่ระบุ';
-  const date=value=>new Date(value+'T12:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
-  const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;};
-  function addDetail(dl,label,value) { if(value===undefined||value===null||value==='')return;const row=node('div');row.append(node('dt',label),node('dd',String(value)));dl.append(row); }
-  function openRecord(record,button) {
-    trigger=button; const content=$('service-history-detail');content.replaceChildren();
-    content.append(node('p','ข้อมูลสาธิต · ไม่ใช่หลักฐานการชำระเงิน','history-detail-note'),node('h3',record.service));
-    const dl=node('dl');addDetail(dl,'วันที่',date(record.date));addDetail(dl,'เวลา',record.time);addDetail(dl,'บริการ',record.services.join(' · '));addDetail(dl,'ช่าง',record.stylist);addDetail(dl,'หมายเลขนัดหมาย',record.appointmentId);addDetail(dl,'หมายเลขบิล',record.receiptId);addDetail(dl,'รายการสินค้า',record.products.map(item=>item.name+' '+item.quantity+' ชิ้น').join(', '));addDetail(dl,'ยอดก่อนส่วนลด',record.subtotal==null?null:money(record.subtotal));(record.discounts||[]).forEach(item=>addDetail(dl,'ส่วนลด '+item.name,'−'+money(item.amount)));if(record.voucher)addDetail(dl,'Voucher '+record.voucher.name,'−'+money(record.voucher.amount));addDetail(dl,'ยอดสุทธิ',money(record.totalPaid));addDetail(dl,'วิธีชำระ',record.paymentMethod);addDetail(dl,'ผลลัพธ์',record.result);content.append(dl);
-    const receipt=node('a','ดูรายละเอียดบิลสาธิต','outline-button');receipt.href='receipt.html?previewHistory='+encodeURIComponent(record.id);content.append(receipt);dialog.showModal();
+  const root = document.getElementById('service-history'); if (!root || !window.SalonMe) return;
+  const $ = (id) => document.getElementById(id), list = $('service-history-list'), status = $('service-history-status'), filters = $('service-history-filters'), summary = $('service-history-summary'), dialog = $('service-history-dialog');
+  let records = null, trigger = null;
+  const TZ = 'Asia/Bangkok';
+  const date = (value) => new Date(value + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  const node = (tag, text, cls) => { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; };
+  function addDetail(dl, label, value) { if (value === undefined || value === null || value === '') return; const row = node('div'); row.append(node('dt', label), node('dd', String(value))); dl.append(row); }
+
+  function toRecord(h) {
+    const at = new Date(h.created_at);
+    const service = h.preset_name || 'บริการทำผม';
+    return {
+      id: h.history_id, service, category: service, stylist: h.staff_name || 'ไม่ระบุช่าง',
+      date: at.toLocaleDateString('sv-SE', { timeZone: TZ }),
+      time: at.toLocaleTimeString('th-TH', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }) + ' น.',
+      chemicals: (h.chemicals || []).map((c) => `${c.product_name} ${Number(c.quantity_used).toLocaleString('th-TH')} ${c.unit || ''}`.trim()).join(', '),
+      note: h.hair_condition,
+    };
+  }
+
+  function openRecord(record, button) {
+    trigger = button; const content = $('service-history-detail'); content.replaceChildren();
+    content.append(node('h3', record.service));
+    const dl = node('dl');
+    addDetail(dl, 'วันที่', date(record.date)); addDetail(dl, 'เวลา', record.time); addDetail(dl, 'ช่าง', record.stylist);
+    addDetail(dl, 'ผลิตภัณฑ์ที่ใช้', record.chemicals); addDetail(dl, 'สภาพผม / โน้ตจากช่าง', record.note);
+    content.append(dl); dialog.showModal();
   }
   function render() {
-    if(!data)return;let records=[...data.records]; const q=$('history-search').value.trim().toLocaleLowerCase(), from=$('history-from').value, to=$('history-to').value, category=$('history-category').value;
-    records=records.filter(record=>(!q||record.service.toLocaleLowerCase().includes(q))&&(!from||record.date>=from)&&(!to||record.date<=to)&&(!category||record.category===category));records.sort((a,b)=>$('history-sort').value==='old'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
-    list.replaceChildren(); $('history-count').textContent='แสดง '+records.length+' รายการ';
-    if(!records.length){const empty=node('div',undefined,'history-empty');empty.append(node('strong',data.records.length?'ไม่พบประวัติการใช้บริการในช่วงเวลาที่เลือก':'ยังไม่มีประวัติการเข้ารับบริการ'),node('p',data.records.length?'ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง':'เมื่อมีข้อมูลจากระบบสมาชิก ประวัติของคุณจะแสดงที่นี่'));list.append(empty);return;}
-    records.forEach(record=>{const card=node('article',undefined,'history-card'), header=node('div',undefined,'history-card-main');header.append(node('p',date(record.date),'history-date'),node('h3',record.service),node('p',record.stylist+' · '+record.appointmentId));const right=node('div',undefined,'history-card-side');right.append(node('strong',money(record.totalPaid)),node('span','รายการสาธิต'));const button=node('button','ดูรายละเอียด','outline-button');button.type='button';button.setAttribute('aria-label','ดูรายละเอียด '+record.service+' '+date(record.date));button.addEventListener('click',()=>openRecord(record,button));right.append(button);card.append(header,right);list.append(card);});
+    if (!records) return;
+    const q = $('history-search').value.trim().toLocaleLowerCase(), from = $('history-from').value, to = $('history-to').value, category = $('history-category').value;
+    const shown = records.filter((r) => (!q || r.service.toLocaleLowerCase().includes(q)) && (!from || r.date >= from) && (!to || r.date <= to) && (!category || r.category === category));
+    shown.sort((a, b) => ($('history-sort').value === 'old' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)));
+    list.replaceChildren(); $('history-count').textContent = 'แสดง ' + shown.length + ' รายการ';
+    if (!shown.length) {
+      const empty = node('div', undefined, 'history-empty');
+      empty.append(node('strong', records.length ? 'ไม่พบประวัติการใช้บริการในช่วงเวลาที่เลือก' : 'ยังไม่มีประวัติการเข้ารับบริการ'), node('p', records.length ? 'ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง' : 'หลังรับบริการที่ร้าน ประวัติของคุณจะแสดงที่นี่'));
+      list.append(empty); return;
+    }
+    shown.forEach((r) => {
+      const card = node('article', undefined, 'history-card'), header = node('div', undefined, 'history-card-main');
+      header.append(node('p', date(r.date), 'history-date'), node('h3', r.service), node('p', r.stylist));
+      const right = node('div', undefined, 'history-card-side');
+      const button = node('button', 'ดูรายละเอียด', 'outline-button'); button.type = 'button';
+      button.setAttribute('aria-label', 'ดูรายละเอียด ' + r.service + ' ' + date(r.date));
+      button.addEventListener('click', () => openRecord(r, button));
+      right.append(button); card.append(header, right); list.append(card);
+    });
   }
   function renderSummary() {
-    summary.replaceChildren(); const records=data.records, spent=records.reduce((sum,item)=>sum+item.totalPaid,0), latest=[...records].sort((a,b)=>b.date.localeCompare(a.date))[0];
-    const entries=records.length?[['จำนวนครั้ง',records.length+' ครั้ง'],['ยอดรวมรายการสาธิต',money(spent)],['บริการล่าสุด',date(latest.date)],['คะแนนสมาชิก',data.loyaltyPoints+' คะแนน'],['ระดับสมาชิก',data.membershipTier]]:[];
-    entries.forEach(([label,value])=>{const box=node('div',undefined,'history-stat');box.append(node('span',label),node('strong',value));summary.append(box);});summary.hidden=!entries.length;
+    summary.replaceChildren();
+    if (!records.length) { summary.hidden = true; return; }
+    const latest = [...records].sort((a, b) => b.date.localeCompare(a.date))[0];
+    [['จำนวนครั้ง', records.length + ' ครั้ง'], ['บริการล่าสุด', date(latest.date)]].forEach(([label, value]) => {
+      const box = node('div', undefined, 'history-stat'); box.append(node('span', label), node('strong', value)); summary.append(box);
+    });
+    summary.hidden = false;
   }
-  async function load(nextMode) {
-    mode=nextMode;const token=++request;status.textContent='กำลังโหลดประวัติ';list.replaceChildren(node('div','กำลังโหลดข้อมูล…','history-skeleton'));summary.hidden=true; filters.hidden=true;
-    $('history-mode').textContent=mode==='preview'?'กลับไปยังประวัติของฉัน':'ดูข้อมูลสาธิต';$('history-preview-notice').hidden=mode!=='preview';
-    try {const result=await window.MY88ServiceHistory.getHistory(mode);if(token!==request)return;data=result;status.textContent='';filters.hidden=false;renderSummary();render();}catch(_){if(token!==request)return;data=null;list.replaceChildren();status.textContent='ไม่สามารถโหลดข้อมูลได้ กรุณาลองอีกครั้ง';const retry=node('button','ลองอีกครั้ง','outline-button');retry.type='button';retry.addEventListener('click',()=>load(mode));list.append(retry);}
+  function fillCategories() {
+    const select = $('history-category');
+    select.replaceChildren(new Option('ทุกประเภท', ''), ...[...new Set(records.map((r) => r.category))].sort((a, b) => a.localeCompare(b, 'th')).map((c) => new Option(c, c)));
   }
-  const previewAllowed=window.MY88ServiceHistory.canPreview();
-  $('history-mode').hidden=!previewAllowed;
-  $('history-mode').addEventListener('click',()=>{filters.reset();load(mode==='account'?'preview':'account');});
-  filters.addEventListener('input',render);filters.addEventListener('change',render);filters.addEventListener('reset',()=>requestAnimationFrame(render));
-  $('history-dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>trigger?.focus());
-  load(previewAllowed && new URLSearchParams(location.search).get('historyPreview') === '1' ? 'preview' : 'account');
+  async function load() {
+    status.textContent = 'กำลังโหลดประวัติ'; list.replaceChildren(node('div', 'กำลังโหลดข้อมูล…', 'history-skeleton')); summary.hidden = true; filters.hidden = true;
+    try {
+      const me = await window.SalonMe;
+      records = (me.history || []).map(toRecord);
+      status.textContent = ''; filters.hidden = false; fillCategories(); renderSummary(); render();
+    } catch (_) {
+      records = null; list.replaceChildren(); status.textContent = 'ไม่สามารถโหลดข้อมูลได้ กรุณาลองอีกครั้ง';
+      const retry = node('button', 'ลองอีกครั้ง', 'outline-button'); retry.type = 'button';
+      retry.addEventListener('click', () => { window.SalonMe = window.SalonApi.api('/me'); load(); });
+      list.append(retry);
+    }
+  }
+  filters.addEventListener('input', render); filters.addEventListener('change', render); filters.addEventListener('reset', () => requestAnimationFrame(render));
+  $('history-dialog-close').addEventListener('click', () => dialog.close()); dialog.addEventListener('close', () => trigger?.focus());
+  load();
 })();
