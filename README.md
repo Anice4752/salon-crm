@@ -161,7 +161,7 @@ server/src/
    - ใส่ URL ของ Render ใน `PRODUCTION_API_URL` ที่ `customer-web/config.js` แล้ว commit
    - Vercel → New Project → Root Directory `customer-web`, Framework Preset "Other", ไม่มี Build Command
    - Render → Environment → เพิ่ม URL ของเว็บลูกค้าต่อท้าย `CORS_ORIGINS` (คั่นด้วย `,`)
-   - ถ้าร้านเปิด 10:00 ให้ตั้ง `SHOP_OPEN=10:00` บน Render ด้วย (ค่าเริ่มต้นในโค้ดคือ 09:00 — ช่องเวลาจองในเว็บลูกค้าใช้ค่านี้)
+   - เวลาเปิดให้จองตั้งที่ `SHOP_HOURS` (ค่าเริ่มต้น `0=13:00-20:00;1-6=10:00-20:00` = อาทิตย์ 13–20, จันทร์–เสาร์ 10–20 ตรงกับร้านแล้ว) — `SHOP_OPEN` เลิกใช้แล้ว ถ้ามีบน Render ลบได้
 
 > Render free tier จะหลับเมื่อไม่มีคนใช้ ควรเปิดหน้าเว็บปลุกระบบก่อนนำเสนอ หรือรันบนเครื่องสำรอง
 
