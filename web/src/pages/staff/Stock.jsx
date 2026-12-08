@@ -4,6 +4,7 @@ import { api } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { qty } from '../../lib/format.js';
+import { adjustAmount } from '../../lib/stock.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 export default function Stock() {
@@ -35,7 +36,8 @@ export default function Stock() {
           </tbody>
         </table>
       </div>
-      <AdjustModal product={adj} onClose={() => setAdj(null)} onSaved={reload} />
+      {/* สร้างกล่องใหม่ทุกครั้งที่เปิด: ปิดแล้วค่าที่กรอกค้างไว้ต้องหาย */}
+      {adj && <AdjustModal key={adj.product_id} product={adj} onClose={() => setAdj(null)} onSaved={reload} />}
     </>
   );
 }
@@ -47,14 +49,12 @@ function AdjustModal({ product, onClose, onSaved }) {
   const [err, setErr] = useState(null);
   const toast = useToast();
   const [busy, run] = useBusy();
-  if (!product) return null;
-  const usePack = f.type === 'PURCHASE' && product.pack_size > 1 && f.packs;
-  const base = Number(f.quantity || 0) * (usePack ? product.pack_size : 1);
+  const { usePack, base } = adjustAmount(product, f);
   const save = async () => {
     setErr(null);
     try {
       await api(`/products/${product.product_id}/adjust`, { method: 'POST', body: { type: f.type, quantity: base, reason: f.reason } });
-      toast('บันทึกแล้ว'); onSaved(); onClose(); setF({ type: 'PURCHASE', quantity: '', reason: '', packs: true });
+      toast('บันทึกแล้ว'); onSaved(); onClose();
     } catch (e) { setErr(e); }
   };
   return (
@@ -68,10 +68,10 @@ function AdjustModal({ product, onClose, onSaved }) {
             {can('manager') && <option value="ADJUST">ปรับยอดให้ตรงของจริง (+/−)</option>}
           </select>
         </Field>
-        <Field label={`จำนวน (${usePack ? product.pack_unit : product.unit})`} hint={f.type === 'ADJUST' ? 'ใส่ค่าติดลบเพื่อลดสต๊อก' : usePack ? `= ${qty(base, product.unit)}` : undefined}>
+        <Field label={`จำนวน (${usePack ? product.pack_unit : product.unit})`} hint={[f.type === 'ADJUST' && 'ใส่ค่าติดลบเพื่อลดสต๊อก', usePack && `= ${qty(base, product.unit)}`].filter(Boolean).join(' · ') || undefined}>
           <input className="input" type="number" step="0.01" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} />
         </Field>
-        {f.type === 'PURCHASE' && product.pack_size > 1 && (
+        {Number(product.pack_size) > 1 && (
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.packs} onChange={(e) => setF({ ...f, packs: e.target.checked })} /> นับเป็น {product.pack_unit} ({product.pack_size} {product.unit})</label>
         )}
         <Field label="เหตุผล (บังคับ)"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="เช่น รับของจากซัพพลายเออร์ / ขวดแตก" /></Field>

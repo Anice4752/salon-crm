@@ -29,12 +29,14 @@
 | 15 | 7 ธ.ค. 2026 | `release/demo-data-and-mobile-fixes` | (commit ที่มีไฟล์นี้) | `salon-crm-after-demo-data-and-mobile-fixes.zip` | ข้อมูลทดสอบชุดใหม่ + ปุ่มบนมือถือ + ไม่เตะออกเมื่อเซิร์ฟเวอร์ยุ่ง (`CHANGES-2026-12.md` ข้อ 16) — push ขึ้น `main` แล้ว 7 ธ.ค. 2026 (เจ้าของร้านทดสอบบนเครื่องแล้ว) |
 | 16 | 8 ธ.ค. 2026 | `backup/before-readonly-formula` | `3d1b9d6` | `salon-crm-before-readonly-formula-3d1b9d6.zip` | เหมือนข้อ 15 (push แล้ว) ก่อนทำสูตรในหน้า Session ให้อ่านอย่างเดียว |
 | 17 | 8 ธ.ค. 2026 | `release/readonly-formula` | (commit ที่มีไฟล์นี้) | `salon-crm-after-readonly-formula.zip` | สูตรอ่านอย่างเดียว + ช่อง "สภาพเส้นผม / โน้ตการทำ" (`CHANGES-2026-12.md` ข้อ 17) — commit ในเครื่องแล้ว **ยังไม่ push** รอเจ้าของร้านทดสอบ |
+| 18 | 8 ธ.ค. 2026 | `backup/before-stock-adjust-packs` | `e007766` | `salon-crm-before-stock-adjust-packs-e007766.zip` | เหมือนข้อ 17 (ยังไม่ push) ก่อนแก้กล่องปรับสต๊อก |
+| 19 | 8 ธ.ค. 2026 | `release/stock-adjust-packs` | (commit ที่มีไฟล์นี้) | `salon-crm-after-stock-adjust-packs.zip` | ข้อ 17 + ทิ้งของเสีย/ปรับยอดนับเป็นขวดได้ และปิดกล่องแล้วค่าที่กรอกหาย (`CHANGES-2026-12.md` ข้อ 18) — commit ในเครื่องแล้ว **ยังไม่ push** รอเจ้าของร้านทดสอบ |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
 | ไฟล์ | สร้างเมื่อ | มีอะไร |
 |---|---|---|
-| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 8 ธ.ค. 2026 (หลังข้อ 17) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
+| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 8 ธ.ค. 2026 (หลังข้อ 19) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
 | `neon-data-2026-12-07.json` | 7 ธ.ค. 2026 (ก่อน commit ข้อ 4) | ข้อมูลทุกตารางบน Neon แบบ JSON (29 ตาราง ~44 KB) เป็นข้อมูลจำลองทั้งหมด |
 | `neon-data-before-ux-level1.json` | 7 ธ.ค. 2026 (ก่อนรัน `fix-allergies.js`) | ข้อมูลทุกตารางบน Neon รวมรูปในตาราง `photos` (~1.5 MB) มีค่า `allergies` เดิมของลูกค้า #4, #5, #6, #13 |
 
@@ -75,8 +77,11 @@
 ### ข้อมูลทดสอบ + ปุ่มบนมือถือ — `release/demo-data-and-mobile-fixes` (= จุดสำรองที่ 15)
 - ข้อมูลจำลองชุดใหม่บน Neon, ปุ่มที่กดไม่ได้บนเว็บมือถือ, ไม่เตะออกเมื่อเซิร์ฟเวอร์ยุ่ง (`CHANGES-2026-12.md` ข้อ 16)
 
-### สูตรอ่านอย่างเดียว — `release/readonly-formula` (= จุดสำรองที่ 17, ปัจจุบัน)
+### สูตรอ่านอย่างเดียว — `release/readonly-formula` (= จุดสำรองที่ 17)
 - หน้า Session แสดงสูตรแบบอ่านอย่างเดียว เปลี่ยนได้ทาง "แก้ไขสูตร" เท่านั้น โน้ตการทำย้ายไปช่อง "สภาพเส้นผม / โน้ตการทำ" และ API ไม่เขียนทับ `formula_notes` อีก (`CHANGES-2026-12.md` ข้อ 17)
+
+### ปรับสต๊อกนับเป็นขวด — `release/stock-adjust-packs` (= จุดสำรองที่ 19, ปัจจุบัน)
+- กล่อง "รับเข้า/ปรับ" นับเป็นขวด/แพ็กได้ทุกประเภท และปิดกล่องแล้วค่าที่กรอกหาย (`CHANGES-2026-12.md` ข้อ 18)
 
 ---
 
