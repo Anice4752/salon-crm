@@ -3,7 +3,7 @@
  * - เปิดบนโดเมนจริง → ใช้ PRODUCTION_API_URL (ใส่ตอน deploy = URL Render เดียวกับ VITE_API_URL ของเว็บพนักงาน)
  */
 (() => {
-  const PRODUCTION_API_URL = '';
+  const PRODUCTION_API_URL = 'https://salon-crm-vre4.onrender.com';
   const host = location.hostname;
   const local = host === 'localhost' || host === '127.0.0.1' || /^10\./.test(host) || /^192\.168\./.test(host)
     || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
