@@ -7,7 +7,8 @@
 - แบรนช์ **`feat/customer-web-redesign`** ทั้งหมด 20 commit บน `main` อยู่ในเครื่องเท่านั้น **ยังไม่ merge ยังไม่ push**
 - งาน: เว็บลูกค้าดีไซน์ใหม่ของเพื่อน (https://github.com/Mel9n/my88-salon commit `4964a47`) + จองโต๊ะ + ข้อมูลสุขภาพมีประวัติ + เวลาจองรายวัน + สมัครทางเดียว
 - ทำครบ 16 task + review รอบสุดท้าย + แก้ 3 ข้อจาก review แล้ว (commit `70affa4`, `70cc34a`)
-- **รอ:** เจ้าของร้านทดสอบในเครื่องตาม `docs/CHANGES-2026-12.md` ข้อ 23 → สั่ง merge เข้า `main` → push (push = deploy อัตโนมัติ)
+- **ต่อจากนั้น (9 ธ.ค.) แบรนช์ `feat/service-packages` (แตกจาก `feat/customer-web-redesign` ยังไม่ push):** Voucher แบบง่าย = **แพ็กเกจบริการ** + ปุ่ม "เพิ่มบริการ (ไม่ตัดสต๊อก)" — ทำครบ 8 task (spec `docs/superpowers/specs/2026-12-09-service-packages-design.md`, plan `docs/superpowers/plans/2026-12-09-service-packages.md`) migration `2026-12-09-service-packages.sql` รันบน Neon แล้ว
+- **รอ:** เจ้าของร้านทดสอบในเครื่องตาม `docs/CHANGES-2026-12.md` ข้อ 23 และ 24 → สั่ง merge เข้า `main` → push (push = deploy อัตโนมัติ)
 - tag `release/customer-web-redesign` + zip อยู่ที่ commit `881c2c3` (ก่อนแก้ 3 ข้อ) · bundle `salon-crm-full-history.bundle` อัปเดตหลังแก้แล้ว
 
 ## 2. คำถามที่ยังค้างกับเจ้าของร้าน
@@ -16,7 +17,7 @@
 2. อนุมัติข้อความนโยบายหน้าสมัคร (ขั้นที่ 3)
 3. `GET /api/me` ส่ง `notes`/`allergies` ที่พนักงานเขียนกลับไปให้ลูกค้าเห็น (มีมาก่อนแล้ว) จะซ่อนไหม
 4. ช่าง 5 คนแต่เปิดโต๊ะ 4 ตัว → จองออนไลน์ได้สูงสุด 4 นัดต่อช่วงเวลา จะเปิดโต๊ะเพิ่มไหม
-5. Voucher แบบ C: ครึ่งครั้ง (0.5) หมายถึงอะไร (ดูข้อ 6 — ตอนนี้ระบบใช้ส่วน 0.5 ไม่ได้)
+5. ยังไม่มีแพ็กเกจที่เปิดขาย (Voucher เก่า 9 ใบหยุดขายแล้ว) — เจ้าของร้านต้องสร้างแพ็กเกจจริงเอง หน้าบัตรของขวัญจึงจะมีของ
 6. ลบ `SHOP_OPEN` บน Render ได้ (ใช้ `SHOP_HOURS` แทน ค่าเริ่มต้นตรงกับร้านแล้ว)
 
 ## 3. งานเล็กที่ยังไม่แก้ (จาก review)
@@ -27,6 +28,8 @@
 - เวลาผิดรูป (99:99) หรือ id ไม่ใช่ตัวเลข ได้ 500 แทน 400
 - `SHOP_HOURS` ใส่ค่าผิดแล้วระบบไม่เตือน
 - ลบลูกค้าทดสอบ 0990001101, 0990001102 (สร้างตอนทดสอบในเบราว์เซอร์ นัดยกเลิกแล้ว)
+- เทสต์ `customer-web.test` "customer books several services with stylist and note" ไม่ผ่านเพราะนัดจริงของช่างแนนใน Neon ชนเวลา (ขึ้นกับวันที่ ไม่เกี่ยวกับโค้ด)
+- ดู `Final: minor (deferred)` ใน `.superpowers/sdd/2026-12-09-service-packages/progress.md` (ถ้ายังอยู่) หรือข้อความสรุปท้ายงานแพ็กเกจ
 
 ## 4. กฎที่ต้องทำตามทุกครั้ง
 
@@ -50,10 +53,10 @@
 ## 6. เทสต์
 
 ```bash
-cd server && node --test --test-concurrency=1 $(ls test/*.test.js | grep -v core.test.js)   # 138 ผ่าน / 4 ข้าม (ใช้ Neon จริง ล้างข้อมูลทดสอบเอง)
-cd customer-web && node --test tests/*.test.cjs                                              # 88/88
-node --test web/src/lib/*.test.js                                                            # 56/56
-node --test mobile/src/lib/*.test.mjs                                                        # 3/3
+cd server && node --test --test-concurrency=1 $(ls test/*.test.js | grep -v core.test.js)   # 160/161 (ข้อที่ตกดูข้อ 3) ใช้ Neon จริงใน transaction ที่ ROLLBACK
+cd customer-web && node --test tests/*.test.cjs                                              # 92/92
+node --test web/src/lib/*.test.js                                                            # 57/57
+node --test mobile/src/lib/*.test.mjs                                                        # 5/5
 npm --prefix web run build
 ```
 
@@ -79,22 +82,27 @@ npm --prefix web run build
 
 **มือถือ (`mobile/src`)** — หน้าสมัครพาไปเว็บลูกค้า, แถบเตือนแพ้ใช้ `allergy_alert`
 
+**แพ็กเกจบริการ (9 ธ.ค.)**
+- server: `lib/vouchers.js` (แม่แบบ + ตรวจ), `modules/customers.js` (`sellPackage`, `customerVouchers` = ใช้ไป/มูลค่า/ประวัติ), `modules/pos.js` (`computeBill`, `checkoutSession`, `voidOrder`), `modules/stock.service.js` `addServiceLine` + `POST /api/sessions/:id/services` ใน `modules/booking.js`
+- เว็บพนักงาน: `pages/admin/Vouchers.jsx`, `lib/voucher-form.js`, `lib/packages.js` (`cardSummary`, `usableForBill`, `packageSavings`), `pages/staff/Session.jsx` (`ServiceAdd`, เช็คบิล), `CustomerProfile.jsx`, `Receipt.jsx`
+- มือถือ: `lib/packages.js`, `app/session/[id].js`, `app/customer/[id].js`, `app/(customer)/vouchers.js`
+- เว็บลูกค้า: `catalog.js` (`packageLines`, `savings`), `gift-voucher.js`, `gift-packages.js`, `account.js` · ห้ามใช้ตัว × ในซอร์สเว็บลูกค้า (เทสต์ ui-icons)
+- เทสต์: `server/test/packages.test.js`, `vouchers.test.js`, `session-services.test.js`
+
 ## 8. เอกสารอ้างอิง
 
-- สรุปการแก้ทุกรอบ: `docs/CHANGES-2026-12.md` (ข้อ 23 = รอบนี้ + รายการทดสอบของเจ้าของร้าน)
+- สรุปการแก้ทุกรอบ: `docs/CHANGES-2026-12.md` (ข้อ 23 = เว็บลูกค้าใหม่, ข้อ 24 = แพ็กเกจบริการ — แต่ละข้อมีรายการทดสอบของเจ้าของร้าน)
 - spec: `docs/superpowers/specs/2026-12-08-customer-web-redesign-design.md` · plan: `docs/superpowers/plans/2026-12-08-customer-web-redesign.md`
 - การตัดสินใจระหว่างทำ (ทุกบรรทัด `Ruling:`): `.superpowers/sdd/2026-12-08-customer-web-redesign/progress.md` (ไม่อยู่ใน git)
-- จุดสำรอง: `docs/BACKUPS.md` (ข้อ 23–24)
+- จุดสำรอง: `docs/BACKUPS.md` (ข้อ 23–26)
 
-## 9. Voucher ทำงานยังไง (สรุปจากโค้ด)
+## 9. แพ็กเกจบริการ (Voucher) ทำงานยังไง
 
-- **แม่แบบ** (ตาราง `vouchers`, หน้า ผู้ดูแลระบบ › 🎁 Voucher): ชื่อ, ราคาขาย, อายุ (ปี) และสิทธิ์ 3 แบบ
-  - **A เครดิตบริการ (บาท)** · **B เครดิตสินค้า + มูลค่ารวม (บาท)** (มูลค่ารวมคิดให้ = ราคา + เครดิตสินค้า แก้เองได้) · **C จำนวนครั้งบริการ** (ใส่ทีละ 0.5, 0–999)
-- **ขาย** (`POST /api/customers/:id/vouchers`, `server/src/modules/customers.js:161`): ลูกค้าเลือก A/B/C **อย่างเดียว** ตอนซื้อ → สร้าง `customer_vouchers`
-  - A: เครดิต = `opt_a_credit` · B: เครดิต = `opt_b_total_value` · C: จำนวนครั้ง = `opt_c_treatments` · หมดอายุ = วันซื้อ + `validity_years`
-  - บันทึกยอดขายเป็นบิลแยก · แก้แม่แบบทีหลังไม่กระทบบัตรที่ขายแล้ว
-- **ใช้ตอนจ่ายเงิน** (`computeBill`, `server/src/modules/pos.js:21`):
-  - A/B: หักเครดิตได้ไม่เกินยอดที่ต้องจ่ายหลังหักโปรโมชัน — **B หักได้ทั้งบริการและสินค้ารวมกัน ระบบไม่ได้แยกว่าเครดิตสินค้าใช้กับสินค้าเท่านั้น**
-  - C: ใช้ครั้งละ **1 ครั้ง** = ฟรีบริการที่แพงที่สุดในบิล ต้องเหลือ ≥ 1 ครั้ง — **ครึ่งครั้งที่เหลือ (เช่น 1.5 → ใช้ 1 → เหลือ 0.5) ใช้ไม่ได้** (รอเจ้าของร้านบอกความหมายของ 0.5)
-  - ถอยบิลคืนเครดิต/จำนวนครั้งให้
-- ลูกค้าเห็นบัตรของตัวเองที่เว็บลูกค้า › บัญชีของฉัน › บัตรของขวัญ (`GET /api/me/vouchers`) · หน้าบัตรของขวัญแสดงแม่แบบที่ขายอยู่ ซื้อผ่าน LINE
+- **แม่แบบ** (ตาราง `vouchers`, หน้า ผู้ดูแลระบบ › Voucher): ชื่อ, บริการ 1 อย่าง (`service_id`), จำนวนครั้ง (`uses` 1–100), ราคาขาย, อายุ (`validity_months` 1–60), คำอธิบาย (ไม่บังคับ แสดงอย่างเดียว)
+  - แม่แบบเก่า (`service_id` ว่าง = A/B/C) หยุดขายแล้ว เปิดขายไม่ได้จนกว่าจะ "แก้เป็นแพ็กเกจ"
+- **ขาย** (`POST /api/customers/:id/vouchers` → `sellPackage`): สร้าง `customer_vouchers` (option 'C', `remaining_treatments` = `total_uses` = uses, `service_id`, หมดอายุ = วันซื้อ + เดือน) + บิลขายแยก · แก้แม่แบบทีหลังไม่กระทบบัตรที่ขายแล้ว
+- **ใช้ตอนจ่าย** (`computeBill` ใน `pos.js`): บิลต้องมีบรรทัด SERVICE ของบริการนั้น → ส่วนลด = ราคาต่อหน่วยสูงสุดของบรรทัดนั้น (ไม่เกินยอดหลังโปรฯ) ใช้ 1 ครั้ง · บิลละ 1 แพ็กเกจ · ถอยบิลคืน 1 ครั้ง
+  - ปฏิเสธ: บัตรคนอื่น, บัตรแบบเก่า, หมดอายุ/ปิด, ใช้ครบ, บิลไม่มีบริการของแพ็กเกจ
+- **ดู**: `customerVouchers` คืน `used_count`, `used_value` (รวม `orders.voucher_amount` ของบิลที่ COMPLETED), `uses_history`, `usable`, `legacy`
+- **บริการที่ไม่มี Preset** (เช่น ตัดผม) ใส่บิลได้ด้วย `POST /api/sessions/:id/services` (ปุ่ม "เพิ่มบริการ (ไม่ตัดสต๊อก)") ไม่ตัดสต๊อก
+- ลูกค้าเห็นบัตรที่เว็บลูกค้า › บัญชีของฉัน › บัตรของขวัญ (`GET /api/me/vouchers`) · หน้าบัตรของขวัญแสดงแพ็กเกจที่ขายอยู่ ซื้อผ่าน LINE
