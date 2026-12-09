@@ -84,18 +84,20 @@ async function main() {
   const { rows: custRows } = await pool.query('SELECT customer_id FROM customers ORDER BY customer_id');
   const customers = custRows.map((r) => r.customer_id);
 
-  // Voucher ให้ลูกค้า 12 คน
-  for (const cid of customers.slice(3, 15)) {
-    const v = int(1, 8); const opt = pick(['A', 'A', 'B', 'C']);
-    const { rows: [vo] } = await pool.query('SELECT * FROM vouchers WHERE voucher_id=$1', [v]);
+  // แพ็กเกจบริการให้ลูกค้า 12 คน (เฉพาะแพ็กเกจที่เปิดขาย)
+  const { rows: packages } = await pool.query('SELECT * FROM vouchers WHERE service_id IS NOT NULL AND is_active ORDER BY voucher_id');
+  for (const cid of packages.length ? customers.slice(3, 15) : []) {
+    const vo = pick(packages); const left = int(1, vo.uses);
     await pool.query(
-      `INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, purchased_at, expired_at)
-       VALUES ($1,$2,$3,$4,$5, NOW() - interval '40 days', NOW() + ($6 || ' days')::interval)`,
-      [cid, v, opt, opt === 'A' ? vo.opt_a_credit : opt === 'B' ? vo.opt_b_total_value : 0, opt === 'C' ? vo.opt_c_treatments : 0, String(int(60, 700))]);
+      `INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, total_uses, service_id, purchased_at, expired_at)
+       VALUES ($1,$2,'C',0,$3,$4,$5, NOW() - interval '40 days', NOW() + ($6 || ' days')::interval)`,
+      [cid, vo.voucher_id, left, vo.uses, vo.service_id, String(int(60, 300))]);
   }
-  // Voucher หมดอายุ 1 ใบ (ไว้ทดสอบว่าใช้ไม่ได้)
-  await pool.query(`INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, purchased_at, expired_at)
-    VALUES ($1, 1, 'A', 800, NOW() - interval '400 days', NOW() - interval '30 days')`, [customers[16]]);
+  // แพ็กเกจหมดอายุ 1 ใบ (ไว้ทดสอบว่าใช้ไม่ได้)
+  if (packages.length) {
+    await pool.query(`INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, total_uses, service_id, purchased_at, expired_at)
+      VALUES ($1, $2, 'C', 0, 2, $3, $4, NOW() - interval '400 days', NOW() - interval '30 days')`, [customers[16], packages[0].voucher_id, packages[0].uses, packages[0].service_id]);
+  }
 
   // ---------- จำลองการให้บริการย้อนหลังผ่าน API จริง ----------
   await pool.query('ALTER TABLE inventory_logs DISABLE TRIGGER trg_inventory_logs_immutable');

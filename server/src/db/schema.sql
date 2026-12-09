@@ -414,3 +414,4 @@ ALTER TABLE vouchers ALTER COLUMN opt_c_treatments SET DEFAULT 0;
 ALTER TABLE vouchers ALTER COLUMN validity_years SET DEFAULT 1;
 ALTER TABLE customer_vouchers ADD COLUMN service_id INT REFERENCES services(service_id);
 ALTER TABLE customer_vouchers ADD COLUMN total_uses INT;
+UPDATE vouchers SET is_active = FALSE WHERE service_id IS NULL AND is_active;

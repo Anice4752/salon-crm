@@ -55,9 +55,14 @@ export async function seed(db = pool) {
     ('คุณวิภา รักสวย', '0898765432', '1985-11-03', NULL, NULL, $1, NOW()),
     ('คุณกิตติ หล่อเท่', '0861112222', NULL, NULL, 'ลูกค้าประจำ ตัดทุกเดือน', NULL, NULL)`, [await hash('customer1234')]);
 
-  await db.query(`INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, expired_at) VALUES
-    (2, 2, 'A', 5350, 0, NOW() + interval '1 year'),
-    (1, 1, 'C', 0, 1.0, NOW() + interval '1 year')`);
+  // แพ็กเกจบริการ (Voucher แบบเก่า A/B/C ใน schema.sql ถูกหยุดขายแล้ว)
+  await db.query(`INSERT INTO vouchers (voucher_name, service_id, uses, price, validity_months, description) VALUES
+    ('แพ็กเกจตัดผม 6 เดือน', 4, 6, 1800, 6, 'ใช้ได้เดือนละ 1 ครั้ง'),
+    ('แพ็กเกจทรีทเม้นท์ 5 ครั้ง', 5, 5, 2500, 12, NULL)`);
+  await db.query(`INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, total_uses, service_id, expired_at)
+    SELECT c.customer_id, v.voucher_id, 'C', 0, v.uses, v.uses, v.service_id, NOW() + make_interval(months => v.validity_months)
+      FROM (VALUES (2, 'แพ็กเกจตัดผม 6 เดือน'), (1, 'แพ็กเกจทรีทเม้นท์ 5 ครั้ง')) AS c(customer_id, voucher_name)
+      JOIN vouchers v ON v.voucher_name = c.voucher_name`);
 
   await db.query(`INSERT INTO promotions (promo_name, discount_type, discount_value, min_spend, start_date, end_date) VALUES
     ('ลด 10% ต้อนรับลูกค้าใหม่', 'PERCENT', 10, 500, NOW() - interval '1 day', NOW() + interval '60 days'),

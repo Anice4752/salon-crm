@@ -137,25 +137,27 @@ test('FR-01/02/08: สิทธิ์ — Staff เพิ่มสินค้�
   assert.equal((await request(app).post(`/api/products/${id}/adjust`).set(as('manager')).send({ type: 'DAMAGE', quantity: 5, reason: '' })).status, 400);
 });
 
-test('FR-16/17/18 + P7: เช็คบิลหัก Voucher, ปิด Session, โต๊ะว่าง และถอยบิลต้องเป็น Manager', async () => {
-  const s = await openSession('T02', 2); // คุณวิภา มี Voucher A เครดิต 5,350
+test('FR-16/17/18 + P7: เช็คบิลใช้แพ็กเกจ 1 ครั้ง, ปิด Session, โต๊ะว่าง และถอยบิลต้องเป็น Manager', async () => {
+  const s = await openSession('T02', 2); // คุณวิภา มีแพ็กเกจตัดผม 6 ครั้ง
   await request(app).post(`/api/sessions/${s.session_id}/presets`).set(as('staff')).send({ preset_id: 2 }); // 2,500
+  const cut = await request(app).post(`/api/sessions/${s.session_id}/services`).set(as('staff')).send({ service_id: 4 }); // ตัดผม 350 ไม่ตัดสต๊อก
+  assert.equal(cut.status, 201, JSON.stringify(cut.body));
   const { rows: [cv] } = await pool.query('SELECT customer_voucher_id FROM customer_vouchers WHERE customer_id=2');
 
   const quote = await request(app).post(`/api/sessions/${s.session_id}/quote`).set(as('staff')).send({ promo_id: 1, customer_voucher_id: cv.customer_voucher_id });
   assert.equal(quote.status, 200, JSON.stringify(quote.body));
-  assert.equal(quote.body.total, 2500);
-  assert.equal(quote.body.promo_discount, 250);
-  assert.equal(quote.body.voucher_amount, 2250);
-  assert.equal(quote.body.net, 0);
+  assert.equal(quote.body.total, 2850);
+  assert.equal(quote.body.promo_discount, 285);
+  assert.equal(quote.body.voucher_amount, 350);
+  assert.equal(quote.body.net, 2215);
 
   const pay = await request(app).post(`/api/sessions/${s.session_id}/checkout`).set(as('staff'))
     .send({ promo_id: 1, customer_voucher_id: cv.customer_voucher_id, payment_method: 'CASH' });
   assert.equal(pay.status, 200, JSON.stringify(pay.body));
-  assert.equal(pay.body.payment_method, 'VOUCHER');
+  assert.equal(pay.body.payment_method, 'CASH');
   assert.equal(pay.body.status, 'COMPLETED');
-  const left = (await pool.query('SELECT remaining_credit FROM customer_vouchers WHERE customer_voucher_id=$1', [cv.customer_voucher_id])).rows[0];
-  assert.equal(left.remaining_credit, 3100);
+  const left = (await pool.query('SELECT remaining_treatments FROM customer_vouchers WHERE customer_voucher_id=$1', [cv.customer_voucher_id])).rows[0];
+  assert.equal(Number(left.remaining_treatments), 5);
 
   const tables = await request(app).get('/api/tables').set(as('staff'));
   assert.equal(tables.body.find((t) => t.table_number === 'T02').status, 'FREE');
@@ -164,13 +166,13 @@ test('FR-16/17/18 + P7: เช็คบิลหัก Voucher, ปิด Sessio
   const v = await request(app).post(`/api/orders/${pay.body.order_id}/void`).set(as('manager')).send({ reason: 'คิดเงินผิด' });
   assert.equal(v.status, 200);
   assert.equal(v.body.status, 'VOIDED');
-  const back = (await pool.query('SELECT remaining_credit FROM customer_vouchers WHERE customer_voucher_id=$1', [cv.customer_voucher_id])).rows[0];
-  assert.equal(back.remaining_credit, 5350);
+  const back = (await pool.query('SELECT remaining_treatments FROM customer_vouchers WHERE customer_voucher_id=$1', [cv.customer_voucher_id])).rows[0];
+  assert.equal(Number(back.remaining_treatments), 6);
   const audit = await pool.query(`SELECT action FROM audit_logs WHERE action IN ('CONFIRM_PAYMENT','VOID_ORDER')`);
   assert.equal(audit.rowCount, 2);
 });
 
-test('Package (Option C) ใช้ 1 ครั้ง = ฟรีบริการราคาสูงสุด และมี QR PromptPay เมื่อมียอดค้าง', async () => {
+test('แพ็กเกจทรีทเม้นท์ใช้ 1 ครั้ง = ฟรีบริการของแพ็กเกจ และมี QR PromptPay เมื่อมียอดค้าง', async () => {
   const s = await openSession('T03', 1);
   await request(app).post(`/api/sessions/${s.session_id}/presets`).set(as('staff')).send({ preset_id: 4 }); // 600
   await request(app).post(`/api/sessions/${s.session_id}/products`).set(as('staff')).send({ product_id: 4, quantity: 2 }); // 240
