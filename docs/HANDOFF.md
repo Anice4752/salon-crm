@@ -4,12 +4,12 @@
 
 ## 1. ตอนนี้อยู่ตรงไหน
 
-- แบรนช์ **`feat/customer-web-redesign`** ทั้งหมด 20 commit บน `main` อยู่ในเครื่องเท่านั้น **ยังไม่ merge ยังไม่ push**
+- แบรนช์ **`feat/customer-web-redesign`** ทั้งหมด 20 commit บน `main` merge เข้า `main` และ push แล้ว
 - งาน: เว็บลูกค้าดีไซน์ใหม่ของเพื่อน (https://github.com/Mel9n/my88-salon commit `4964a47`) + จองโต๊ะ + ข้อมูลสุขภาพมีประวัติ + เวลาจองรายวัน + สมัครทางเดียว
 - ทำครบ 16 task + review รอบสุดท้าย + แก้ 3 ข้อจาก review แล้ว (commit `70affa4`, `70cc34a`)
-- **ต่อจากนั้น (9 ธ.ค.) แบรนช์ `feat/service-packages` (แตกจาก `feat/customer-web-redesign` ยังไม่ push):** Voucher แบบง่าย = **แพ็กเกจบริการ** + ปุ่ม "เพิ่มบริการ (ไม่ตัดสต๊อก)" — ทำครบ 8 task (spec `docs/superpowers/specs/2026-12-09-service-packages-design.md`, plan `docs/superpowers/plans/2026-12-09-service-packages.md`) migration `2026-12-09-service-packages.sql` รันบน Neon แล้ว
-- **ต่อจากนั้นอีก (9 ธ.ค.) แบรนช์ `feat/bill-correction` (แตกจาก `feat/service-packages` ยังไม่ push):** ปุ่ม "แก้ไขบิล" = ถอยบิล + เปิดบิลใหม่พร้อมรายการเดิม (spec `docs/superpowers/specs/2026-12-09-bill-correction-design.md`, plan `docs/superpowers/plans/2026-12-09-bill-correction.md`) migration `2026-12-09-bill-correction.sql` รันบน Neon แล้ว
-- **รอ:** เจ้าของร้านทดสอบในเครื่องตาม `docs/CHANGES-2026-12.md` ข้อ 23, 24 และ 25 → สั่ง merge เข้า `main` → push (push = deploy อัตโนมัติ)
+- **ต่อจากนั้น (9 ธ.ค.) แบรนช์ `feat/service-packages` (แตกจาก `feat/customer-web-redesign`):** Voucher แบบง่าย = **แพ็กเกจบริการ** + ปุ่ม "เพิ่มบริการ (ไม่ตัดสต๊อก)" — ทำครบ 8 task (spec `docs/superpowers/specs/2026-12-09-service-packages-design.md`, plan `docs/superpowers/plans/2026-12-09-service-packages.md`) migration `2026-12-09-service-packages.sql` รันบน Neon แล้ว
+- **ต่อจากนั้นอีก (9 ธ.ค.) แบรนช์ `feat/bill-correction` (แตกจาก `feat/service-packages`):** ปุ่ม "แก้ไขบิล" = ถอยบิล + เปิดบิลใหม่พร้อมรายการเดิม (spec `docs/superpowers/specs/2026-12-09-bill-correction-design.md`, plan `docs/superpowers/plans/2026-12-09-bill-correction.md`) migration `2026-12-09-bill-correction.sql` รันบน Neon แล้ว
+- **push แล้ว (9 ธ.ค. 2026):** เจ้าของร้านทดสอบข้อ 23, 24, 25 ผ่าน → fast-forward `main` เป็น `f48baa1` แล้ว push (6167141..f48baa1) + tag `release/customer-web-redesign`, `release/service-packages`, `release/bill-correction` · API บน Render มี route แก้ไขบิลแล้ว · migration ทั้ง 3 ไฟล์รันบน Neon ก่อนหน้านี้แล้ว
 - tag `release/customer-web-redesign` + zip อยู่ที่ commit `881c2c3` (ก่อนแก้ 3 ข้อ) · bundle `salon-crm-full-history.bundle` อัปเดตหลังแก้แล้ว
 
 ## 2. คำถามที่ยังค้างกับเจ้าของร้าน
