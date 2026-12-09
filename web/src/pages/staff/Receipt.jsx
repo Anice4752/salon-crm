@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router';
 import { useApi } from '../../lib/hooks.js';
 import { baht, dateTime, PAYMENT_LABEL } from '../../lib/format.js';
 import { Spinner } from '../../components/ui.jsx';
+import { voidLine } from '../../lib/bills.js';
 
 export default function Receipt() {
   const { id } = useParams();
@@ -19,9 +20,21 @@ export default function Receipt() {
           <h1>ใบเสร็จรับเงิน {r.receipt_no}</h1>
           <div className="text-xs">{dateTime(r.order_date)}</div>
         </div>
-        {r.status === 'VOIDED' && <div className="my-2 border-2 border-red-600 p-1 text-center font-bold text-red-600">ยกเลิกแล้ว: {r.void_reason}</div>}
+        {r.status === 'VOIDED' && (
+          <div className="my-2 border-2 border-red-600 p-1 text-center text-red-700">
+            <div className="font-bold">ยกเลิกแล้ว</div>
+            <div className="text-xs">{voidLine(r)}</div>
+            {r.corrected_by && <div className="text-xs">แก้ไขเป็นบิล <Link className="underline print:no-underline" to={r.corrected_by.status === 'IN_SERVICE' ? `/sessions/${r.corrected_by.session_id}` : `/receipt/${r.corrected_by.order_id}`}>{r.corrected_by.receipt_no}</Link>{r.corrected_by.status === 'IN_SERVICE' ? ' (ค้างจ่าย)' : ''}</div>}
+          </div>
+        )}
+        {r.corrects && (
+          <div className="my-2 border border-dashed border-stone-500 p-1 text-center text-xs">
+            <div>แก้ไขจากบิล <Link className="underline print:no-underline" to={`/receipt/${r.corrects.order_id}`}>{r.corrects.receipt_no}</Link></div>
+            <div>{voidLine(r.corrects)}</div>
+          </div>
+        )}
         <div className="my-2 border-t border-dashed" />
-        <div>ลูกค้า: {r.customer_name || '-'} {r.table_number && `· โต๊ะ ${r.table_number}`}</div>
+        <div>ลูกค้า: {r.customer_name || '-'} {r.table_number ? `· โต๊ะ ${r.table_number}` : r.corrects ? '· บิลแก้ไข' : ''}</div>
         <div className="my-2 border-t border-dashed" />
         {r.lines.map((l) => (
           <div key={l.order_detail_id} className="flex justify-between gap-2">

@@ -25,7 +25,7 @@ export default function SessionScreen() {
 
   return (
     <View style={s.screen}>
-      <Stack.Screen options={{ title: `โต๊ะ ${ses.table_number}` }} />
+      <Stack.Screen options={{ title: ses.table_number ? `โต๊ะ ${ses.table_number}` : 'แก้ไขบิล' }} />
       <ScrollView contentContainerStyle={[s.pad, { paddingBottom: 110 + insets.bottom }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Card>
           <Text style={{ fontSize: 20, fontWeight: '700' }} onPress={() => router.push(`/customer/${ses.customer_id}`)}>{ses.customer_name}</Text>
@@ -360,7 +360,7 @@ function Checkout({ visible, ses, onClose }) {
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
-        <H>เช็คบิล · โต๊ะ {ses.table_number}</H>
+        <H>เช็คบิล · {ses.table_number ? `โต๊ะ ${ses.table_number}` : 'แก้ไขบิล'}</H>
         <Muted>แพ็กเกจของลูกค้า (บิลละ 1 แพ็กเกจ)</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip active={!voucherId} label="ไม่ใช้" onPress={() => setVoucherId(null)} />

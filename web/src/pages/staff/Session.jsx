@@ -8,6 +8,7 @@ import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { orderPresetsForBooking } from '../../lib/presets.js';
 import { formulaChanges, formulaError } from '../../lib/formula.js';
 import { cardSummary, usableForBill } from '../../lib/packages.js';
+import { voidLine } from '../../lib/bills.js';
 import { AllergyBanner, BirthdayTag, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 const AVAIL = {
@@ -48,8 +49,8 @@ export default function SessionPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link to="/tables" className="text-sm text-brand-600">← กลับหน้าโต๊ะ</Link>
-          <h1 className="text-2xl font-bold">โต๊ะ {s.table_number} · <Link className="hover:underline" to={`/customers/${s.customer_id}`}>{s.customer_name}</Link> <BirthdayTag today={s.birthday_today} month={s.birthday_month} /></h1>
+          {s.table_number ? <Link to="/tables" className="text-sm text-brand-600">← กลับหน้าโต๊ะ</Link> : <Link to="/orders" className="text-sm text-brand-600">← กลับหน้าบิล</Link>}
+          <h1 className="text-2xl font-bold">{s.table_number ? `โต๊ะ ${s.table_number}` : `แก้ไขบิล ${s.corrects?.receipt_no || ''}`} · <Link className="hover:underline" to={`/customers/${s.customer_id}`}>{s.customer_name}</Link> <BirthdayTag today={s.birthday_today} month={s.birthday_month} /></h1>
           <p className="text-sm text-stone-500">ช่าง {s.staff_name} · {s.phone} · ⏱ {minutes(s.elapsed_minutes)} {!open && `· ${s.status}`}</p>
         </div>
         {open && (
@@ -60,6 +61,11 @@ export default function SessionPage() {
         )}
       </div>
 
+      {s.corrects && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+          <b>บิลแก้ไขของ {s.corrects.receipt_no}</b> — {voidLine(s.corrects)} · แก้รายการแล้วกดเช็คบิลเพื่อรับเงินใหม่
+        </div>
+      )}
       <AllergyBanner allergies={s.allergy_alert} />
 
       <div className="grid gap-4 lg:grid-cols-5">
