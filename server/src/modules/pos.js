@@ -226,8 +226,10 @@ router.put('/promotions/:id', requireStaff('manager'), ah(async (req, res) => {
   res.json(p);
 }));
 
-// รายการที่ขายได้ (ซ่อนที่หยุดขาย)
-router.get('/vouchers', ah(async (_req, res) => res.json((await query('SELECT * FROM vouchers WHERE is_active ORDER BY price')).rows)));
+// แพ็กเกจที่ขายได้ (ซ่อนที่หยุดขายและแบบเก่า) + ชื่อบริการ/ราคาปกติ
+router.get('/vouchers', ah(async (_req, res) => res.json((await query(
+  `SELECT v.*, s.service_name, s.price AS service_price, (s.price * v.uses) AS regular_price
+     FROM vouchers v JOIN services s USING (service_id) WHERE v.is_active ORDER BY v.price, v.voucher_id`)).rows)));
 
 // ---------------- จัดการ Voucher (admin) ----------------
 const who = (req) => ({ staffId: req.user.sub, ip: req.ip });

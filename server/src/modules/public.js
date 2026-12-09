@@ -32,8 +32,11 @@ export async function buildCatalog(db) {
   const categories = await db.query(`SELECT DISTINCT c.category_id, c.category_name FROM service_categories c
                 JOIN services s USING (category_id) ORDER BY c.category_id`);
   const services = await db.query('SELECT service_id, service_name, category_id, price, duration_minutes FROM services ORDER BY service_id');
-  const vouchers = await db.query(`SELECT voucher_id, voucher_name, price, opt_a_credit, opt_b_product_credit, opt_b_total_value, opt_c_treatments, validity_years
-                FROM vouchers WHERE is_active ORDER BY price, voucher_id`);
+  // แพ็กเกจที่เปิดขาย (แบบเก่า A/B/C ไม่แสดง) + ราคาปกติ = ราคาบริการ × จำนวนครั้ง
+  const vouchers = await db.query(`SELECT v.voucher_id, v.voucher_name, v.price, s.service_name, v.uses, v.validity_months, v.description,
+                       (s.price * v.uses) AS regular_price
+                  FROM vouchers v JOIN services s USING (service_id)
+                 WHERE v.is_active ORDER BY v.price, v.voucher_id`);
   const products = await db.query(`SELECT p.product_id, p.product_name, c.category_name, p.price, p.unit
                 FROM products p LEFT JOIN product_categories c USING (category_id)
                WHERE p.price > 0 ORDER BY c.category_name NULLS LAST, p.product_name`);

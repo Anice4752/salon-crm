@@ -401,3 +401,16 @@ CREATE INDEX idx_sessions_status       ON service_sessions(status);
 CREATE INDEX idx_sessions_table        ON service_sessions(table_number);
 CREATE INDEX idx_audit_staff           ON audit_logs(staff_id);
 CREATE INDEX idx_audit_action          ON audit_logs(action);
+
+-- [EXT] 2026-12-09 แพ็กเกจบริการ (แทน Voucher A/B/C) — ตรงกับ migrations/2026-12-09-service-packages.sql
+ALTER TABLE vouchers ADD COLUMN service_id INT REFERENCES services(service_id);
+ALTER TABLE vouchers ADD COLUMN uses INT;
+ALTER TABLE vouchers ADD COLUMN validity_months INT;
+ALTER TABLE vouchers ADD COLUMN description VARCHAR(200);
+ALTER TABLE vouchers ALTER COLUMN opt_a_credit SET DEFAULT 0;
+ALTER TABLE vouchers ALTER COLUMN opt_b_product_credit SET DEFAULT 0;
+ALTER TABLE vouchers ALTER COLUMN opt_b_total_value SET DEFAULT 0;
+ALTER TABLE vouchers ALTER COLUMN opt_c_treatments SET DEFAULT 0;
+ALTER TABLE vouchers ALTER COLUMN validity_years SET DEFAULT 1;
+ALTER TABLE customer_vouchers ADD COLUMN service_id INT REFERENCES services(service_id);
+ALTER TABLE customer_vouchers ADD COLUMN total_uses INT;

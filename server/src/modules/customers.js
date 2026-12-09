@@ -162,7 +162,7 @@ router.get('/:id/vouchers', requireStaff(), ah(async (req, res) => res.json(awai
 router.post('/:id/vouchers', requireStaff(), ah(async (req, res) => {
   const d = parse(z.object({
     voucher_id: z.coerce.number().int(),
-    option_selected: z.enum(['A', 'B', 'C']),
+    option_selected: z.enum(['A', 'B', 'C']).optional(), // แอปรุ่นเก่ายังส่งมา — แพ็กเกจไม่ใช้แล้ว
     payment_method: z.enum(['CASH', 'TRANSFER', 'PROMPTPAY']),
   }), req.body);
   const cv = await withTransaction(async (db) => {
