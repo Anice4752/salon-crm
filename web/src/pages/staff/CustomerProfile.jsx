@@ -5,6 +5,7 @@ import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { healthAnswerRows, healthSourceText } from '../../lib/tables-health.js';
+import { cardSummary } from '../../lib/packages.js';
 import { AllergyBanner, BirthdayTag, Empty, ErrorText, Field, Modal, PageHeader, PhotoThumb, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 export default function CustomerProfile() {
@@ -25,7 +26,7 @@ export default function CustomerProfile() {
   return (
     <div className="space-y-4">
       <PageHeader title={<>{c.customer_name} <BirthdayTag today={c.birthday_today} month={c.birthday_month} /></>} subtitle={`${c.phone} · วันเกิด ${date(c.dob)} ${c.has_account ? '· ลงทะเบียนผ่าน QR แล้ว' : ''}`}
-        actions={<>{c.has_account && <button className="btn-secondary" onClick={resetPassword}>ตั้งรหัสผ่านใหม่</button>}<button className="btn-secondary" onClick={() => setSell(true)}>ขาย Voucher/Package</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
+        actions={<>{c.has_account && <button className="btn-secondary" onClick={resetPassword}>ตั้งรหัสผ่านใหม่</button>}<button className="btn-secondary" onClick={() => setSell(true)}>ขายแพ็กเกจ</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
       <AllergyBanner allergies={c.allergy_alert} />
       {c.notes && <div className="card text-sm"><b>บันทึกส่วนตัว:</b> {c.notes}</div>}
       <MemberInfo c={c} />
@@ -53,13 +54,16 @@ export default function CustomerProfile() {
           </div>
         </section>
         <section className="card h-fit">
-          <h2 className="mb-3 font-semibold">Voucher / Package</h2>
+          <h2 className="mb-3 font-semibold">แพ็กเกจ (Voucher)</h2>
           {c.vouchers.length === 0 && <Empty>ไม่มี</Empty>}
           {c.vouchers.map((v) => (
             <div key={v.customer_voucher_id} className={`mb-2 rounded-lg border p-3 text-sm ${v.usable ? 'border-emerald-200 bg-emerald-50' : 'border-stone-200 opacity-60'}`}>
-              <div className="font-medium">{v.voucher_name} · ตัวเลือก {v.option_selected}</div>
-              <div>{v.option_selected === 'C' ? `เหลือ ${v.remaining_treatments} ครั้ง` : `เครดิตคงเหลือ ${baht(v.remaining_credit)}`}</div>
+              <div className="font-medium">{v.voucher_name}</div>
+              <div>{cardSummary(v)}</div>
+              {!v.legacy && <div>ใช้ไปแล้ว {v.used_count} จาก {v.total_uses} ครั้ง · มูลค่า {baht(v.used_value)}</div>}
+              {v.description && <div className="text-xs text-stone-600">{v.description}</div>}
               <div className="text-xs text-stone-500">หมดอายุ {date(v.expired_at)}</div>
+              {v.uses_history?.length > 0 && <div className="text-xs text-stone-500">ใช้เมื่อ: {v.uses_history.map((u) => date(u.used_at)).join(', ')}</div>}
             </div>
           ))}
         </section>
@@ -127,29 +131,28 @@ function EditCustomer({ open, c, onClose, onSaved }) {
 
 function SellVoucher({ open, customerId, onClose, onSaved }) {
   const vouchers = useApi(open ? '/vouchers' : null);
-  const [f, setF] = useState({ voucher_id: '', option_selected: 'A', payment_method: 'CASH' });
+  const [f, setF] = useState({ voucher_id: '', payment_method: 'CASH' });
   const [err, setErr] = useState(null);
   const toast = useToast();
   const v = vouchers.data?.find((x) => String(x.voucher_id) === f.voucher_id);
   const [busy, run] = useBusy();
   const save = async () => {
-    try { await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { ...f, voucher_id: Number(f.voucher_id) } }); toast('ขาย Voucher แล้ว'); onSaved(); onClose(); } catch (e) { setErr(e); }
+    try { await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { ...f, voucher_id: Number(f.voucher_id) } }); toast('ขายแพ็กเกจแล้ว'); onSaved(); onClose(); } catch (e) { setErr(e); }
   };
   return (
-    <Modal open={open} title="ขาย Voucher / Package" onClose={onClose}>
+    <Modal open={open} title="ขายแพ็กเกจ" onClose={onClose}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
-        <Field label="Voucher">
+        <Field label="แพ็กเกจ">
           <select className="input" value={f.voucher_id} onChange={(e) => setF({ ...f, voucher_id: e.target.value })}>
             <option value="">— เลือก —</option>
-            {vouchers.data?.map((x) => <option key={x.voucher_id} value={x.voucher_id}>{x.voucher_name}</option>)}
+            {vouchers.data?.map((x) => <option key={x.voucher_id} value={x.voucher_id}>{x.voucher_name} ({baht(x.price)})</option>)}
           </select>
         </Field>
         {v && (
-          <div className="space-y-2">
-            {[['A', `เครดิตบริการ ${baht(v.opt_a_credit)}`], ['B', `เครดิตรวม ${baht(v.opt_b_total_value)} (รวมเครดิตสินค้า ${baht(v.opt_b_product_credit)})`], ['C', `Package ทรีทเม้นท์ ${v.opt_c_treatments} ครั้ง`]].map(([k, label]) => (
-              <label key={k} className="flex items-center gap-2 text-sm"><input type="radio" checked={f.option_selected === k} onChange={() => setF({ ...f, option_selected: k })} /> ตัวเลือก {k}: {label}</label>
-            ))}
-            <div className="text-xs text-stone-500">อายุ {v.validity_years} ปี · ราคา {baht(v.price)}</div>
+          <div className="rounded-lg bg-stone-50 p-3 text-sm" role="status">
+            <div className="font-medium">{v.service_name} × {v.uses} ครั้ง · อายุ {v.validity_months} เดือน</div>
+            <div>ราคา {baht(v.price)}{Number(v.regular_price) > Number(v.price) && ` (ราคาปกติ ${baht(v.regular_price)})`}</div>
+            {v.description && <div className="text-xs text-stone-600">{v.description}</div>}
           </div>
         )}
         <Field label="ชำระโดย">

@@ -127,7 +127,7 @@ router.post('/sessions/:id/checkout', requireStaff(), ah(async (req, res) => {
 export async function receipt(orderId) {
   const { rows: [o] } = await query(
     `SELECT o.*, c.customer_name, c.phone, s.table_number, s.opened_at, s.closed_at, st.staff_name AS cashier_name,
-            vs.staff_name AS voided_by_name, v.voucher_name, cv.option_selected, cv.remaining_credit, cv.remaining_treatments
+            vs.staff_name AS voided_by_name, v.voucher_name, cv.option_selected, cv.remaining_credit, cv.remaining_treatments, cv.total_uses, (cv.customer_voucher_id IS NOT NULL AND cv.service_id IS NULL) AS voucher_legacy
        FROM orders o
        LEFT JOIN customers c USING (customer_id)
        LEFT JOIN service_sessions s ON s.session_id = o.session_id

@@ -28,14 +28,14 @@ export default function Receipt() {
             <span>{l.preset_name || l.service_name || l.product_name}{l.quantity > 1 && ` x${l.quantity}`}</span><span>{baht(l.subtotal)}</span>
           </div>
         ))}
-        {r.lines.length === 0 && r.voucher_amount === 0 && <div>ซื้อ Voucher</div>}
+        {r.lines.length === 0 && r.voucher_amount === 0 && <div>ซื้อแพ็กเกจ</div>}
         <div className="my-2 border-t border-dashed" />
         <div className="flex justify-between"><span>รวม</span><span>{baht(r.total_amount)}</span></div>
         {r.promotions.map((p) => <div key={p.order_promo_id} className="flex justify-between"><span>{p.promo_name}</span><span>-{baht(p.discount_amount)}</span></div>)}
-        {r.voucher_amount > 0 && <div className="flex justify-between"><span>{r.voucher_name}{r.voucher_treatments > 0 ? ' (1 ครั้ง)' : ''}</span><span>-{baht(r.voucher_amount)}</span></div>}
+        {r.voucher_amount > 0 && <div className="flex justify-between"><span>{r.voucher_name}{r.voucher_treatments > 0 ? ' (ใช้ 1 ครั้ง)' : ''}</span><span>-{baht(r.voucher_amount)}</span></div>}
         <div className="flex justify-between text-base font-bold"><span>สุทธิ</span><span>{baht(r.net_amount)}</span></div>
         <div className="flex justify-between"><span>ชำระโดย</span><span>{PAYMENT_LABEL[r.payment_method] || r.payment_method}</span></div>
-        {r.customer_voucher_id && <div className="mt-1 text-xs">คงเหลือ: {r.option_selected === 'C' ? `${r.remaining_treatments} ครั้ง` : baht(r.remaining_credit)}</div>}
+        {r.customer_voucher_id && <div className="mt-1 text-xs">แพ็กเกจคงเหลือ: {r.voucher_legacy ? (r.option_selected === 'C' ? `${Number(r.remaining_treatments)} ครั้ง` : baht(r.remaining_credit)) : `${Number(r.remaining_treatments)}/${r.total_uses} ครั้ง`}</div>}
         <div className="my-2 border-t border-dashed" />
         <div className="text-center text-xs">รับเงินโดย {r.cashier_name} · ขอบคุณที่ใช้บริการ</div>
       </div>

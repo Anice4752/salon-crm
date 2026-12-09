@@ -1,32 +1,32 @@
-// จัดการ Voucher (บัตรของขวัญ): เพิ่ม / แก้ไข / หยุดขาย-เปิดขาย / ลบ (ลบได้เฉพาะที่ยังไม่เคยขาย)
+// จัดการแพ็กเกจบริการ (Voucher): บริการ 1 อย่าง × จำนวนครั้ง, ราคา, อายุ (เดือน), คำอธิบาย
+// เพิ่ม / แก้ไข / หยุดขาย-เปิดขาย / ลบ (ลบได้เฉพาะที่ยังไม่เคยขาย) · Voucher แบบเก่า (A/B/C) เปิดขายไม่ได้ ต้องแก้ไขให้เป็นแพ็กเกจก่อน
 // เปลี่ยนแล้วเว็บลูกค้าเห็นภายใน 1 นาที; บัตรที่ขายไปแล้วไม่เปลี่ยนตาม
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
-import { initVoucherForm, recalcVoucherTotal, updateVoucherForm } from '../../lib/voucher-form.js';
-
-const NUM = ['price', 'opt_a_credit', 'opt_b_product_credit', 'opt_b_total_value', 'opt_c_treatments', 'validity_years'];
+import { initVoucherForm, toVoucherBody } from '../../lib/voucher-form.js';
+import { packageSavings } from '../../lib/packages.js';
 
 export default function Vouchers() {
   const { data, error, reload } = useApi('/vouchers/all');
-  const [f, setF] = useState(null); // { id?, ...form, autoTotal }
+  const services = useApi('/services');
+  const [f, setF] = useState(null); // { id?, sold?, legacy?, ...form }
   const [err, setErr] = useState(null);
   const { confirm } = useDialog();
   const toast = useToast();
   const [busy, run] = useBusy();
 
-  const set = (k, val) => setF((cur) => updateVoucherForm(cur, k, val));
+  const set = (k, val) => setF((cur) => ({ ...cur, [k]: val }));
   const openNew = () => { setErr(null); setF(initVoucherForm()); };
-  const openEdit = (v) => { setErr(null); setF({ ...initVoucherForm(v), id: v.voucher_id, sold: v.sold_count }); };
+  const openEdit = (v) => { setErr(null); setF({ ...initVoucherForm(v), id: v.voucher_id, sold: v.sold_count, legacy: v.legacy }); };
 
   const save = async () => {
     setErr(null);
-    const body = { voucher_name: f.voucher_name, ...Object.fromEntries(NUM.map((k) => [k, f[k] === '' ? undefined : Number(f[k])])) };
     try {
-      await api(f.id ? `/vouchers/${f.id}` : '/vouchers', { method: f.id ? 'PUT' : 'POST', body });
-      toast(f.id ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่ม Voucher แล้ว');
+      await api(f.id ? `/vouchers/${f.id}` : '/vouchers', { method: f.id ? 'PUT' : 'POST', body: toVoucherBody(f) });
+      toast(f.id ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มแพ็กเกจแล้ว');
       setF(null); reload();
     } catch (e) { setErr(e); }
   };
@@ -45,57 +45,73 @@ export default function Vouchers() {
     try { await api(`/vouchers/${v.voucher_id}`, { method: 'DELETE' }); toast('ลบแล้ว'); reload(); } catch (e) { toast(e.message, 'error'); }
   };
 
-  const num = (k, label, step = '1', hint) => (
-    <Field label={label} hint={hint}><input className="input" type="number" inputMode="decimal" min="0" step={step} value={f[k]} onChange={(e) => set(k, e.target.value)} /></Field>
+  const num = (k, label, hint) => (
+    <Field label={label} hint={hint}><input className="input" type="number" inputMode="numeric" min="1" step="1" value={f[k]} onChange={(e) => set(k, e.target.value)} /></Field>
   );
+  const service = f && services.data?.find((s) => String(s.service_id) === f.service_id);
+  const calc = f && packageSavings({ servicePrice: service?.price, uses: f.uses, price: f.price });
 
   return (
     <>
-      <PageHeader title="Voucher (บัตรของขวัญ)" subtitle="เปลี่ยนแล้วเว็บลูกค้าเห็นภายใน 1 นาที · บัตรที่ขายไปแล้วไม่เปลี่ยนตาม"
-        actions={<button className="btn-primary" onClick={openNew}>+ เพิ่ม Voucher</button>} />
+      <PageHeader title="Voucher (แพ็กเกจบริการ)" subtitle="แพ็กเกจละ 1 บริการ × จำนวนครั้ง · เปลี่ยนแล้วเว็บลูกค้าเห็นภายใน 1 นาที · บัตรที่ขายไปแล้วไม่เปลี่ยนตาม"
+        actions={<button className="btn-primary" onClick={openNew}>+ เพิ่มแพ็กเกจ</button>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
         <table className="table table-actions">
           <thead><tr>
-            <th scope="col">Voucher</th><th scope="col" className="text-right">ราคา</th>
-            <th scope="col">สิทธิ์ A / B / C</th><th scope="col" className="text-right">อายุ</th>
+            <th scope="col">แพ็กเกจ</th><th scope="col">บริการ × ครั้ง</th><th scope="col" className="text-right">ราคา</th>
+            <th scope="col" className="text-right">อายุ</th>
             <th scope="col" className="text-right">ขายแล้ว</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th>
           </tr></thead>
           <tbody>{data?.map((v) => (
             <tr key={v.voucher_id} className={v.is_active ? '' : 'text-stone-500'}>
-              <td className="font-medium">{v.voucher_name}</td>
-              <td className="text-right">{baht(v.price)}</td>
-              <td className="text-sm">A: เครดิต {baht(v.opt_a_credit)}<br />B: รวม {baht(v.opt_b_total_value)} (สินค้า {baht(v.opt_b_product_credit)})<br />C: {Number(v.opt_c_treatments)} ครั้ง</td>
-              <td className="text-right">{v.validity_years} ปี</td>
+              <td className="font-medium">
+                {v.voucher_name}
+                {v.description && <div className="text-xs font-normal text-stone-600">{v.description}</div>}
+              </td>
+              <td className="text-sm">{v.legacy ? <span className="badge bg-amber-100 text-amber-900">แบบเดิม (A/B/C)</span> : `${v.service_name} × ${v.uses} ครั้ง`}</td>
+              <td className="text-right">
+                {!v.legacy && Number(v.regular_price) > Number(v.price) && <div className="text-xs text-stone-500 line-through">{baht(v.regular_price)}</div>}
+                {baht(v.price)}
+              </td>
+              <td className="text-right">{v.legacy ? `${v.validity_years} ปี` : `${v.validity_months} เดือน`}</td>
               <td className="text-right">{v.sold_count} ใบ</td>
               <td>{v.is_active ? <span className="badge bg-emerald-100 text-emerald-800">ขายอยู่</span> : <span className="badge bg-stone-200 text-stone-700">หยุดขาย</span>}</td>
               <td className="whitespace-nowrap">
-                <button className="btn-link" onClick={() => openEdit(v)}>แก้ไข</button>{' '}
-                <button className="btn-link" onClick={() => toggle(v)}>{v.is_active ? 'หยุดขาย' : 'เปิดขาย'}</button>{' '}
+                <button className="btn-link" onClick={() => openEdit(v)}>{v.legacy ? 'แก้เป็นแพ็กเกจ' : 'แก้ไข'}</button>{' '}
+                {(!v.legacy || v.is_active) && <><button className="btn-link" onClick={() => toggle(v)}>{v.is_active ? 'หยุดขาย' : 'เปิดขาย'}</button>{' '}</>}
                 {v.sold_count === 0 && <button className="btn-link text-red-700" onClick={() => remove(v)}>ลบ</button>}
               </td>
             </tr>
           ))}</tbody>
         </table>
       </div>
-      <Modal open={Boolean(f)} title={f?.id ? 'แก้ไข Voucher' : 'เพิ่ม Voucher'} onClose={() => setF(null)}>
+      <Modal open={Boolean(f)} title={f?.id ? 'แก้ไขแพ็กเกจ' : 'เพิ่มแพ็กเกจ'} onClose={() => setF(null)}>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             {f.id && f.sold > 0 && <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">ขายไปแล้ว {f.sold} ใบ — การแก้ไขมีผลกับการขายครั้งต่อไปเท่านั้น บัตรเดิมของลูกค้าไม่เปลี่ยน</p>}
-            <Field label="ชื่อ Voucher"><input className="input" value={f.voucher_name} maxLength={100} placeholder="เช่น Voucher 5,000" onChange={(e) => set('voucher_name', e.target.value)} /></Field>
-            <div className="grid grid-cols-2 gap-3">
-              {num('price', 'ราคาขาย (บาท)', '0.01')}
-              {num('validity_years', 'อายุ (ปี)', '1')}
+            {f.legacy && <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">Voucher แบบเดิม — เลือกบริการและจำนวนครั้งเพื่อเปลี่ยนเป็นแพ็กเกจ</p>}
+            <Field label="ชื่อแพ็กเกจ"><input className="input" value={f.voucher_name} maxLength={100} placeholder="เช่น แพ็กเกจตัดผม 6 เดือน" onChange={(e) => set('voucher_name', e.target.value)} /></Field>
+            <Field label="บริการ">
+              <select className="input" value={f.service_id} onChange={(e) => set('service_id', e.target.value)}>
+                <option value="">— เลือกบริการ —</option>
+                {services.data?.map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name} ({baht(s.price)})</option>)}
+              </select>
+            </Field>
+            <div className="grid grid-cols-3 gap-3">
+              {num('uses', 'จำนวนครั้ง')}
+              <Field label="ราคาขาย (บาท)"><input className="input" type="number" inputMode="decimal" min="0" step="0.01" value={f.price} onChange={(e) => set('price', e.target.value)} /></Field>
+              {num('validity_months', 'อายุ (เดือน)')}
             </div>
-            {num('opt_a_credit', 'A: เครดิตบริการ (บาท)', '0.01')}
-            <div className="grid grid-cols-2 gap-3">
-              {num('opt_b_product_credit', 'B: เครดิตสินค้า (บาท)', '0.01')}
-              <div>
-                {num('opt_b_total_value', 'B: มูลค่ารวม (บาท)', '0.01', f.autoTotal ? 'คิดให้อัตโนมัติ = ราคา + เครดิตสินค้า' : 'กำหนดเอง (ไม่คิดตามราคา)')}
-                {!f.autoTotal && <button type="button" className="btn-link mt-1 text-xs" onClick={() => setF((cur) => recalcVoucherTotal(cur))}>คิดใหม่ = ราคา + เครดิตสินค้า</button>}
-              </div>
-            </div>
-            {num('opt_c_treatments', 'C: จำนวนครั้งบริการ (ทีละ 0.5)', '0.5')}
+            {calc && (
+              <p className={`rounded p-2 text-sm ${calc.savings > 0 ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'}`} role="status">
+                ราคาปกติ {baht(calc.regular)} ({baht(service.price)} × {f.uses || 0} ครั้ง) ·{' '}
+                {calc.savings > 0 ? `ลูกค้าประหยัด ${baht(calc.savings)}` : 'ราคาขายไม่ต่ำกว่าราคาปกติ ลูกค้าไม่ได้ประหยัด'}
+              </p>
+            )}
+            <Field label="คำอธิบาย (ไม่บังคับ)" hint="แสดงให้ลูกค้าและพนักงานเห็น เช่น ใช้ได้เดือนละ 1 ครั้ง — ระบบไม่บังคับเงื่อนไขนี้">
+              <input className="input" value={f.description} maxLength={200} onChange={(e) => set('description', e.target.value)} />
+            </Field>
             <ErrorText error={err} />
             <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
           </form>

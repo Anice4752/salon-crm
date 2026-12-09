@@ -33,14 +33,15 @@ export default function CustomerHome() {
         <h1 className="text-xl font-bold">{me.customer_name}</h1>
         <div className="text-sm opacity-80">{me.phone}</div>
       </header>
-      <div className="flex border-b" role="tablist" aria-label="ข้อมูลสมาชิก">{[['voucher', 'Voucher'], ['history', 'ประวัติทำผม'], ['appt', 'จองคิว'], ['profile', 'ข้อมูลของฉัน']].map(([k, l]) => (
+      <div className="flex border-b" role="tablist" aria-label="ข้อมูลสมาชิก">{[['voucher', 'แพ็กเกจ'], ['history', 'ประวัติทำผม'], ['appt', 'จองคิว'], ['profile', 'ข้อมูลของฉัน']].map(([k, l]) => (
         <button key={k} role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="tab-panel" className={`flex-1 py-3 text-sm ${tab === k ? 'border-b-2 border-brand-600 font-semibold text-brand-700' : 'text-stone-600'}`} onClick={() => setTab(k)}>{l}</button>
       ))}</div>
       <div className="space-y-3 p-4" role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
-        {tab === 'voucher' && (me.vouchers.length === 0 ? <Empty>ยังไม่มี Voucher/Package</Empty> : me.vouchers.map((v) => (
+        {tab === 'voucher' && (me.vouchers.length === 0 ? <Empty>ยังไม่มีแพ็กเกจ</Empty> : me.vouchers.map((v) => (
           <div key={v.customer_voucher_id} className={`rounded-2xl p-4 ${v.usable ? 'bg-gradient-to-br from-brand-600 to-brand-700 text-white' : 'bg-stone-100 text-stone-600'}`}>
             <div className="text-sm text-white/90">{v.voucher_name}</div>
-            <div className="text-2xl font-bold">{v.option_selected === 'C' ? `${v.remaining_treatments} ครั้ง` : baht(v.remaining_credit)}</div>
+            <div className="text-2xl font-bold">{v.legacy ? 'แบบเดิม — สอบถามร้าน' : `เหลือ ${Number(v.remaining_treatments)}/${v.total_uses} ครั้ง`}</div>
+            {!v.legacy && <div className="text-sm">{v.service_name} · ใช้ไปแล้ว {v.used_count} ครั้ง</div>}
             <div className="text-xs text-white/90">ใช้ได้ถึง {date(v.expired_at)}</div>
           </div>
         )))}

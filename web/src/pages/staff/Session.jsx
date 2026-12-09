@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { orderPresetsForBooking } from '../../lib/presets.js';
 import { formulaChanges, formulaError } from '../../lib/formula.js';
+import { cardSummary, usableForBill } from '../../lib/packages.js';
 import { AllergyBanner, BirthdayTag, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 const AVAIL = {
@@ -22,6 +23,7 @@ export default function SessionPage() {
   const [confirm, setConfirm] = useState(null);
   const [checkout, setCheckout] = useState(false);
   const [productOpen, setProductOpen] = useState(false);
+  const [serviceOpen, setServiceOpen] = useState(false);
   const [formulaLine, setFormulaLine] = useState(null);
   const { can } = useAuth();
   const toast = useToast();
@@ -68,7 +70,7 @@ export default function SessionPage() {
               {s.booked_service_name && (
                 <div className="mb-3 rounded-xl border border-brand-300 bg-brand-50 p-3 text-sm" role="status">
                   <span aria-hidden="true">📅 </span><b>ลูกค้าจอง: {s.booked_service_name}</b>
-                  {!presets.data?.some((p) => p.service_id === s.booked_service_id) && <div className="mt-1 text-stone-600">ยังไม่มี Preset ของบริการนี้ เลือกเองได้</div>}
+                  {!presets.data?.some((p) => p.service_id === s.booked_service_id) && <div className="mt-1 text-stone-600">ยังไม่มี Preset ของบริการนี้ — กด &quot;เพิ่มบริการ (ไม่ตัดสต๊อก)&quot; ด้านล่าง</div>}
                 </div>
               )}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -84,7 +86,10 @@ export default function SessionPage() {
                   </button>
                 ))}
               </div>
-              <button className="mt-3 text-sm text-brand-600 underline" onClick={() => setProductOpen(true)}>+ ขายสินค้าหน้าร้าน</button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button className="btn-secondary" onClick={() => setServiceOpen(true)}>+ เพิ่มบริการ (ไม่ตัดสต๊อก)</button>
+                <button className="btn-secondary" onClick={() => setProductOpen(true)}>+ ขายสินค้าหน้าร้าน</button>
+              </div>
             </section>
           )}
 
@@ -122,6 +127,7 @@ export default function SessionPage() {
       <ConfirmPreset preset={confirm} sessionId={id} onClose={() => setConfirm(null)} onDone={() => { reload(); presets.reload(); }} />
       <FormulaEditor line={formulaLine} sessionId={id} onClose={() => setFormulaLine(null)} onSaved={() => { reload(); presets.reload(); }} />
       <ProductSale open={productOpen} sessionId={id} onClose={() => setProductOpen(false)} onDone={reload} />
+      <ServiceAdd open={serviceOpen} sessionId={id} bookedServiceId={s.booked_service_id} onClose={() => setServiceOpen(false)} onDone={reload} />
       <Checkout open={checkout} session={s} onClose={() => setCheckout(false)} />
     </div>
   );
@@ -170,6 +176,51 @@ function ConfirmPreset({ preset, sessionId, onClose, onDone }) {
       <button className="btn-primary btn-lg mt-2 w-full" disabled={!check?.can_apply || busy} onClick={apply}>
         {busy ? 'กำลังตัดสต๊อก…' : check && !check.can_apply ? 'สต๊อกไม่พอ ไม่สามารถยืนยันได้' : 'ยืนยันและตัดสต๊อก'}
       </button>
+    </Modal>
+  );
+}
+
+/** เพิ่มบริการที่ไม่มี Preset (เช่น ตัดผม): ราคาตามเมนู ไม่ตัดสต๊อก — บริการที่ลูกค้าจองขึ้นก่อน */
+function ServiceAdd({ open, sessionId, bookedServiceId, onClose, onDone }) {
+  const services = useApi(open ? '/services' : null);
+  const [q, setQ] = useState('');
+  const [err, setErr] = useState(null);
+  const [busy, run] = useBusy();
+  const toast = useToast();
+  const term = q.trim().toLowerCase();
+  const list = (services.data || [])
+    .filter((x) => !term || `${x.service_name} ${x.category_name || ''}`.toLowerCase().includes(term))
+    .sort((a, b) => (b.service_id === bookedServiceId) - (a.service_id === bookedServiceId));
+  const add = (x) => run(async () => {
+    setErr(null);
+    try {
+      await api(`/sessions/${sessionId}/services`, { method: 'POST', body: { service_id: x.service_id } });
+      toast(`เพิ่ม ${x.service_name} ในบิลแล้ว`); setQ(''); onDone(); onClose();
+    } catch (e) { setErr(e); }
+  });
+  return (
+    <Modal open={open} title="เพิ่มบริการ (ไม่ตัดสต๊อก)" onClose={onClose}>
+      <div className="space-y-3">
+        <p className="text-sm text-stone-600">สำหรับบริการที่ไม่ใช้สินค้า เช่น ตัดผม สระไดร์ — ราคาตามเมนู ถ้าบริการใช้สินค้าให้เลือก Preset แทน</p>
+        <Field label="ค้นหาบริการ"><input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อบริการหรือหมวด" /></Field>
+        {!services.data && <Spinner error={services.error} onRetry={services.reload} />}
+        <ul className="max-h-80 divide-y divide-stone-100 overflow-y-auto">
+          {list.map((x) => (
+            <li key={x.service_id}>
+              <button type="button" className="flex w-full items-center justify-between gap-2 p-2 text-left text-sm hover:bg-brand-50" disabled={busy} onClick={() => add(x)}>
+                <span>
+                  {x.service_id === bookedServiceId && <span className="badge mr-1 bg-brand-600 text-white">ตรงกับที่จอง</span>}
+                  <span className="font-medium">{x.service_name}</span>
+                  {x.category_name && <span className="text-xs text-stone-500"> · {x.category_name}</span>}
+                </span>
+                <span>{baht(x.price)}</span>
+              </button>
+            </li>
+          ))}
+          {services.data && list.length === 0 && <li className="p-2 text-sm text-stone-600">ไม่พบบริการ</li>}
+        </ul>
+        <ErrorText error={err} />
+      </div>
     </Modal>
   );
 }
@@ -369,9 +420,9 @@ function Checkout({ open, session, onClose }) {
     return () => { alive = false; };
   }, [open, voucherId, promoId, session.session_id, session.total_amount]);
 
-  // เลือก Voucher ที่ใช้ได้อัตโนมัติ (FR-17)
+  // เลือกแพ็กเกจที่ใช้กับบิลนี้ได้อัตโนมัติ (บริการของแพ็กเกจอยู่ในบิล)
   useEffect(() => {
-    const usable = vouchers.data?.find((v) => v.usable);
+    const usable = usableForBill(vouchers.data, session.lines);
     if (usable && voucherId === '') setVoucherId(String(usable.customer_voucher_id));
   }, [vouchers.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -387,12 +438,12 @@ function Checkout({ open, session, onClose }) {
     <Modal open={open} title="เช็คบิล" onClose={onClose} wide>
       <div className="grid gap-5 md:grid-cols-2">
         <div className="space-y-3">
-          <Field label="Voucher / Package ของลูกค้า">
+          <Field label="แพ็กเกจของลูกค้า (บิลละ 1 แพ็กเกจ)">
             <select className="input" value={voucherId} onChange={(e) => setVoucherId(e.target.value)}>
               <option value="">ไม่ใช้</option>
               {vouchers.data?.filter((v) => v.usable).map((v) => (
                 <option key={v.customer_voucher_id} value={v.customer_voucher_id}>
-                  {v.voucher_name} ({v.option_selected === 'C' ? `เหลือ ${v.remaining_treatments} ครั้ง` : `เครดิต ${baht(v.remaining_credit)}`})
+                  {v.voucher_name} ({cardSummary(v)})
                 </option>
               ))}
             </select>
@@ -407,7 +458,7 @@ function Checkout({ open, session, onClose }) {
             <dl className="space-y-1 rounded-lg bg-stone-50 p-3 text-sm">
               <div className="flex justify-between"><dt>ราคารวม</dt><dd>{baht(quote.total)}</dd></div>
               {quote.promo_discount > 0 && <div className="flex justify-between text-emerald-700"><dt>โปรโมชัน</dt><dd>−{baht(quote.promo_discount)}</dd></div>}
-              {quote.voucher_amount > 0 && <div className="flex justify-between text-emerald-700"><dt>Voucher{quote.voucher_treatments ? ' (ใช้ 1 ครั้ง)' : ''}</dt><dd>−{baht(quote.voucher_amount)}</dd></div>}
+              {quote.voucher_amount > 0 && <div className="flex justify-between text-emerald-700"><dt>แพ็กเกจ (ใช้ 1 ครั้ง)</dt><dd>−{baht(quote.voucher_amount)}</dd></div>}
               <div className="flex justify-between border-t border-stone-200 pt-1 text-lg font-bold"><dt>ยอดชำระ</dt><dd>{baht(quote.net)}</dd></div>
             </dl>
           )}
@@ -430,7 +481,7 @@ function Checkout({ open, session, onClose }) {
           )}
           <ErrorText error={err} />
           <button className="btn-primary btn-lg w-full" disabled={!quote || busy} onClick={pay}>
-            {busy ? 'กำลังบันทึก…' : !quote ? (err ? 'คำนวณยอดไม่สำเร็จ' : 'กำลังคำนวณยอด…') : quote.net === 0 ? 'ยืนยัน (ชำระด้วย Voucher)' : `ยืนยันรับเงิน ${baht(quote.net)}`}
+            {busy ? 'กำลังบันทึก…' : !quote ? (err ? 'คำนวณยอดไม่สำเร็จ' : 'กำลังคำนวณยอด…') : quote.net === 0 ? 'ยืนยัน (ชำระด้วยแพ็กเกจ)' : `ยืนยันรับเงิน ${baht(quote.net)}`}
           </button>
           <p className="text-xs text-stone-600">เมื่อยืนยัน ระบบจะออกใบเสร็จ ปิด Session และเปลี่ยนโต๊ะเป็นว่าง ชื่อผู้ยืนยันรับเงินจะถูกบันทึกไว้</p>
         </div>
