@@ -53,6 +53,11 @@ export async function createVoucher(db, d, { staffId, ip }) {
 export async function updateVoucher(db, id, d, { staffId, ip }) {
   const old = await lockVoucher(db, id);
   await assertService(db, d.service_id);
+  // บัตรที่ขายแล้วอ่านชื่อ/บริการจากแม่แบบ: เปลี่ยนบริการ (รวมถึงแปลงแบบเก่าเป็นแพ็กเกจ) จะทำให้บัตรเดิมและใบเสร็จเก่าเพี้ยน
+  if (old.service_id !== d.service_id) {
+    const { rows: [s] } = await db.query('SELECT count(*)::int AS n FROM customer_vouchers WHERE voucher_id=$1', [old.voucher_id]);
+    if (s.n > 0) throw conflict(`ขายไปแล้ว ${s.n} ใบ เปลี่ยนบริการไม่ได้ กรุณาสร้างแพ็กเกจใหม่แทน`, 'VOUCHER_SOLD');
+  }
   const { rows: [v] } = await db.query(
     `UPDATE vouchers SET ${FIELDS.map((f, i) => `${f}=$${i + 1}`).join(', ')} WHERE voucher_id=$${FIELDS.length + 1} RETURNING *`,
     [...FIELDS.map((f) => d[f]), old.voucher_id]);

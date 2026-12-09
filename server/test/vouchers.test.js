@@ -178,3 +178,26 @@ test('the shop sell list offers packages only', async () => {
   assert.equal(list.status, 200);
   assert.ok(list.body.every((x) => x.service_id != null && x.service_name), 'every offered voucher is a package with its service name');
 });
+
+// บัตรที่ขายแล้วอ่านชื่อ/บริการจากแม่แบบ — เปลี่ยนบริการของแม่แบบที่ขายแล้วจะทำให้บัตรเดิม/ใบเสร็จเก่าเพี้ยน
+const soldCard = async (db, voucherId, serviceId = null) => {
+  const c = (await db.query(`INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบ Voucher', '0990000701') RETURNING customer_id`)).rows[0].customer_id;
+  await db.query(`INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, total_uses, service_id, expired_at)
+    VALUES ($1,$2,$3,$4,$5,$6,$7, NOW() + interval '1 year')`, [c, voucherId, serviceId ? 'C' : 'A', serviceId ? 0 : 500, serviceId ? 6 : 0, serviceId ? 6 : null, serviceId]);
+};
+
+test('a sold old-style voucher cannot be turned into a package (make a new package instead)', () => inTx(async (db) => {
+  const s = await firstService(db);
+  const old = await legacyRow(db);
+  await soldCard(db, old.voucher_id);
+  await assert.rejects(V.updateVoucher(db, old.voucher_id, V.parseVoucher(sample(s.service_id)), await ctx(db)), { status: 409, message: /สร้างแพ็กเกจใหม่/ });
+}));
+
+test('a sold package keeps its service; name, price and uses can still change', () => inTx(async (db) => {
+  const [s1, s2] = (await db.query('SELECT service_id FROM services ORDER BY service_id LIMIT 2')).rows;
+  const v = await V.createVoucher(db, V.parseVoucher(sample(s1.service_id)), await ctx(db));
+  await soldCard(db, v.voucher_id, s1.service_id);
+  await assert.rejects(V.updateVoucher(db, v.voucher_id, V.parseVoucher(sample(s2.service_id)), await ctx(db)), { status: 409 });
+  const u = await V.updateVoucher(db, v.voucher_id, V.parseVoucher(sample(s1.service_id, { price: 4500, uses: 5 })), await ctx(db));
+  assert.equal(Number(u.price), 4500);
+}));

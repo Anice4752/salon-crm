@@ -141,3 +141,13 @@ test('checkout uses one; void gives it back and drops it from history', () => in
   assert.equal(Number(c.used_value), 0);
   assert.deepEqual(c.uses_history, []);
 }));
+
+test('a promotion that already covers the bill refuses the package instead of spending a use for nothing', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const bill = await openBill(db, f.customer, [f.A]);
+  const promo = (await one(db, `INSERT INTO promotions (promo_name, discount_type, discount_value, start_date, end_date)
+     VALUES ('ทดสอบลด 500', 'FIXED', 500, NOW() - INTERVAL '1 day', NOW() + INTERVAL '1 day') RETURNING promo_id`)).promo_id;
+  await assert.rejects(quote(db, bill, f.card.customer_voucher_id, promo), { status: 400, message: /ไม่ต้องใช้แพ็กเกจ/ });
+  const left = await one(db, 'SELECT remaining_treatments FROM customer_vouchers WHERE customer_voucher_id=$1', [f.card.customer_voucher_id]);
+  assert.equal(Number(left.remaining_treatments), 3);
+}));

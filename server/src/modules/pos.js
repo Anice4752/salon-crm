@@ -50,6 +50,8 @@ export async function computeBill(db, order, { customerVoucherId, promoId }, loc
     const matching = lines.filter((l) => l.item_type === 'SERVICE' && l.service_id === cv.service_id);
     if (!matching.length) throw badRequest(`บิลนี้ไม่มีบริการ ${cv.service_name} ใช้แพ็กเกจไม่ได้`);
     const unitPrice = Math.max(...matching.map((l) => Number(l.unit_price)));
+    // โปรฯ ทำให้ยอดเหลือ 0 แล้ว: ห้ามตัดแพ็กเกจไปฟรี ๆ (ลูกค้าเสีย 1 ครั้งโดยไม่ได้อะไร)
+    if (afterPromo <= 0) throw badRequest('ยอดหลังหักโปรโมชันเหลือ ฿0 ไม่ต้องใช้แพ็กเกจ — เลือก "ไม่ใช้"');
     voucherTreatments = 1;
     voucherAmount = round2(Math.min(unitPrice, afterPromo));
     voucher = cv;

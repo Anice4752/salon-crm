@@ -20,6 +20,8 @@ export default function Vouchers() {
 
   const set = (k, val) => setF((cur) => ({ ...cur, [k]: val }));
   const openNew = () => { setErr(null); setF(initVoucherForm()); };
+  // Voucher แบบเก่าที่ขายแล้ว: แปลงทับไม่ได้ (บัตรเดิมจะเพี้ยน) จึงเปิดฟอร์มแพ็กเกจใหม่โดยตั้งชื่อตั้งต้นให้
+  const openCopy = (v) => { setErr(null); setF({ ...initVoucherForm(), voucher_name: v.voucher_name }); };
   const openEdit = (v) => { setErr(null); setF({ ...initVoucherForm(v), id: v.voucher_id, sold: v.sold_count, legacy: v.legacy }); };
 
   const save = async () => {
@@ -78,7 +80,9 @@ export default function Vouchers() {
               <td className="text-right">{v.sold_count} ใบ</td>
               <td>{v.is_active ? <span className="badge bg-emerald-100 text-emerald-800">ขายอยู่</span> : <span className="badge bg-stone-200 text-stone-700">หยุดขาย</span>}</td>
               <td className="whitespace-nowrap">
-                <button className="btn-link" onClick={() => openEdit(v)}>{v.legacy ? 'แก้เป็นแพ็กเกจ' : 'แก้ไข'}</button>{' '}
+                {v.legacy && v.sold_count > 0
+                  ? <button className="btn-link" onClick={() => openCopy(v)}>สร้างแพ็กเกจใหม่จากนี้</button>
+                  : <button className="btn-link" onClick={() => openEdit(v)}>{v.legacy ? 'แก้เป็นแพ็กเกจ' : 'แก้ไข'}</button>}{' '}
                 {(!v.legacy || v.is_active) && <><button className="btn-link" onClick={() => toggle(v)}>{v.is_active ? 'หยุดขาย' : 'เปิดขาย'}</button>{' '}</>}
                 {v.sold_count === 0 && <button className="btn-link text-red-700" onClick={() => remove(v)}>ลบ</button>}
               </td>
@@ -89,11 +93,11 @@ export default function Vouchers() {
       <Modal open={Boolean(f)} title={f?.id ? 'แก้ไขแพ็กเกจ' : 'เพิ่มแพ็กเกจ'} onClose={() => setF(null)}>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
-            {f.id && f.sold > 0 && <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">ขายไปแล้ว {f.sold} ใบ — การแก้ไขมีผลกับการขายครั้งต่อไปเท่านั้น บัตรเดิมของลูกค้าไม่เปลี่ยน</p>}
+            {f.id && f.sold > 0 && <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">ขายไปแล้ว {f.sold} ใบ — จำนวนครั้ง ราคา และอายุ มีผลกับการขายครั้งต่อไปเท่านั้น (บัตรเดิมไม่เปลี่ยน) · ชื่อและคำอธิบายจะเปลี่ยนบนบัตรเดิมด้วย · เปลี่ยนบริการไม่ได้ ถ้าต้องการบริการอื่นให้สร้างแพ็กเกจใหม่</p>}
             {f.legacy && <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">Voucher แบบเดิม — เลือกบริการและจำนวนครั้งเพื่อเปลี่ยนเป็นแพ็กเกจ</p>}
             <Field label="ชื่อแพ็กเกจ"><input className="input" value={f.voucher_name} maxLength={100} placeholder="เช่น แพ็กเกจตัดผม 6 เดือน" onChange={(e) => set('voucher_name', e.target.value)} /></Field>
             <Field label="บริการ">
-              <select className="input" value={f.service_id} onChange={(e) => set('service_id', e.target.value)}>
+              <select className="input" value={f.service_id} disabled={Boolean(f.id && f.sold > 0)} onChange={(e) => set('service_id', e.target.value)}>
                 <option value="">— เลือกบริการ —</option>
                 {services.data?.map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name} ({baht(s.price)})</option>)}
               </select>
