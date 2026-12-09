@@ -36,6 +36,7 @@
 | 22 | 8 ธ.ค. 2026 | `backup/before-voucher-admin` | `72bc3c0` | `salon-crm-before-voucher-admin-72bc3c0.zip` + `neon-data-before-voucher-admin-2026-12-08.json` | เว็บลูกค้าขึ้น Vercel แล้ว (push แล้ว) — ก่อนเพิ่มคอลัมน์ `vouchers.is_active` และหน้าจัดการ Voucher; JSON คือข้อมูล Neon ทุกตาราง (30 ตาราง ~1 MB) |
 | 23 | 8 ธ.ค. 2026 | `backup/before-customer-web-redesign` | `40979e8` | `salon-crm-before-customer-web-redesign-40979e8.zip` + `neon-data-before-customer-web-redesign-2026-12-08.json` | เหมือนข้อ 22 (push แล้วถึง `6167141`) + เอกสารออกแบบ/แผน "ย้ายดีไซน์ใหม่ของเพื่อน + จองโต๊ะ" — ก่อนแก้เวลาเปิดร้าน กันจองทับ เพิ่มโต๊ะ/ข้อมูลสุขภาพใน Neon; JSON คือข้อมูล Neon ทุกตาราง (30 ตาราง ~1 MB) งานทำบน branch `feat/customer-web-redesign` |
 | 24 | 8 ธ.ค. 2026 | `release/customer-web-redesign` | (commit ที่มีไฟล์นี้) | `salon-crm-after-customer-web-redesign.zip` | เว็บลูกค้าดีไซน์ใหม่ (`4964a47`) + จองโต๊ะ + ข้อมูลสุขภาพมีประวัติ + เวลาจองรายวัน + สมัครทางเดียว (`CHANGES-2026-12.md` ข้อ 23) — แบรนช์ `feat/customer-web-redesign` **ยังไม่ push** รอเจ้าของร้านทดสอบในเครื่อง |
+| 25 | 9 ธ.ค. 2026 | `backup/before-service-packages` | `3a6b559` | `salon-crm-before-service-packages-3a6b559.zip` + `neon-data-before-service-packages-2026-12-09.json` | เหมือนข้อ 24 + แก้ 3 ข้อจาก review + เอกสารออกแบบแพ็กเกจบริการ (แบรนช์ `feat/service-packages` ยังไม่ push) ก่อนเปลี่ยน Voucher A/B/C เป็นแพ็กเกจบริการ |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
