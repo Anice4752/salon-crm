@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { assetUrl } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { baht, date, dateTime, qty } from '../../lib/format';
+import { cardSummary } from '../../lib/packages';
 import { AllergyBanner, BirthdayTag, C, Card, H, LoadError, Loading, Muted, PhotoThumb, s } from '../../components/ui';
 
 export default function CustomerDetail() {
@@ -14,9 +15,9 @@ export default function CustomerDetail() {
       <Card><Text style={{ fontSize: 20, fontWeight: '700' }}>{c.customer_name}</Text><BirthdayTag today={c.birthday_today} month={c.birthday_month} /><Muted>{c.phone} · วันเกิด {date(c.dob)}</Muted>{c.notes ? <Text style={{ marginTop: 4 }}>📝 {c.notes}</Text> : null}</Card>
       <AllergyBanner allergies={c.allergy_alert} />
       <Card>
-        <H>Voucher / Package</H>
+        <H>แพ็กเกจ</H>
         {c.vouchers.length === 0 && <Muted>ไม่มี</Muted>}
-        {c.vouchers.map((v) => <Text key={v.customer_voucher_id} style={!v.usable && { color: C.muted }}>• {!v.usable ? '(ใช้ไม่ได้แล้ว) ' : ''}{v.voucher_name}: {v.option_selected === 'C' ? `${v.remaining_treatments} ครั้ง` : baht(v.remaining_credit)} (ถึง {date(v.expired_at)})</Text>)}
+        {c.vouchers.map((v) => <Text key={v.customer_voucher_id} style={!v.usable && { color: C.muted }}>• {!v.usable ? '(ใช้ไม่ได้แล้ว) ' : ''}{v.voucher_name}: {cardSummary(v)}{v.legacy ? '' : ` · ใช้ไปแล้ว ${v.used_count} ครั้ง (${baht(v.used_value)})`} (ถึง {date(v.expired_at)}){v.description ? `\n   ${v.description}` : ''}</Text>)}
       </Card>
       <H>ประวัติทำผม</H>
       {c.history.map((h) => (

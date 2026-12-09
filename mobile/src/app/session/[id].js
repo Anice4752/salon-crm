@@ -8,6 +8,7 @@ import { useApi, useBusy } from '../../lib/hooks';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format';
 import { orderPresetsForBooking } from '../../lib/presets';
 import { formulaChanges, formulaError } from '../../lib/formula';
+import { cardSummary, usableForBill } from '../../lib/packages';
 import { AllergyBanner, BirthdayTag, Button, C, Card, ErrorText, H, Input, KeyboardScroll, LoadError, Loading, Muted, PhotoViewer, s } from '../../components/ui';
 
 export default function SessionScreen() {
@@ -15,6 +16,7 @@ export default function SessionScreen() {
   const { data: ses, error, reload } = useApi(`/sessions/${id}`, { intervalMs: 15000 });
   const presets = useApi('/presets');
   const [pick, setPick] = useState(null);
+  const [serviceOpen, setServiceOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [formulaLine, setFormulaLine] = useState(null);
   const insets = useSafeAreaInsets();
@@ -38,7 +40,7 @@ export default function SessionScreen() {
             {ses.booked_service_name ? (
               <Card style={{ borderColor: C.brand, backgroundColor: C.brandLight }}>
                 <Text style={{ fontWeight: '700', color: C.brandDark }} accessibilityRole="text">📅 ลูกค้าจอง: {ses.booked_service_name}</Text>
-                {!presets.data?.some((p) => p.service_id === ses.booked_service_id) && <Muted>ยังไม่มี Preset ของบริการนี้ เลือกเองได้</Muted>}
+                {!presets.data?.some((p) => p.service_id === ses.booked_service_id) && <Muted>ยังไม่มี Preset ของบริการนี้ — กด &quot;เพิ่มบริการ (ไม่ตัดสต๊อก)&quot;</Muted>}
               </Card>
             ) : null}
             {orderPresetsForBooking(presets.data, ses.booked_service_id).map((p) => (
@@ -52,6 +54,7 @@ export default function SessionScreen() {
                 </Card>
               </Pressable>
             ))}
+            <Button title="+ เพิ่มบริการ (ไม่ตัดสต๊อก)" variant="secondary" onPress={() => setServiceOpen(true)} />
           </>
         )}
 
@@ -85,6 +88,7 @@ export default function SessionScreen() {
       <ConfirmPreset preset={pick} sessionId={id} onClose={() => setPick(null)} onDone={() => { reload(); presets.reload(); }} />
       <FormulaEditor line={formulaLine} sessionId={id} onClose={() => setFormulaLine(null)} onSaved={() => { reload(); presets.reload(); }} />
       <Checkout visible={checkout} ses={ses} onClose={() => setCheckout(false)} />
+      <ServiceAdd visible={serviceOpen} sessionId={id} bookedServiceId={ses.booked_service_id} onClose={() => setServiceOpen(false)} onDone={reload} />
     </View>
   );
 }
@@ -175,6 +179,49 @@ function FormulaEditor({ line, sessionId, onClose, onSaved }) {
           disabled={Boolean(invalid) || changes.length === 0} loading={busy} onPress={() => run(save)} style={{ marginTop: 12 }} />
         <Button title="ยกเลิก" variant="secondary" onPress={onClose} style={{ marginTop: 8 }} />
       </KeyboardScroll>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+/** เพิ่มบริการที่ไม่มี Preset (เช่น ตัดผม): ราคาตามเมนู ไม่ตัดสต๊อก — บริการที่ลูกค้าจองขึ้นก่อน */
+function ServiceAdd({ visible, sessionId, bookedServiceId, onClose, onDone }) {
+  const services = useApi(visible ? '/services' : null);
+  const [q, setQ] = useState('');
+  const [err, setErr] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const term = q.trim().toLowerCase();
+  const list = (services.data || [])
+    .filter((x) => !term || `${x.service_name} ${x.category_name || ''}`.toLowerCase().includes(term))
+    .sort((a, b) => (b.service_id === bookedServiceId) - (a.service_id === bookedServiceId));
+  const add = async (x) => {
+    setBusyId(x.service_id); setErr(null);
+    try {
+      await api(`/sessions/${sessionId}/services`, { method: 'POST', body: { service_id: x.service_id } });
+      setQ(''); onDone(); onClose();
+    } catch (e) { setErr(e); } finally { setBusyId(null); }
+  };
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <SafeAreaView style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
+        <H>เพิ่มบริการ (ไม่ตัดสต๊อก)</H>
+        <Muted>สำหรับบริการที่ไม่ใช้สินค้า เช่น ตัดผม สระไดร์ — ราคาตามเมนู ถ้าใช้สินค้าให้เลือก Preset แทน</Muted>
+        <Input placeholder="ค้นหาบริการ" value={q} onChangeText={setQ} accessibilityLabel="ค้นหาบริการ" />
+        {!services.data && (services.error ? <LoadError error={services.error} onRetry={services.reload} /> : <Loading />)}
+        {list.map((x) => (
+          <Pressable key={x.service_id} onPress={() => add(x)} disabled={busyId != null} accessibilityRole="button" accessibilityLabel={`เพิ่ม ${x.service_name} ${baht(x.price)}`}>
+            <Card style={x.service_id === bookedServiceId && { borderColor: C.brand, borderWidth: 2 }}>
+              {x.service_id === bookedServiceId && <Text style={{ color: C.brandDark, fontSize: 12, fontWeight: '700' }}>ตรงกับที่จอง</Text>}
+              <View style={s.row}><Text style={{ fontWeight: '700', flex: 1 }}>{x.service_name}</Text><Text>{busyId === x.service_id ? 'กำลังเพิ่ม…' : baht(x.price)}</Text></View>
+              {x.category_name ? <Muted>{x.category_name}</Muted> : null}
+            </Card>
+          </Pressable>
+        ))}
+        {services.data && list.length === 0 && <Muted>ไม่พบบริการ</Muted>}
+        <ErrorText error={err} />
+        <Button title="ปิด" variant="secondary" onPress={onClose} />
+      </ScrollView>
       </SafeAreaView>
     </Modal>
   );
@@ -278,6 +325,12 @@ function Checkout({ visible, ses, onClose }) {
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  // เลือกแพ็กเกจที่ใช้กับบิลนี้ได้อัตโนมัติ (บริการของแพ็กเกจอยู่ในบิล)
+  useEffect(() => {
+    const usable = usableForBill(vouchers.data, ses.lines);
+    if (usable && voucherId == null) setVoucherId(usable.customer_voucher_id);
+  }, [vouchers.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ทุกครั้งที่เปลี่ยน Voucher/โปรฯ: ล้างยอดเก่าก่อน (ปุ่มรับเงินกดไม่ได้จนกว่ายอดใหม่มา) และไม่เอาผลของคำขอเก่ามาทับ
   useEffect(() => {
     if (!visible) return undefined;
@@ -308,12 +361,12 @@ function Checkout({ visible, ses, onClose }) {
       <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
         <H>เช็คบิล · โต๊ะ {ses.table_number}</H>
-        <Muted>Voucher / Package</Muted>
+        <Muted>แพ็กเกจของลูกค้า (บิลละ 1 แพ็กเกจ)</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip active={!voucherId} label="ไม่ใช้" onPress={() => setVoucherId(null)} />
           {vouchers.data?.filter((v) => v.usable).map((v) => (
             <Chip key={v.customer_voucher_id} active={voucherId === v.customer_voucher_id} onPress={() => setVoucherId(v.customer_voucher_id)}
-              label={`${v.voucher_name} (${v.option_selected === 'C' ? `${v.remaining_treatments} ครั้ง` : baht(v.remaining_credit)})`} />
+              label={`${v.voucher_name} (${cardSummary(v)})`} />
           ))}
         </View>
         <Muted>โปรโมชัน</Muted>
@@ -325,7 +378,7 @@ function Checkout({ visible, ses, onClose }) {
           <Card>
             <View style={s.row}><Text>ราคารวม</Text><Text>{baht(quote.total)}</Text></View>
             {quote.promo_discount > 0 && <View style={s.row}><Text style={{ color: C.green }}>โปรโมชัน</Text><Text style={{ color: C.green }}>−{baht(quote.promo_discount)}</Text></View>}
-            {quote.voucher_amount > 0 && <View style={s.row}><Text style={{ color: C.green }}>Voucher</Text><Text style={{ color: C.green }}>−{baht(quote.voucher_amount)}</Text></View>}
+            {quote.voucher_amount > 0 && <View style={s.row}><Text style={{ color: C.green }}>แพ็กเกจ (ใช้ 1 ครั้ง)</Text><Text style={{ color: C.green }}>−{baht(quote.voucher_amount)}</Text></View>}
             <View style={[s.row, { marginTop: 6 }]}><Text style={{ fontSize: 18, fontWeight: '700' }}>ยอดชำระ</Text><Text style={{ fontSize: 18, fontWeight: '700' }}>{baht(quote.net)}</Text></View>
           </Card>
         )}
