@@ -10,6 +10,7 @@ import { promptpayQr } from '../lib/promptpay.js';
 import { config } from '../config.js';
 import { requireStaff } from '../middleware/auth.js';
 import { refreshOrderTotals } from './stock.service.js';
+import { CORRECTED_BY_SQL, CORRECTS_SQL } from '../lib/corrections.js';
 import { createVoucher, deleteVoucher, listVouchersAdmin, parseVoucher, setVoucherActive, updateVoucher } from '../lib/vouchers.js';
 
 export const router = Router();
@@ -127,10 +128,11 @@ router.post('/sessions/:id/checkout', requireStaff(), ah(async (req, res) => {
   res.json(await receipt(orderId));
 }));
 
-export async function receipt(orderId) {
-  const { rows: [o] } = await query(
+export async function receipt(orderId, db = { query }) {
+  const { rows: [o] } = await db.query(
     `SELECT o.*, c.customer_name, c.phone, s.table_number, s.opened_at, s.closed_at, st.staff_name AS cashier_name,
-            vs.staff_name AS voided_by_name, v.voucher_name, cv.option_selected, cv.remaining_credit, cv.remaining_treatments, cv.total_uses, (cv.customer_voucher_id IS NOT NULL AND cv.service_id IS NULL) AS voucher_legacy
+            vs.staff_name AS voided_by_name, v.voucher_name, cv.option_selected, cv.remaining_credit, cv.remaining_treatments, cv.total_uses, (cv.customer_voucher_id IS NOT NULL AND cv.service_id IS NULL) AS voucher_legacy,
+            ${CORRECTS_SQL('o')}, ${CORRECTED_BY_SQL('o')}
        FROM orders o
        LEFT JOIN customers c USING (customer_id)
        LEFT JOIN service_sessions s ON s.session_id = o.session_id
@@ -141,12 +143,12 @@ export async function receipt(orderId) {
       WHERE o.order_id=$1`, [orderId]);
   if (!o) throw notFound('ไม่พบบิล');
   const [{ rows: lines }, { rows: promos }] = await Promise.all([
-    query(
+    db.query(
       `SELECT od.*, sv.service_name, pr.product_name, p.preset_name, st.staff_name
          FROM order_details od LEFT JOIN services sv USING (service_id) LEFT JOIN products pr USING (product_id)
          LEFT JOIN presets p USING (preset_id) LEFT JOIN staff st ON st.staff_id = od.staff_id
         WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [orderId]),
-    query('SELECT op.*, p.promo_name FROM order_promotions op JOIN promotions p USING (promo_id) WHERE op.order_id=$1', [orderId]),
+    db.query('SELECT op.*, p.promo_name FROM order_promotions op JOIN promotions p USING (promo_id) WHERE op.order_id=$1', [orderId]),
   ]);
   return { shop_name: config.shopName, receipt_no: `R${String(o.order_id).padStart(6, '0')}`, ...o, lines, promotions: promos };
 }
@@ -158,19 +160,27 @@ router.get('/orders', requireStaff(), ah(async (req, res) => {
   // พนักงานทั่วไปเห็นเฉพาะบิลวันนี้ Manager ขึ้นไปค้นย้อนหลังได้
   const isStaffOnly = req.user.role === 'staff';
   const from = isStaffOnly ? new Date().toLocaleDateString('sv-SE') : r.from ?? null;
-  const { rows } = await query(
+  res.json(await listOrders({ query }, { from, to: isStaffOnly ? null : r.to ?? null, status: r.status ?? null }));
+}));
+
+/** รายการบิล: ชำระแล้ว/ถอยแล้ว + บิลแก้ไขที่ยังค้างจ่าย (IN_SERVICE ที่มี corrects_order_id) */
+export async function listOrders(db, { from, to, status }) {
+  const { rows } = await db.query(
     `SELECT o.order_id, o.order_date, o.total_amount, o.discount_amount, o.net_amount, o.payment_method, o.status,
-            o.void_reason, o.voided_at, c.customer_name, s.table_number, st.staff_name AS cashier_name
+            o.void_reason, o.voided_at, o.session_id, o.corrects_order_id, vs.staff_name AS voided_by_name,
+            (SELECT y.order_id FROM orders y WHERE y.corrects_order_id = o.order_id) AS corrected_by_order_id,
+            c.customer_name, s.table_number, st.staff_name AS cashier_name
        FROM orders o LEFT JOIN customers c USING (customer_id)
        LEFT JOIN service_sessions s ON s.session_id = o.session_id
        LEFT JOIN staff st ON st.staff_id = o.paid_confirmed_by
+       LEFT JOIN staff vs ON vs.staff_id = o.voided_by
       WHERE ($1::date IS NULL OR o.order_date >= $1::date)
         AND ($2::date IS NULL OR o.order_date < $2::date + 1)
         AND ($3::text IS NULL OR o.status = $3)
-        AND o.status IN ('COMPLETED','VOIDED')
-      ORDER BY o.order_date DESC LIMIT 300`, [from, isStaffOnly ? null : r.to ?? null, r.status ?? null]);
-  res.json(rows);
-}));
+        AND (o.status IN ('COMPLETED','VOIDED') OR (o.status = 'IN_SERVICE' AND o.corrects_order_id IS NOT NULL))
+      ORDER BY o.order_date DESC LIMIT 300`, [from, to, status]);
+  return rows;
+}
 
 /** ถอยบิล: คืนครั้งของแพ็กเกจ (หรือเครดิตของบัตรแบบเก่าในบิลเก่า) แล้วตั้งบิลเป็น VOIDED */
 export async function voidOrder(db, { orderId, reason, staffId, ip }) {

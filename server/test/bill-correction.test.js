@@ -8,8 +8,8 @@ import { pool } from '../src/db/pool.js';
 import { createApp } from '../src/app.js';
 import { signAccessToken } from '../src/middleware/auth.js';
 import { applyPreset, addServiceLine, reverseServiceLine } from '../src/modules/stock.service.js';
-import { checkoutSession, computeBill, correctOrder } from '../src/modules/pos.js';
-import { openSession } from '../src/modules/booking.js';
+import { checkoutSession, computeBill, correctOrder, listOrders, receipt } from '../src/modules/pos.js';
+import { openSession, sessionDetail } from '../src/modules/booking.js';
 import { sellPackage } from '../src/modules/customers.js';
 
 after(() => pool.end());
@@ -144,3 +144,55 @@ test('only a manager can correct, and a reason is required', async () => {
   assert.equal((await request(app).post('/api/orders/1/correct').set(as('manager')).send({ reason: '' })).status, 400);
   assert.equal((await request(app).post('/api/orders/2147483000/correct').set(as('manager')).send({ reason: 'คิดผิดนะ' })).status, 404);
 });
+
+const rno = (id) => `R${String(id).padStart(6, '0')}`;
+
+test('receipts link the old and the corrected bill both ways', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const { orderId } = await paidBill(db, f);
+  const r = await correctOrder(db, { orderId, reason: 'คิดราคาผิด', ...ctx });
+  const old = await receipt(orderId, db);
+  assert.equal(old.corrected_by.order_id, r.order_id);
+  assert.equal(old.corrected_by.receipt_no, rno(r.order_id));
+  assert.equal(old.corrected_by.status, 'IN_SERVICE');
+  assert.equal(old.corrected_by.session_id, r.session_id);
+  assert.equal(old.corrects, null);
+  const fresh = await receipt(r.order_id, db);
+  assert.equal(fresh.corrects.order_id, orderId);
+  assert.equal(fresh.corrects.receipt_no, rno(orderId));
+  assert.equal(fresh.corrects.void_reason, 'คิดราคาผิด');
+  assert.ok(fresh.corrects.voided_by_name);
+  assert.ok(fresh.corrects.voided_at);
+  assert.equal(fresh.corrected_by, null);
+}));
+
+test('orders list shows a pending correction and who voided', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const { orderId } = await paidBill(db, f);
+  const r = await correctOrder(db, { orderId, reason: 'คิดราคาผิด', ...ctx });
+  const rows = await listOrders(db, { from: null, to: null, status: null });
+  const pending = rows.find((o) => o.order_id === r.order_id);
+  assert.equal(pending.status, 'IN_SERVICE');
+  assert.equal(pending.corrects_order_id, orderId);
+  assert.equal(pending.session_id, r.session_id);
+  const voided = rows.find((o) => o.order_id === orderId);
+  assert.equal(voided.status, 'VOIDED');
+  assert.equal(voided.corrected_by_order_id, r.order_id);
+  assert.ok(voided.voided_by_name);
+  // บิลที่เปิดโต๊ะอยู่ตามปกติ (ยังไม่จ่าย ไม่ใช่บิลแก้ไข) ไม่ขึ้นในรายการบิล
+  const open = await openSession(db, { table_number: await newTable(db), customer_id: f.customer }, ctx);
+  assert.equal((await listOrders(db, { from: null, to: null, status: null })).some((o) => o.order_id === open.order_id), false);
+}));
+
+test('session detail of a corrected bill says which bill it fixes', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const { orderId, session } = await paidBill(db, f);
+  const r = await correctOrder(db, { orderId, reason: 'คิดราคาผิด', ...ctx });
+  const d = await sessionDetail(r.session_id, db);
+  assert.equal(d.table_number, null);
+  assert.equal(d.corrects.order_id, orderId);
+  assert.equal(d.corrects.receipt_no, rno(orderId));
+  assert.equal(d.corrects.void_reason, 'คิดราคาผิด');
+  assert.equal(d.lines.length, 2);
+  assert.equal((await sessionDetail(session, db)).corrects, null);
+}));

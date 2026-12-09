@@ -13,6 +13,7 @@ import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-servic
 import { assertBookable, bookingMinutes, lockBookings } from '../lib/availability.js';
 import { todayInBangkok, withBirthday } from '../lib/birthday.js';
 import { ALERT_SQL } from '../lib/health-records.js';
+import { CORRECTS_SQL } from '../lib/corrections.js';
 import { addServiceLine, applyPreset, dispatchAlerts, editServiceFormula, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
 
 export const router = Router();
@@ -96,7 +97,7 @@ export async function sessionDetail(sessionId, db = { query }) {
     `SELECT s.*, c.customer_name, c.phone, c.allergies, ${ALERT_SQL('c')} AS allergy_alert, c.dob, st.staff_name,
             ap.service_id AS booked_service_id, bs.service_name AS booked_service_name,
             FLOOR(EXTRACT(EPOCH FROM (COALESCE(s.closed_at, NOW()) - s.opened_at)) / 60)::int AS elapsed_minutes,
-            o.total_amount, o.discount_amount, o.net_amount, o.status AS order_status
+            o.total_amount, o.discount_amount, o.net_amount, o.status AS order_status, ${CORRECTS_SQL('o')}
        FROM service_sessions s
        JOIN customers c USING (customer_id)
        LEFT JOIN staff st ON st.staff_id = s.staff_id
