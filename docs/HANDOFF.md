@@ -8,7 +8,8 @@
 - งาน: เว็บลูกค้าดีไซน์ใหม่ของเพื่อน (https://github.com/Mel9n/my88-salon commit `4964a47`) + จองโต๊ะ + ข้อมูลสุขภาพมีประวัติ + เวลาจองรายวัน + สมัครทางเดียว
 - ทำครบ 16 task + review รอบสุดท้าย + แก้ 3 ข้อจาก review แล้ว (commit `70affa4`, `70cc34a`)
 - **ต่อจากนั้น (9 ธ.ค.) แบรนช์ `feat/service-packages` (แตกจาก `feat/customer-web-redesign` ยังไม่ push):** Voucher แบบง่าย = **แพ็กเกจบริการ** + ปุ่ม "เพิ่มบริการ (ไม่ตัดสต๊อก)" — ทำครบ 8 task (spec `docs/superpowers/specs/2026-12-09-service-packages-design.md`, plan `docs/superpowers/plans/2026-12-09-service-packages.md`) migration `2026-12-09-service-packages.sql` รันบน Neon แล้ว
-- **รอ:** เจ้าของร้านทดสอบในเครื่องตาม `docs/CHANGES-2026-12.md` ข้อ 23 และ 24 → สั่ง merge เข้า `main` → push (push = deploy อัตโนมัติ)
+- **ต่อจากนั้นอีก (9 ธ.ค.) แบรนช์ `feat/bill-correction` (แตกจาก `feat/service-packages` ยังไม่ push):** ปุ่ม "แก้ไขบิล" = ถอยบิล + เปิดบิลใหม่พร้อมรายการเดิม (spec `docs/superpowers/specs/2026-12-09-bill-correction-design.md`, plan `docs/superpowers/plans/2026-12-09-bill-correction.md`) migration `2026-12-09-bill-correction.sql` รันบน Neon แล้ว
+- **รอ:** เจ้าของร้านทดสอบในเครื่องตาม `docs/CHANGES-2026-12.md` ข้อ 23, 24 และ 25 → สั่ง merge เข้า `main` → push (push = deploy อัตโนมัติ)
 - tag `release/customer-web-redesign` + zip อยู่ที่ commit `881c2c3` (ก่อนแก้ 3 ข้อ) · bundle `salon-crm-full-history.bundle` อัปเดตหลังแก้แล้ว
 
 ## 2. คำถามที่ยังค้างกับเจ้าของร้าน
@@ -53,9 +54,9 @@
 ## 6. เทสต์
 
 ```bash
-cd server && node --test --test-concurrency=1 $(ls test/*.test.js | grep -v core.test.js)   # 160/161 (ข้อที่ตกดูข้อ 3) ใช้ Neon จริงใน transaction ที่ ROLLBACK
+cd server && node --test --test-concurrency=1 $(ls test/*.test.js | grep -v core.test.js)   # 174/175 (ข้อที่ตกดูข้อ 3) ใช้ Neon จริงใน transaction ที่ ROLLBACK
 cd customer-web && node --test tests/*.test.cjs                                              # 92/92
-node --test web/src/lib/*.test.js                                                            # 57/57
+node --test web/src/lib/*.test.js                                                            # 59/59
 node --test mobile/src/lib/*.test.mjs                                                        # 5/5
 npm --prefix web run build
 ```
@@ -89,12 +90,17 @@ npm --prefix web run build
 - เว็บลูกค้า: `catalog.js` (`packageLines`, `savings`), `gift-voucher.js`, `gift-packages.js`, `account.js` · ห้ามใช้ตัว × ในซอร์สเว็บลูกค้า (เทสต์ ui-icons)
 - เทสต์: `server/test/packages.test.js`, `vouchers.test.js`, `session-services.test.js`
 
+**แก้ไขบิล (9 ธ.ค.)**
+- server: `modules/pos.js` `correctOrder` + `POST /api/orders/:id/correct` (Manager), `listOrders`, `receipt(orderId, db)` คืน `corrects`/`corrected_by`; `lib/corrections.js` (SQL ความเชื่อมโยง); `modules/booking.js` `openSession` (แยกจาก route) ไม่นับบิลแก้ไขตอนเช็คลูกค้าซ้ำ, `sessionDetail` คืน `corrects`
+- เว็บพนักงาน: `lib/bills.js` (`receiptNo`, `voidLine`), `pages/staff/Orders.jsx` (ปุ่มแก้ไขบิล/ถอยบิล, ป้าย), `Receipt.jsx`, `Session.jsx` (หัวข้อ/แถบบิลแก้ไข) · มือถือ: หัวข้อ Session ไม่มีโต๊ะ
+- เทสต์: `server/test/bill-correction.test.js`
+
 ## 8. เอกสารอ้างอิง
 
-- สรุปการแก้ทุกรอบ: `docs/CHANGES-2026-12.md` (ข้อ 23 = เว็บลูกค้าใหม่, ข้อ 24 = แพ็กเกจบริการ — แต่ละข้อมีรายการทดสอบของเจ้าของร้าน)
+- สรุปการแก้ทุกรอบ: `docs/CHANGES-2026-12.md` (ข้อ 23 = เว็บลูกค้าใหม่, ข้อ 24 = แพ็กเกจบริการ, ข้อ 25 = แก้ไขบิล — แต่ละข้อมีรายการทดสอบของเจ้าของร้าน)
 - spec: `docs/superpowers/specs/2026-12-08-customer-web-redesign-design.md` · plan: `docs/superpowers/plans/2026-12-08-customer-web-redesign.md`
 - การตัดสินใจระหว่างทำ (ทุกบรรทัด `Ruling:`): `.superpowers/sdd/2026-12-08-customer-web-redesign/progress.md` (ไม่อยู่ใน git)
-- จุดสำรอง: `docs/BACKUPS.md` (ข้อ 23–26)
+- จุดสำรอง: `docs/BACKUPS.md` (ข้อ 23–28)
 
 ## 9. แพ็กเกจบริการ (Voucher) ทำงานยังไง
 
@@ -106,3 +112,13 @@ npm --prefix web run build
 - **ดู**: `customerVouchers` คืน `used_count`, `used_value` (รวม `orders.voucher_amount` ของบิลที่ COMPLETED), `uses_history`, `usable`, `legacy`
 - **บริการที่ไม่มี Preset** (เช่น ตัดผม) ใส่บิลได้ด้วย `POST /api/sessions/:id/services` (ปุ่ม "เพิ่มบริการ (ไม่ตัดสต๊อก)") ไม่ตัดสต๊อก
 - ลูกค้าเห็นบัตรที่เว็บลูกค้า › บัญชีของฉัน › บัตรของขวัญ (`GET /api/me/vouchers`) · หน้าบัตรของขวัญแสดงแพ็กเกจที่ขายอยู่ ซื้อผ่าน LINE
+
+## 10. แก้ไขบิลทำงานยังไง
+
+- **แก้ไขบิล** (`correctOrder`, Manager): บิลต้อง COMPLETED และมาจาก Session (บิลขายแพ็กเกจแก้ไม่ได้ → ถอยบิล) และยังไม่ถูกแก้
+  1. `voidOrder` บิลเดิม (คืนแพ็กเกจ/เครดิต, ใส่ผู้ถอย+เหตุผล)
+  2. Session ใหม่ `table_number` = NULL (ไม่ขึ้นหน้าโต๊ะ) + บิล IN_SERVICE ที่ `corrects_order_id` = บิลเดิม (unique: บิลละ 1 ใบแก้)
+  3. คัดลอก `order_details` ทุกบรรทัด ไม่ตัดสต๊อก และย้าย `service_history` (order_detail_id + session_id) ไปบรรทัด/Session ใหม่ → ลบบรรทัดบริการในบิลใหม่คืนเคมีได้ถูก
+  4. audit `CORRECT_ORDER`
+- จากนั้นแก้/จ่ายผ่านหน้า Session และ route เดิมทั้งหมด · บิลที่ถอยไม่นับยอด บิลใหม่นับตามจริง
+- รายการบิล (`listOrders`) แสดงบิลแก้ไขที่ค้างจ่าย (IN_SERVICE + corrects_order_id) ด้วย
