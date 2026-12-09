@@ -363,8 +363,21 @@
       list.forEach((v) => {
         const item = node('article', null, 'account-voucher-item' + (v.usable ? '' : ' is-used'));
         item.append(node('strong', v.voucher_name));
-        item.append(node('p', v.option_selected === 'C' ? `เหลือ ${v.remaining_treatments} ครั้ง` : `เครดิตคงเหลือ ${C.baht(v.remaining_credit)}`));
+        if (v.legacy) {
+          item.append(node('p', 'บัตรแบบเดิม — สอบถามร้าน'));
+        } else {
+          item.append(node('p', v.service_name));
+          item.append(node('p', `ใช้ไปแล้ว ${v.used_count} จาก ${v.total_uses} ครั้ง · เหลือ ${Number(v.remaining_treatments)} ครั้ง`));
+          item.append(node('p', `ใช้ไปแล้วมูลค่า ${C.baht(v.used_value)}`));
+        }
         item.append(node('small', (new Date(v.expired_at) < new Date() ? 'หมดอายุเมื่อ ' : 'ใช้ได้ถึง ') + dateText(v.expired_at)));
+        if (v.description) item.append(node('small', v.description));
+        if (v.uses_history?.length) {
+          const uses = node('ul', null, 'account-voucher-uses');
+          uses.setAttribute('aria-label', 'วันที่ใช้แพ็กเกจ');
+          v.uses_history.forEach((u) => uses.append(node('li', `ใช้เมื่อ ${dateText(u.used_at)}`)));
+          item.append(uses);
+        }
         item.append(node('span', v.usable ? 'ใช้ได้' : 'ใช้ไม่ได้แล้ว', 'account-request-status ' + (v.usable ? 'status-confirmed' : 'status-cancelled')));
         voucherBox.append(item);
       });

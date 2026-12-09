@@ -24,14 +24,14 @@
     const label = node('label'), input = document.createElement('input');
     input.type = 'radio'; input.name = 'gift'; input.value = String(v.voucher_id); input.required = true;
     label.append(input, document.createTextNode(` ${v.voucher_name} · ${C.baht(v.price)}`));
-    const lines = C.voucherOptions(v);
-    if (lines.length) label.append(node('small', lines.join(' / ') + ` · ใช้ได้ ${v.validity_years} ปี`, 'gift-option-description'));
+    const save = C.savings(v);
+    label.append(node('small', C.packageLines(v).join(' · ') + (save > 0 ? ` · ประหยัด ${C.baht(save)}` : ''), 'gift-option-description'));
     return label;
   }
   function lineMessage(v) {
     const who = forOther() ? recipient.value.trim() : 'ตัวเอง';
     const wish = $('gift-message').value.trim();
-    return `สวัสดีค่ะ/ครับ สนใจบัตรของขวัญ ${v.voucher_name} ราคา ${C.baht(v.price)} สำหรับ${who}` + (wish ? `\nข้อความอวยพร: ${wish}` : '') + '\nขอบคุณค่ะ/ครับ';
+    return `สวัสดีค่ะ/ครับ สนใจบัตรของขวัญ ${v.voucher_name} (${v.service_name} ${Number(v.uses)} ครั้ง อายุ ${Number(v.validity_months)} เดือน) ราคา ${C.baht(v.price)} สำหรับ${who}` + (wish ? `\nข้อความอวยพร: ${wish}` : '') + '\nขอบคุณค่ะ/ครับ';
   }
 
   form.addEventListener('change', update);
@@ -47,7 +47,7 @@
     const edit = node('button', 'แก้ไขข้อมูล', 'outline-button'); edit.type = 'button';
     const copyStatus = node('p', '', 'gift-copy-status'); copyStatus.setAttribute('role', 'status');
     const actions = node('div', null, 'commerce-actions'); actions.append(copy, line, edit);
-    review.replaceChildren(node('h2', 'ตรวจสอบบัตรของขวัญ'), node('p', v.voucher_name), node('p', `ราคา ${C.baht(v.price)}`),
+    review.replaceChildren(node('h2', 'ตรวจสอบบัตรของขวัญ'), node('p', v.voucher_name), node('p', C.packageLines(v).join(' · ')), node('p', `ราคา ${C.baht(v.price)}`),
       node('p', 'สำหรับ ' + (forOther() ? recipient.value.trim() : 'ตัวฉันเอง')),
       node('p', 'คัดลอกข้อความแล้วส่งถึงร้านทาง LINE ร้านจะยืนยันรายละเอียดและวิธีชำระเงินให้'), label, message, actions, copyStatus);
     copy.addEventListener('click', async () => {

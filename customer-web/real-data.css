@@ -52,9 +52,14 @@
   padding: 16px;
 }
 
-/* บัตรของขวัญ: สรุปสิทธิ์ 3 ตัวเลือก */
+/* บัตรของขวัญ: สรุปแพ็กเกจบริการ (บริการ, จำนวนครั้ง, อายุ, คำอธิบาย) + ราคาปกติขีดฆ่า + ป้ายประหยัด */
 .voucher-options { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .voucher-options li { line-height: 1.5; }
+.restore-gift-card > p.package-price { flex:0 0 auto; margin:.25rem 0 0; color:inherit; }
+.package-price strong { font-size:1.4rem; }
+.package-regular { color:#7a6a5c; font-size:.95rem; }
+.package-save { display:inline-block; margin:.4rem 0 1rem; padding:.2rem .7rem; border-radius:999px; background:#e7f2e8; color:#245c2e; font-size:.85rem; font-weight:600; }
+.page-account .account-voucher-uses { margin:.35rem 0 0; padding-left:1.1rem; font-size:.85rem; color:#5f5146; }
 
 /* หน้าบัญชี: ฟอร์มเลื่อนนัด (ใช้หน้าตาเลือกโต๊ะเดียวกับหน้าจอง) */
 .page-account .account-request-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.4rem; }

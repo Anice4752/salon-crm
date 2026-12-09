@@ -9,8 +9,13 @@
     const a = el('article', 'restore-gift-card');
     a.append(el('h3', null, v.voucher_name));
     const options = el('ul', 'voucher-options');
-    C.voucherOptions(v).forEach((line) => options.append(el('li', null, line)));
-    a.append(options, el('p', null, `ใช้ได้ ${v.validity_years} ปี`), el('strong', null, C.baht(v.price)));
+    C.packageLines(v).forEach((line) => options.append(el('li', null, line)));
+    const price = el('p', 'package-price');
+    const save = C.savings(v);
+    if (save > 0) price.append(el('s', 'package-regular', C.baht(v.regular_price)), document.createTextNode(' '));
+    price.append(el('strong', null, C.baht(v.price)));
+    a.append(options, price);
+    if (save > 0) a.append(el('span', 'package-save', `ประหยัด ${C.baht(save)}`));
     const link = el('a', 'outline-button', 'เลือกแพ็กเกจ'); link.href = 'gift-packages.html?voucher=' + v.voucher_id;
     a.append(link);
     return a;
