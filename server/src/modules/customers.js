@@ -47,13 +47,52 @@ async function customerProfile(id) {
   return { ...withAlertFlag(withBirthday(c)), history: history.rows, vouchers };
 }
 
-export async function customerVouchers(customerId) {
-  const { rows } = await query(
-    `SELECT cv.*, v.voucher_name, v.price,
-            (cv.is_active AND cv.expired_at > NOW() AND (cv.remaining_credit > 0 OR cv.remaining_treatments > 0)) AS usable
+/**
+ * บัตรของลูกค้า + การใช้: ใช้ไปกี่ครั้ง, มูลค่าที่ใช้ไป (ราคาตอนใช้จริงในบิลที่ยังไม่ถอย), วันที่ใช้แต่ละครั้ง
+ * legacy = บัตรแบบเก่า (A/B/C ไม่มีบริการ) ใช้จ่ายเงินไม่ได้แล้ว
+ */
+export async function customerVouchers(customerId, db = { query }) {
+  const { rows } = await db.query(
+    `SELECT cv.*, v.voucher_name, v.price, v.description, s.service_name,
+            (cv.service_id IS NULL) AS legacy,
+            GREATEST(COALESCE(cv.total_uses, 0) - cv.remaining_treatments, 0)::int AS used_count,
+            COALESCE(u.used_value, 0) AS used_value, COALESCE(u.history, '[]') AS uses_history,
+            (cv.service_id IS NOT NULL AND cv.is_active AND cv.expired_at > NOW() AND cv.remaining_treatments >= 1) AS usable
        FROM customer_vouchers cv JOIN vouchers v USING (voucher_id)
-      WHERE cv.customer_id=$1 ORDER BY usable DESC, cv.expired_at`, [customerId]);
+       LEFT JOIN services s ON s.service_id = cv.service_id
+       LEFT JOIN LATERAL (
+         SELECT SUM(o.voucher_amount) AS used_value,
+                json_agg(json_build_object('order_id', o.order_id, 'used_at', o.order_date, 'amount', o.voucher_amount) ORDER BY o.order_date DESC) AS history
+           FROM orders o WHERE o.customer_voucher_id = cv.customer_voucher_id AND o.status = 'COMPLETED'
+       ) u ON TRUE
+      WHERE cv.customer_id=$1 ORDER BY usable DESC, legacy, cv.expired_at`, [customerId]);
   return rows;
+}
+
+/** ข้อมูลที่รับตอนขาย (option_selected จากแอปรุ่นเก่าไม่ใช้แล้ว) */
+export const sellVoucherBody = (body) => parse(z.object({
+  voucher_id: z.coerce.number().int(),
+  payment_method: z.enum(['CASH', 'TRANSFER', 'PROMPTPAY']),
+}), body);
+
+/** ขายแพ็กเกจ: คัดลอกบริการ/จำนวนครั้ง, หมดอายุ = วันนี้ + อายุ (เดือน), บันทึกยอดขายเป็นบิลแยก */
+export async function sellPackage(db, { customerId, voucherId, paymentMethod, staffId, ip }) {
+  const { rows: [v] } = await db.query('SELECT * FROM vouchers WHERE voucher_id=$1', [voucherId]);
+  if (!v) throw notFound('ไม่พบ Voucher');
+  if (!v.is_active) throw badRequest('Voucher นี้หยุดขายแล้ว');
+  if (v.service_id == null) throw badRequest('แพ็กเกจนี้ขายไม่ได้ (Voucher แบบเก่า)');
+  const { rows: [c] } = await db.query('SELECT customer_id FROM customers WHERE customer_id=$1', [customerId]);
+  if (!c) throw notFound('ไม่พบลูกค้า');
+  const { rows: [row] } = await db.query(
+    `INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, total_uses, service_id, expired_at)
+     VALUES ($1,$2,'C',0,$3,$4,$5, NOW() + make_interval(months => $6::int)) RETURNING *`,
+    [c.customer_id, v.voucher_id, v.uses, v.uses, v.service_id, v.validity_months]);
+  await db.query(
+    `INSERT INTO orders (customer_id, total_amount, net_amount, payment_method, status, paid_confirmed_by)
+     VALUES ($1,$2,$2,$3,'COMPLETED',$4)`, [c.customer_id, v.price, paymentMethod, staffId]);
+  await audit(db, { staffId, action: 'SELL_VOUCHER', targetType: 'customer_vouchers', targetId: row.customer_voucher_id,
+    newValue: { voucher_id: v.voucher_id, payment_method: paymentMethod }, ip });
+  return row;
 }
 
 // ---------------- Staff side ----------------
@@ -158,30 +197,11 @@ router.put('/history/:historyId', requireStaff(),
 // ---------------- Voucher / Package (FR-12) ----------------
 router.get('/:id/vouchers', requireStaff(), ah(async (req, res) => res.json(await customerVouchers(Number(req.params.id)))));
 
-// ขาย Voucher ให้ลูกค้า: A = เครดิตบริการ, B = เครดิตรวมสินค้า, C = แพ็กเกจจำนวนครั้ง
+// ขายแพ็กเกจบริการให้ลูกค้า
 router.post('/:id/vouchers', requireStaff(), ah(async (req, res) => {
-  const d = parse(z.object({
-    voucher_id: z.coerce.number().int(),
-    option_selected: z.enum(['A', 'B', 'C']).optional(), // แอปรุ่นเก่ายังส่งมา — แพ็กเกจไม่ใช้แล้ว
-    payment_method: z.enum(['CASH', 'TRANSFER', 'PROMPTPAY']),
-  }), req.body);
+  const d = sellVoucherBody(req.body);
   const cv = await withTransaction(async (db) => {
-    const { rows: [v] } = await db.query('SELECT * FROM vouchers WHERE voucher_id=$1', [d.voucher_id]);
-    if (!v) throw notFound('ไม่พบ Voucher');
-    if (!v.is_active) throw badRequest('Voucher นี้หยุดขายแล้ว');
-    const { rows: [c] } = await db.query('SELECT customer_id FROM customers WHERE customer_id=$1', [req.params.id]);
-    if (!c) throw notFound('ไม่พบลูกค้า');
-    const credit = d.option_selected === 'A' ? v.opt_a_credit : d.option_selected === 'B' ? v.opt_b_total_value : 0;
-    const treatments = d.option_selected === 'C' ? v.opt_c_treatments : 0;
-    const { rows: [row] } = await db.query(
-      `INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, expired_at)
-       VALUES ($1,$2,$3,$4,$5, NOW() + ($6 || ' years')::interval) RETURNING *`,
-      [c.customer_id, v.voucher_id, d.option_selected, credit, treatments, String(v.validity_years)]);
-    // บันทึกยอดขาย Voucher เป็นบิลแยก
-    await db.query(
-      `INSERT INTO orders (customer_id, total_amount, net_amount, payment_method, status, paid_confirmed_by)
-       VALUES ($1,$2,$2,$3,'COMPLETED',$4)`, [c.customer_id, v.price, d.payment_method, req.user.sub]);
-    await audit(db, { staffId: req.user.sub, action: 'SELL_VOUCHER', targetType: 'customer_vouchers', targetId: row.customer_voucher_id, newValue: d, ip: req.ip });
+    const row = await sellPackage(db, { customerId: Number(req.params.id), voucherId: d.voucher_id, paymentMethod: d.payment_method, staffId: req.user.sub, ip: req.ip });
     return row;
   });
   res.status(201).json(cv);
