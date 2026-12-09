@@ -13,7 +13,7 @@ import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-servic
 import { assertBookable, bookingMinutes, lockBookings } from '../lib/availability.js';
 import { todayInBangkok, withBirthday } from '../lib/birthday.js';
 import { ALERT_SQL } from '../lib/health-records.js';
-import { applyPreset, dispatchAlerts, editServiceFormula, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
+import { addServiceLine, applyPreset, dispatchAlerts, editServiceFormula, moveStock, refreshOrderTotals, reverseServiceLine } from './stock.service.js';
 
 export const router = Router();
 
@@ -144,6 +144,13 @@ router.post('/sessions/:id/presets', requireStaff(), ah(async (req, res) => {
   const result = await withTransaction((db) => applyPreset(db, { sessionId: Number(req.params.id), presetId: preset_id, staffId: req.user.sub }));
   dispatchAlerts(result.alerts); // ส่ง LINE หลัง COMMIT เท่านั้น
   res.status(201).json({ ...result, elapsed_ms: Date.now() - started });
+}));
+
+// เพิ่มบริการที่ไม่มี Preset (เช่น ตัดผม) — ราคาตามเมนู ไม่ตัดสต๊อก
+router.post('/sessions/:id/services', requireStaff(), ah(async (req, res) => {
+  const { service_id } = parse(z.object({ service_id: z.coerce.number().int().positive() }), req.body);
+  const result = await withTransaction((db) => addServiceLine(db, { sessionId: Number(req.params.id), serviceId: service_id, staffId: req.user.sub }));
+  res.status(201).json(result);
 }));
 
 // แก้สูตรของรายการบริการระหว่างทำ — สต๊อกขยับตามส่วนต่าง ยอดบิลไม่เปลี่ยน (ช่างทุกคนแก้ได้ มี audit)

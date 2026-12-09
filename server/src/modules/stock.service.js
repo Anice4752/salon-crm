@@ -157,6 +157,28 @@ export async function applyPreset(db, { sessionId, presetId, staffId }) {
 }
 
 /**
+ * เพิ่มบริการในบิลโดยไม่ต้องมี Preset (เช่น ตัดผม) — ราคาตามเมนูปัจจุบัน ไม่ตัดสต๊อก
+ * เขียน service_history (formula_notes = ชื่อบริการ) ให้เห็นในประวัติลูกค้าเหมือนบริการที่ใช้ Preset
+ */
+export async function addServiceLine(db, { sessionId, serviceId, staffId }) {
+  const { rows: [session] } = await db.query('SELECT * FROM service_sessions WHERE session_id=$1 FOR UPDATE', [sessionId]);
+  if (!session) throw notFound('ไม่พบ Session');
+  if (session.status !== 'OPEN') throw badRequest('Session นี้ปิดไปแล้ว');
+  const { rows: [service] } = await db.query('SELECT service_id, service_name, price FROM services WHERE service_id=$1', [serviceId]);
+  if (!service) throw notFound('ไม่พบบริการ');
+  const { rows: [detail] } = await db.query(
+    `INSERT INTO order_details (order_id, item_type, service_id, quantity, unit_price, subtotal, staff_id)
+     VALUES ($1,'SERVICE',$2,1,$3,$3,$4) RETURNING *`,
+    [session.order_id, service.service_id, service.price, staffId]);
+  const { rows: [history] } = await db.query(
+    `INSERT INTO service_history (customer_id, order_detail_id, staff_id, session_id, formula_notes)
+     VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+    [session.customer_id, detail.order_detail_id, staffId, sessionId, service.service_name]);
+  await refreshOrderTotals(db, session.order_id);
+  return { order_detail: detail, history };
+}
+
+/**
  * แก้สูตรของรายการบริการระหว่างทำ (ใส่ครีมเพิ่ม ลดลง เอาออก หรือเพิ่มสินค้าอื่น)
  * - items = รายการทั้งหมดที่ต้องการหลังแก้ ตัดหรือคืนสต๊อกเฉพาะส่วนต่าง
  * - ยอดบิลไม่เปลี่ยน (ลูกค้าจ่ายตามบริการ ไม่ใช่ตามปริมาณเคมี)
