@@ -196,3 +196,26 @@ test('session detail of a corrected bill says which bill it fixes', () => inTx(a
   assert.equal(d.lines.length, 2);
   assert.equal((await sessionDetail(session, db)).corrects, null);
 }));
+
+test('an unpaid correction stays on the orders list whatever dates are picked', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const { orderId } = await paidBill(db, f);
+  const r = await correctOrder(db, { orderId, reason: 'คิดราคาผิด', ...ctx });
+  const rows = await listOrders(db, { from: '2000-01-01', to: '2000-01-02', status: null });
+  assert.ok(rows.some((o) => o.order_id === r.order_id && o.status === 'IN_SERVICE'));
+  assert.equal(rows.some((o) => o.order_id === orderId), false, 'other bills still follow the dates');
+}));
+
+test('a paid correction counts on the day of the original bill', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const { orderId } = await paidBill(db, f);
+  await db.query(`UPDATE orders SET order_date = '2026-11-30 15:00' WHERE order_id=$1`, [orderId]);
+  const r = await correctOrder(db, { orderId, reason: 'เปลี่ยนวิธีจ่าย', ...ctx });
+  await checkoutSession(db, { sessionId: r.session_id, customerVoucherId: null, promoId: null, paymentMethod: 'TRANSFER', staffId: 1, ip: '127.0.0.1' });
+  const day = async (id) => (await one(db, `SELECT to_char(order_date, 'YYYY-MM-DD HH24:MI') d FROM orders WHERE order_id=$1`, [id])).d;
+  assert.equal(await day(r.order_id), '2026-11-30 15:00');
+  // แก้ต่อเป็นสาย ก็ยังนับวันของบิลแรก
+  const r2 = await correctOrder(db, { orderId: r.order_id, reason: 'แก้อีกครั้ง', ...ctx });
+  await checkoutSession(db, { sessionId: r2.session_id, customerVoucherId: null, promoId: null, paymentMethod: 'CASH', staffId: 1, ip: '127.0.0.1' });
+  assert.equal(await day(r2.order_id), '2026-11-30 15:00');
+}));

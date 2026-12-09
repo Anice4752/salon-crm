@@ -106,7 +106,9 @@ export async function checkoutSession(db, { sessionId, customerVoucherId, promoI
   }
   await db.query(
     `UPDATE orders SET total_amount=$1, discount_amount=$2, net_amount=$3, payment_method=$4, status='COMPLETED',
-            customer_voucher_id=$5, voucher_amount=$6, voucher_treatments=$7, paid_confirmed_by=$8, order_date=NOW()
+            customer_voucher_id=$5, voucher_amount=$6, voucher_treatments=$7, paid_confirmed_by=$8,
+            -- บิลแก้ไขนับยอดวันเดียวกับบิลที่มันแก้ (ต่อเป็นสายก็ได้วันของบิลแรก) บิลปกตินับวันที่รับเงิน
+            order_date = COALESCE((SELECT x.order_date FROM orders x WHERE x.order_id = orders.corrects_order_id), NOW())
       WHERE order_id=$9`,
     [bill.total, bill.discount, bill.net, method, bill.voucher?.customer_voucher_id ?? null, bill.voucher_amount, bill.voucher_treatments, staffId, order.order_id]);
   await db.query(`UPDATE service_sessions SET status='COMPLETED', closed_at=NOW() WHERE session_id=$1`, [session.session_id]);
@@ -174,10 +176,12 @@ export async function listOrders(db, { from, to, status }) {
        LEFT JOIN service_sessions s ON s.session_id = o.session_id
        LEFT JOIN staff st ON st.staff_id = o.paid_confirmed_by
        LEFT JOIN staff vs ON vs.staff_id = o.voided_by
-      WHERE ($1::date IS NULL OR o.order_date >= $1::date)
-        AND ($2::date IS NULL OR o.order_date < $2::date + 1)
-        AND ($3::text IS NULL OR o.status = $3)
-        AND (o.status IN ('COMPLETED','VOIDED') OR (o.status = 'IN_SERVICE' AND o.corrects_order_id IS NOT NULL))
+      WHERE (($1::date IS NULL OR o.order_date >= $1::date)
+          AND ($2::date IS NULL OR o.order_date < $2::date + 1)
+          AND ($3::text IS NULL OR o.status = $3)
+          AND o.status IN ('COMPLETED','VOIDED'))
+         -- บิลแก้ไขที่ยังค้างจ่ายขึ้นเสมอไม่ว่าเลือกวันไหน (บิลเดิมถูกถอยไปแล้ว ถ้าหลุดจากสายตายอดจะหาย)
+         OR (o.status = 'IN_SERVICE' AND o.corrects_order_id IS NOT NULL AND ($3::text IS NULL OR $3 = 'IN_SERVICE'))
       ORDER BY o.order_date DESC LIMIT 300`, [from, to, status]);
   return rows;
 }
