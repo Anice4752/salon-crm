@@ -2,13 +2,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
-import { ah, badRequest, notFound } from '../lib/errors.js';
+import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { round2 } from '../lib/money.js';
 import { promptpayQr } from '../lib/promptpay.js';
 import { config } from '../config.js';
 import { requireStaff } from '../middleware/auth.js';
+import { refreshOrderTotals } from './stock.service.js';
 import { createVoucher, deleteVoucher, listVouchersAdmin, parseVoucher, setVoucherActive, updateVoucher } from '../lib/vouchers.js';
 
 export const router = Router();
@@ -187,6 +188,46 @@ export async function voidOrder(db, { orderId, reason, staffId, ip }) {
   await audit(db, { staffId, action: 'VOID_ORDER', targetType: 'orders', targetId: o.order_id,
     oldValue: { status: o.status, net: o.net_amount }, newValue: { status: 'VOIDED', reason }, ip });
 }
+
+/** แก้ไขบิล: ถอยบิลที่จ่ายแล้ว แล้วเปิดบิลใหม่ (Session ไม่มีโต๊ะ) ที่มีรายการเดิมครบ ไม่ตัดสต๊อกซ้ำ
+ *  ประวัติบริการย้ายไปผูกบรรทัดใหม่ เพื่อให้ยกเลิกรายการแล้วคืนเคมีได้ถูก และแก้สูตร/รูปต่อได้ */
+export async function correctOrder(db, { orderId, reason, staffId, ip }) {
+  const { rows: [o] } = await db.query('SELECT * FROM orders WHERE order_id=$1 FOR UPDATE', [orderId]);
+  if (!o) throw notFound('ไม่พบบิล');
+  if (o.status !== 'COMPLETED') throw badRequest('แก้ไขได้เฉพาะบิลที่ชำระแล้ว');
+  if (o.session_id == null) throw badRequest('บิลนี้ไม่ได้มาจากโต๊ะ ใช้ "ถอยบิล" แทน');
+  const { rowCount: done } = await db.query('SELECT 1 FROM orders WHERE corrects_order_id=$1', [o.order_id]);
+  if (done) throw conflict('บิลนี้ถูกแก้ไขไปแล้ว', 'ORDER_CORRECTED');
+  await voidOrder(db, { orderId: o.order_id, reason, staffId, ip });
+
+  const { rows: [old] } = await db.query('SELECT customer_id, staff_id FROM service_sessions WHERE session_id=$1', [o.session_id]);
+  const { rows: [s] } = await db.query(
+    `INSERT INTO service_sessions (table_number, customer_id, staff_id) VALUES (NULL, $1, $2) RETURNING session_id`, [old.customer_id, old.staff_id]);
+  const { rows: [n] } = await db.query(
+    `INSERT INTO orders (customer_id, session_id, total_amount, net_amount, status, corrects_order_id)
+     VALUES ($1, $2, 0, 0, 'IN_SERVICE', $3) RETURNING order_id`, [o.customer_id, s.session_id, o.order_id]);
+  await db.query('UPDATE service_sessions SET order_id=$1 WHERE session_id=$2', [n.order_id, s.session_id]);
+
+  const { rows: lines } = await db.query('SELECT * FROM order_details WHERE order_id=$1 ORDER BY order_detail_id', [o.order_id]);
+  for (const l of lines) {
+    const { rows: [c] } = await db.query(
+      `INSERT INTO order_details (order_id, item_type, service_id, product_id, preset_id, quantity, unit_price, subtotal, staff_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING order_detail_id`,
+      [n.order_id, l.item_type, l.service_id, l.product_id, l.preset_id, l.quantity, l.unit_price, l.subtotal, l.staff_id]);
+    await db.query('UPDATE service_history SET order_detail_id=$1, session_id=$2 WHERE order_detail_id=$3',
+      [c.order_detail_id, s.session_id, l.order_detail_id]);
+  }
+  await refreshOrderTotals(db, n.order_id);
+  await audit(db, { staffId, action: 'CORRECT_ORDER', targetType: 'orders', targetId: o.order_id,
+    oldValue: { status: o.status, net: o.net_amount }, newValue: { order_id: n.order_id, reason }, ip });
+  return { session_id: s.session_id, order_id: n.order_id };
+}
+
+router.post('/orders/:id/correct', requireStaff('manager'), ah(async (req, res) => {
+  const { reason } = parse(z.object({ reason: z.string().trim().min(3, 'ต้องระบุเหตุผล') }), req.body);
+  const r = await withTransaction((db) => correctOrder(db, { orderId: Number(req.params.id), reason, staffId: req.user.sub, ip: req.ip }));
+  res.status(201).json(r);
+}));
 
 // ถอยบิล — Manager ขึ้นไปเท่านั้น (Use Case: ป้องกันพนักงานแอบยกเลิกบิลเอง)
 router.post('/orders/:id/void', requireStaff('manager'), ah(async (req, res) => {

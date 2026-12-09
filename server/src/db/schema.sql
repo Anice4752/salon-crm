@@ -415,3 +415,8 @@ ALTER TABLE vouchers ALTER COLUMN validity_years SET DEFAULT 1;
 ALTER TABLE customer_vouchers ADD COLUMN service_id INT REFERENCES services(service_id);
 ALTER TABLE customer_vouchers ADD COLUMN total_uses INT;
 UPDATE vouchers SET is_active = FALSE WHERE service_id IS NULL AND is_active;
+
+-- [EXT] 2026-12-09 แก้ไขบิล — ตรงกับ migrations/2026-12-09-bill-correction.sql
+ALTER TABLE orders ADD COLUMN corrects_order_id INT REFERENCES orders(order_id);
+CREATE UNIQUE INDEX uq_orders_corrects ON orders(corrects_order_id) WHERE corrects_order_id IS NOT NULL;
+ALTER TABLE service_sessions ALTER COLUMN table_number DROP NOT NULL;

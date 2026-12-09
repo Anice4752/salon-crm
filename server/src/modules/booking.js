@@ -51,20 +51,15 @@ router.put('/tables/:no/reserve', requireStaff(), ah(async (req, res) => {
 }));
 
 // ---------------- Sessions (FR-14) ----------------
-router.post('/sessions', requireStaff(), ah(async (req, res) => {
-  const d = parse(z.object({
-    table_number: z.string().min(1),
-    customer_id: z.coerce.number().int(),
-    staff_id: z.coerce.number().int().optional(),
-    appointment_id: z.coerce.number().int().optional().nullable(),
-  }), req.body);
-  const staffId = d.staff_id ?? req.user.sub;
-  const session = await withTransaction(async (db) => {
+/** เปิดโต๊ะให้ลูกค้า (Session + บิล IN_SERVICE) — d: { table_number, customer_id, staff_id?, appointment_id? } */
+export async function openSession(db, d, { staffId: actorId, ip }) {
+    const staffId = d.staff_id ?? actorId;
     const { rows: [t] } = await db.query('SELECT * FROM salon_tables WHERE table_number=$1 AND is_active FOR UPDATE', [d.table_number]);
     if (!t) throw notFound('ไม่พบโต๊ะ');
     const busy = await db.query(`SELECT 1 FROM service_sessions WHERE table_number=$1 AND status='OPEN'`, [d.table_number]);
     if (busy.rowCount) throw conflict('โต๊ะนี้กำลังให้บริการอยู่');
-    const dup = await db.query(`SELECT table_number FROM service_sessions WHERE customer_id=$1 AND status='OPEN'`, [d.customer_id]);
+    // บิลแก้ไข (ไม่มีโต๊ะ) ที่ค้างจ่ายไม่นับ — ลูกค้ายังนั่งโต๊ะใหม่ได้
+    const dup = await db.query(`SELECT table_number FROM service_sessions WHERE customer_id=$1 AND status='OPEN' AND table_number IS NOT NULL`, [d.customer_id]);
     if (dup.rowCount) throw conflict(`ลูกค้ามี Session เปิดอยู่ที่โต๊ะ ${dup.rows[0].table_number}`);
 
     // ส่ง appointment_id มา (กด "เริ่มบริการ" ในหน้าคิวนัด) → ต้องเป็นคิววันนี้ของลูกค้าคนนี้ที่ยังไม่เริ่ม
@@ -81,9 +76,18 @@ router.post('/sessions', requireStaff(), ah(async (req, res) => {
       [d.customer_id, s.session_id]);
     await db.query('UPDATE service_sessions SET order_id=$1 WHERE session_id=$2', [o.order_id, s.session_id]);
     await db.query('UPDATE salon_tables SET is_reserved=FALSE, reserved_note=NULL WHERE table_number=$1', [d.table_number]);
-    await audit(db, { staffId: req.user.sub, action: 'OPEN_SESSION', targetType: 'service_sessions', targetId: s.session_id, newValue: { ...d, appointment_id: appointmentId }, ip: req.ip });
+    await audit(db, { staffId: actorId, action: 'OPEN_SESSION', targetType: 'service_sessions', targetId: s.session_id, newValue: { ...d, appointment_id: appointmentId }, ip });
     return { ...s, order_id: o.order_id, ...(warning ? { warning } : {}) };
-  });
+}
+
+router.post('/sessions', requireStaff(), ah(async (req, res) => {
+  const d = parse(z.object({
+    table_number: z.string().min(1),
+    customer_id: z.coerce.number().int(),
+    staff_id: z.coerce.number().int().optional(),
+    appointment_id: z.coerce.number().int().optional().nullable(),
+  }), req.body);
+  const session = await withTransaction((db) => openSession(db, d, { staffId: req.user.sub, ip: req.ip }));
   res.status(201).json(session);
 }));
 
