@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -8,7 +8,7 @@ import { useApi, useBusy } from '../../lib/hooks';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format';
 import { orderPresetsForBooking } from '../../lib/presets';
 import { formulaChanges, formulaError } from '../../lib/formula';
-import { cardSummary, usableForBill } from '../../lib/packages';
+import { autoVoucher, cardSummary } from '../../lib/packages';
 import { AllergyBanner, BirthdayTag, Button, C, Card, ErrorText, H, Input, KeyboardScroll, LoadError, Loading, Muted, PhotoViewer, s } from '../../components/ui';
 
 export default function SessionScreen() {
@@ -325,10 +325,12 @@ function Checkout({ visible, ses, onClose }) {
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  // เลือกแพ็กเกจที่ใช้กับบิลนี้ได้อัตโนมัติ (บริการของแพ็กเกจอยู่ในบิล)
+  // เลือกแพ็กเกจที่ใช้กับบิลนี้ได้อัตโนมัติ (บริการของแพ็กเกจอยู่ในบิล) — แต่ถ้าพนักงานเลือกเองแล้ว (รวม "ไม่ใช้") ไม่เลือกทับตอนเปิดใหม่
+  const touched = useRef(false);
+  const pickVoucher = (v) => { touched.current = true; setVoucherId(v); };
   useEffect(() => {
-    const usable = usableForBill(vouchers.data, ses.lines);
-    if (usable && voucherId == null) setVoucherId(usable.customer_voucher_id);
+    const id = autoVoucher(vouchers.data, ses.lines, { current: voucherId, touched: touched.current });
+    if (id != null) setVoucherId(id);
   }, [vouchers.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ทุกครั้งที่เปลี่ยน Voucher/โปรฯ: ล้างยอดเก่าก่อน (ปุ่มรับเงินกดไม่ได้จนกว่ายอดใหม่มา) และไม่เอาผลของคำขอเก่ามาทับ
@@ -363,9 +365,9 @@ function Checkout({ visible, ses, onClose }) {
         <H>เช็คบิล · {ses.table_number ? `โต๊ะ ${ses.table_number}` : 'แก้ไขบิล'}</H>
         <Muted>แพ็กเกจของลูกค้า (บิลละ 1 แพ็กเกจ)</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Chip active={!voucherId} label="ไม่ใช้" onPress={() => setVoucherId(null)} />
+          <Chip active={!voucherId} label="ไม่ใช้" onPress={() => pickVoucher(null)} />
           {vouchers.data?.filter((v) => v.usable).map((v) => (
-            <Chip key={v.customer_voucher_id} active={voucherId === v.customer_voucher_id} onPress={() => setVoucherId(v.customer_voucher_id)}
+            <Chip key={v.customer_voucher_id} active={voucherId === v.customer_voucher_id} onPress={() => pickVoucher(v.customer_voucher_id)}
               label={`${v.voucher_name} (${cardSummary(v)})`} />
           ))}
         </View>

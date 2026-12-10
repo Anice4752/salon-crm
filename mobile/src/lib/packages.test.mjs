@@ -1,7 +1,7 @@
 // แพ็กเกจบริการในแอปพนักงาน/ลูกค้า — รัน: node --test mobile/src/lib/packages.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardSummary, usableForBill } from './packages.js';
+import { autoVoucher, cardSummary, usableForBill } from './packages.js';
 
 test('card summary shows service and uses left, old cards say so', () => {
   assert.equal(cardSummary({ service_name: 'ตัดผม', remaining_treatments: '4.0', total_uses: 6 }), 'ตัดผม · เหลือ 4/6 ครั้ง');
@@ -13,4 +13,15 @@ test('the card picked for a bill must match a service line', () => {
   assert.equal(usableForBill(cards, [{ item_type: 'SERVICE', service_id: 9 }])?.customer_voucher_id, 3);
   assert.equal(usableForBill(cards, [{ item_type: 'PRODUCT', product_id: 7 }]), undefined);
   assert.equal(usableForBill(null, []), undefined);
+});
+
+test('checkout picks a usable package once, but never overrides the staff choice (incl. "none")', () => {
+  const cards = [{ customer_voucher_id: 5, usable: true, service_id: 7 }];
+  const lines = [{ item_type: 'SERVICE', service_id: 7 }];
+  assert.equal(autoVoucher(cards, lines, { current: '', touched: false }), 5, 'first open: pick it');
+  assert.equal(autoVoucher(cards, lines, { current: null, touched: false }), 5, 'mobile uses null for none');
+  assert.equal(autoVoucher(cards, lines, { current: '', touched: true }), null, 'staff chose none: keep none');
+  assert.equal(autoVoucher(cards, lines, { current: '9', touched: false }), null, 'already chosen: keep it');
+  assert.equal(autoVoucher(cards, [{ item_type: 'PRODUCT', product_id: 1 }], { current: '', touched: false }), null, 'no matching service');
+  assert.equal(autoVoucher(undefined, lines, { current: '', touched: false }), null, 'cards not loaded yet');
 });

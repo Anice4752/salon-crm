@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { firstMissing } from '../../lib/missing.js';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
@@ -7,7 +7,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { orderPresetsForBooking } from '../../lib/presets.js';
 import { formulaChanges, formulaError } from '../../lib/formula.js';
-import { cardSummary, usableForBill } from '../../lib/packages.js';
+import { autoVoucher, cardSummary } from '../../lib/packages.js';
 import { voidLine } from '../../lib/bills.js';
 import { AllergyBanner, BirthdayTag, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
@@ -426,10 +426,11 @@ function Checkout({ open, session, onClose }) {
     return () => { alive = false; };
   }, [open, voucherId, promoId, session.session_id, session.total_amount]);
 
-  // เลือกแพ็กเกจที่ใช้กับบิลนี้ได้อัตโนมัติ (บริการของแพ็กเกจอยู่ในบิล)
+  // เลือกแพ็กเกจที่ใช้กับบิลนี้ได้อัตโนมัติ (บริการของแพ็กเกจอยู่ในบิล) — แต่ถ้าพนักงานเลือกเองแล้ว (รวม "ไม่ใช้") ไม่เลือกทับตอนเปิดกล่องใหม่
+  const touched = useRef(false);
   useEffect(() => {
-    const usable = usableForBill(vouchers.data, session.lines);
-    if (usable && voucherId === '') setVoucherId(String(usable.customer_voucher_id));
+    const id = autoVoucher(vouchers.data, session.lines, { current: voucherId, touched: touched.current });
+    if (id != null) setVoucherId(String(id));
   }, [vouchers.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pay = async () => {
@@ -445,7 +446,7 @@ function Checkout({ open, session, onClose }) {
       <div className="grid gap-5 md:grid-cols-2">
         <div className="space-y-3">
           <Field label="แพ็กเกจของลูกค้า (บิลละ 1 แพ็กเกจ)">
-            <select className="input" value={voucherId} onChange={(e) => setVoucherId(e.target.value)}>
+            <select className="input" value={voucherId} onChange={(e) => { touched.current = true; setVoucherId(e.target.value); }}>
               <option value="">ไม่ใช้</option>
               {vouchers.data?.filter((v) => v.usable).map((v) => (
                 <option key={v.customer_voucher_id} value={v.customer_voucher_id}>

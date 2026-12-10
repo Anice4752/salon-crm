@@ -11,3 +11,9 @@ export function usableForBill(cards, lines) {
   const services = new Set((lines || []).filter((l) => l.item_type === 'SERVICE').map((l) => l.service_id));
   return (cards || []).find((c) => c.usable && services.has(c.service_id));
 }
+
+/** แพ็กเกจที่เลือกให้อัตโนมัติตอนเปิดเช็คบิล — ถ้าพนักงานเลือกเองแล้ว (รวม "ไม่ใช้") ไม่เลือกทับ เพื่อไม่ตัดแพ็กเกจโดยไม่ตั้งใจ */
+export function autoVoucher(cards, lines, { current, touched }) {
+  if (touched || current) return null;
+  return usableForBill(cards, lines)?.customer_voucher_id ?? null;
+}
