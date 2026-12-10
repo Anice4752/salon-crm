@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi, useBusy } from '../../lib/hooks.js';
+import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht, qty } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner } from '../../components/ui.jsx';
 
@@ -9,7 +9,7 @@ export default function Presets() {
   const { data, error, reload } = useApi('/presets?all=1');
   const products = useApi('/products');
   const services = useApi('/services');
-  const [f, setF] = useState(null);
+  const [f, setF, dirty] = useDraft();
   const [err, setErr] = useState(null);
 
   const edit = (p) => { setErr(null); setF(p ? { ...p, service_id: p.service_id ? String(p.service_id) : '', items: p.items.map((i) => ({ product_id: String(i.product_id), quantity_used: i.quantity_used })) } : { preset_name: '', service_id: '', description: '', is_active: true, items: [{ product_id: '', quantity_used: '' }] }); };
@@ -36,7 +36,7 @@ export default function Presets() {
           </div>
         ))}
       </div>
-      <Modal open={Boolean(f)} title={f?.preset_id ? 'แก้ไข Preset' : 'สร้าง Preset'} onClose={() => setF(null)} wide>
+      <Modal open={Boolean(f)} title={f?.preset_id ? 'แก้ไข Preset' : 'สร้าง Preset'} onClose={() => setF(null)} dirty={dirty} wide>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <div className="grid gap-3 sm:grid-cols-2">

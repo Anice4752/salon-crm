@@ -53,21 +53,38 @@ function useVisibleViewport(active) {
   return active ? box : null;
 }
 
-export function Modal({ open, title, onClose, children, wide }) {
+/**
+ * กล่อง: ปิดด้วย Esc / ✕ / คลิกพื้นหลัง
+ * - คลิกพื้นหลังต้องกดและปล่อยบนพื้นหลังจริง ๆ (ลากคลุมข้อความในช่องแล้วปล่อยเมาส์นอกกล่อง ไม่ปิด)
+ * - dirty = มีข้อมูลที่ยังไม่บันทึก → ถามก่อนปิด ไม่ให้ต้องกรอกใหม่ทั้งหมดเพราะกดพลาด
+ */
+export function Modal({ open, title, onClose, children, wide, dirty = false }) {
   const ref = useRef(null);
   const titleId = useId();
-  useDialogFocus(open, onClose, ref);
+  const pressedBackdrop = useRef(false);
+  const openDialog = useContext(DialogCtx);
+  const requestClose = async () => {
+    if (dirty) {
+      const opts = { kind: 'confirm', title: 'ปิดโดยไม่บันทึก?', message: 'ข้อมูลที่กรอกไว้ในกล่องนี้จะหาย', okText: 'ปิดและทิ้งข้อมูล', cancelText: 'กลับไปกรอกต่อ', danger: true };
+      const ok = openDialog ? await openDialog(opts) : window.confirm(opts.title);
+      if (!ok) return;
+    }
+    onClose();
+  };
+  useDialogFocus(open, requestClose, ref);
   const vv = useVisibleViewport(open);
   if (!open) return null;
   return (
-    <div className="fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={onClose}
+    <div className="fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+      onPointerDown={(e) => { pressedBackdrop.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (e.target === e.currentTarget && pressedBackdrop.current) requestClose(); pressedBackdrop.current = false; }}
       style={vv ? { top: vv.top, height: vv.height } : undefined}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         className={`max-h-[min(92dvh,100%)] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl outline-none sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
         onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-          <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-600 hover:bg-stone-100" onClick={onClose} aria-label="ปิด">✕</button>
+          <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-600 hover:bg-stone-100" onClick={requestClose} aria-label="ปิด">✕</button>
         </div>
         {children}
       </div>

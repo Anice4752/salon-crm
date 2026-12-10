@@ -81,7 +81,7 @@ function OpenSessionModal({ table, onClose, onChanged }) {
   };
 
   return (
-    <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close}>
+    <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close} dirty={Boolean(customer || note.trim())}>
       <div className="space-y-4">
         {table?.next_appointment && <p role="note" className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">โต๊ะนี้มีนัด {table.next_appointment.time} {table.next_appointment.customer_name}</p>}
         <FieldGroup label="ลูกค้า"><CustomerPicker value={customer} onChange={setCustomer} /></FieldGroup>

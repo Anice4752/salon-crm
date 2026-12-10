@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi, useBusy } from '../../lib/hooks.js';
+import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { dateTime, ROLE_LABEL } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner } from '../../components/ui.jsx';
 
 export default function StaffAdmin() {
   const { data, error, reload } = useApi('/staff');
-  const [f, setF] = useState(null);
+  const [f, setF, dirty] = useDraft();
   const [err, setErr] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const [busy, run] = useBusy();
@@ -30,7 +30,7 @@ export default function StaffAdmin() {
             </tr>
           ))}</tbody></table>
       </div>
-      <Modal open={Boolean(f)} title={f?.staff_id ? 'แก้ไขพนักงาน' : 'เพิ่มพนักงาน'} onClose={() => setF(null)}>
+      <Modal open={Boolean(f)} title={f?.staff_id ? 'แก้ไขพนักงาน' : 'เพิ่มพนักงาน'} onClose={() => setF(null)} dirty={dirty}>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <Field label="ชื่อ"><input className="input" value={f.staff_name} onChange={set('staff_name')} /></Field>

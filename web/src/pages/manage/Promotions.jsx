@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi, useBusy } from '../../lib/hooks.js';
+import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht, date, today } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner } from '../../components/ui.jsx';
 
@@ -8,7 +8,7 @@ const blank = () => ({ promo_name: '', discount_type: 'PERCENT', discount_value:
 
 export default function Promotions() {
   const { data, error, reload } = useApi('/promotions');
-  const [f, setF] = useState(null);
+  const [f, setF, dirty] = useDraft();
   const [err, setErr] = useState(null);
   const [busy, run] = useBusy();
   const save = async () => {
@@ -37,7 +37,7 @@ export default function Promotions() {
           ))}</tbody>
         </table>
       </div>
-      <Modal open={Boolean(f)} title={f?.promo_id ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชัน'} onClose={() => setF(null)}>
+      <Modal open={Boolean(f)} title={f?.promo_id ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชัน'} onClose={() => setF(null)} dirty={dirty}>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <Field label="ชื่อโปรโมชัน"><input className="input" value={f.promo_name} onChange={(e) => setF({ ...f, promo_name: e.target.value })} /></Field>

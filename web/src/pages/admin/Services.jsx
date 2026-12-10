@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi, useBusy } from '../../lib/hooks.js';
+import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 export default function Services() {
   const { data, error, reload } = useApi('/services');
   const cats = useApi('/service-categories');
-  const [f, setF] = useState(null);
+  const [f, setF, dirty] = useDraft();
   const [err, setErr] = useState(null);
   const { ask } = useDialog();
   const toast = useToast();
@@ -29,7 +29,7 @@ export default function Services() {
         <table className="table table-actions"><thead><tr><th scope="col">บริการ</th><th scope="col">หมวด</th><th scope="col" className="text-right">ราคา</th><th scope="col" className="text-right">เวลา (นาที)</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
           <tbody>{data?.map((s) => <tr key={s.service_id}><td className="font-medium">{s.service_name}</td><td>{s.category_name || '-'}</td><td className="text-right">{baht(s.price)}</td><td className="text-right">{s.duration_minutes}</td><td><button className="btn-link" onClick={() => setF({ ...s, category_id: s.category_id ? String(s.category_id) : '' })}>แก้ไข</button></td></tr>)}</tbody></table>
       </div>
-      <Modal open={Boolean(f)} title="บริการ" onClose={() => setF(null)}>
+      <Modal open={Boolean(f)} title="บริการ" onClose={() => setF(null)} dirty={dirty}>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <Field label="ชื่อบริการ"><input className="input" value={f.service_name} onChange={(e) => setF({ ...f, service_name: e.target.value })} /></Field>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi, useBusy } from '../../lib/hooks.js';
+import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht, qty } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useDialog } from '../../components/ui.jsx';
 
@@ -11,7 +11,7 @@ const blank = { product_name: '', barcode: '', category_id: '', unit: 'ml', pack
 export default function Products() {
   const { data, error, reload } = useApi('/products');
   const cats = useApi('/product-categories');
-  const [f, setF] = useState(null);
+  const [f, setF, dirty] = useDraft();
   const [err, setErr] = useState(null);
   const { ask } = useDialog();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -25,7 +25,7 @@ export default function Products() {
   const addCat = async () => {
     const name = await ask({ title: 'เพิ่มหมวดสินค้า', label: 'ชื่อหมวดสินค้าใหม่', okText: 'เพิ่ม' });
     if (!name) return;
-    try { const c = await api('/product-categories', { method: 'POST', body: { category_name: name } }); await cats.reload(); setF({ ...f, category_id: String(c.category_id) }); } catch (e) { setErr(e); }
+    try { const c = await api('/product-categories', { method: 'POST', body: { category_name: name } }); await cats.reload(); setF((cur) => cur && { ...cur, category_id: String(c.category_id) }); } catch (e) { setErr(e); }
   };
 
   return (
@@ -47,7 +47,7 @@ export default function Products() {
           ))}</tbody>
         </table>
       </div>
-      <Modal open={Boolean(f)} title={f?.product_id ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'} onClose={() => setF(null)}>
+      <Modal open={Boolean(f)} title={f?.product_id ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'} onClose={() => setF(null)} dirty={dirty}>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <Field label="ชื่อสินค้า"><input className="input" value={f.product_name} onChange={set('product_name')} /></Field>

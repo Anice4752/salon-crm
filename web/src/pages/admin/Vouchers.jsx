@@ -3,7 +3,7 @@
 // เปลี่ยนแล้วเว็บลูกค้าเห็นภายใน 1 นาที; บัตรที่ขายไปแล้วไม่เปลี่ยนตาม
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
-import { useApi, useBusy } from '../../lib/hooks.js';
+import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 import { initVoucherForm, toVoucherBody } from '../../lib/voucher-form.js';
@@ -12,7 +12,7 @@ import { packageSavings } from '../../lib/packages.js';
 export default function Vouchers() {
   const { data, error, reload } = useApi('/vouchers/all');
   const services = useApi('/services');
-  const [f, setF] = useState(null); // { id?, sold?, legacy?, ...form }
+  const [f, setF, dirty] = useDraft(); // { id?, sold?, legacy?, ...form }
   const [err, setErr] = useState(null);
   const { confirm } = useDialog();
   const toast = useToast();
@@ -90,7 +90,7 @@ export default function Vouchers() {
           ))}</tbody>
         </table>
       </div>
-      <Modal open={Boolean(f)} title={f?.id ? 'แก้ไขแพ็กเกจ' : 'เพิ่มแพ็กเกจ'} onClose={() => setF(null)}>
+      <Modal open={Boolean(f)} title={f?.id ? 'แก้ไขแพ็กเกจ' : 'เพิ่มแพ็กเกจ'} onClose={() => setF(null)} dirty={dirty}>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             {f.id && f.sold > 0 && <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">ขายไปแล้ว {f.sold} ใบ — จำนวนครั้ง ราคา และอายุ มีผลกับการขายครั้งต่อไปเท่านั้น (บัตรเดิมไม่เปลี่ยน) · ชื่อและคำอธิบายจะเปลี่ยนบนบัตรเดิมด้วย · เปลี่ยนบริการไม่ได้ ถ้าต้องการบริการอื่นให้สร้างแพ็กเกจใหม่</p>}

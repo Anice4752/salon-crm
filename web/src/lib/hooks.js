@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, netStatus } from './api.js';
+import { formDirty, nextDraft } from './draft.js';
 
 /** โหลดข้อมูลจาก API (รองรับ Polling ด้วย intervalMs ตาม TechStack ข้อ 2)
  *  - คืน error ให้หน้าแสดงข้อความ + ปุ่มลองใหม่
@@ -56,4 +57,12 @@ export function useBusy() {
     }
   }, []);
   return [busy, run];
+}
+
+/** const [f, setF, dirty] = useDraft(); — ใช้แทน useState(null) ของฟอร์มในกล่อง
+ *  setF(ค่าเริ่ม) = เปิดกล่อง, setF(null) = ปิด, dirty = มีข้อมูลที่ยังไม่บันทึก (ส่งให้ <Modal dirty>) */
+export function useDraft() {
+  const [s, setS] = useState({ f: null, base: null });
+  const setF = useCallback((next) => setS((cur) => nextDraft(cur, next)), []);
+  return [s.f, setF, formDirty(s.base, s.f)];
 }

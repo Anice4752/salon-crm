@@ -69,12 +69,14 @@ function TableForm({ table, cats, onClose, onSave }) {
   const [err, setErr] = useState(null);
   const [busy, run] = useBusy();
   const flip = (id) => setIds(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  const start = table.category_ids || [];
+  const dirty = name !== (table.display_name || '') || ids.length !== start.length || ids.some((x) => !start.includes(x));
   const submit = async () => {
     setErr(null);
     try { await onSave({ display_name: name.trim() || null, category_ids: ids.length ? ids : null }); } catch (e) { setErr(e); }
   };
   return (
-    <Modal open title={`แก้ไขโต๊ะ ${table.table_number}`} onClose={onClose}>
+    <Modal open title={`แก้ไขโต๊ะ ${table.table_number}`} onClose={onClose} dirty={dirty}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(submit); }}>
         <Field label="ชื่อที่ลูกค้าเห็น" hint="เช่น เตียงแว็กซ์ 1 — ว่างไว้ = แสดงเลขโต๊ะ"><input className="input" maxLength={50} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <fieldset>
