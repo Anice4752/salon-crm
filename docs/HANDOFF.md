@@ -10,6 +10,7 @@
 - **ต่อจากนั้น (9 ธ.ค.) แบรนช์ `feat/service-packages` (แตกจาก `feat/customer-web-redesign`):** Voucher แบบง่าย = **แพ็กเกจบริการ** + ปุ่ม "เพิ่มบริการ (ไม่ตัดสต๊อก)" — ทำครบ 8 task (spec `docs/superpowers/specs/2026-12-09-service-packages-design.md`, plan `docs/superpowers/plans/2026-12-09-service-packages.md`) migration `2026-12-09-service-packages.sql` รันบน Neon แล้ว
 - **ต่อจากนั้นอีก (9 ธ.ค.) แบรนช์ `feat/bill-correction` (แตกจาก `feat/service-packages`):** ปุ่ม "แก้ไขบิล" = ถอยบิล + เปิดบิลใหม่พร้อมรายการเดิม (spec `docs/superpowers/specs/2026-12-09-bill-correction-design.md`, plan `docs/superpowers/plans/2026-12-09-bill-correction.md`) migration `2026-12-09-bill-correction.sql` รันบน Neon แล้ว
 - **push แล้ว (9 ธ.ค. 2026):** เจ้าของร้านทดสอบข้อ 23, 24, 25 ผ่าน → fast-forward `main` เป็น `f48baa1` แล้ว push (6167141..f48baa1) + tag `release/customer-web-redesign`, `release/service-packages`, `release/bill-correction` · API บน Render มี route แก้ไขบิลแล้ว · migration ทั้ง 3 ไฟล์รันบน Neon ก่อนหน้านี้แล้ว
+- **10 ธ.ค. 2026 (commit ในเครื่อง ยังไม่ push):** `132728f` แก้ใบสั่งซื้อ — ปุ่ม "⚡ เติมสินค้าที่ต่ำกว่า Threshold" เคยทับรายการที่กรอกไว้ ตอนนี้เพิ่มต่อท้ายและข้ามสินค้าที่มีอยู่แล้ว (`web/src/lib/purchase-order.js`) · รอเจ้าของร้านทดสอบ
 - tag `release/customer-web-redesign` + zip อยู่ที่ commit `881c2c3` (ก่อนแก้ 3 ข้อ) · bundle `salon-crm-full-history.bundle` อัปเดตหลังแก้แล้ว
 
 ## 2. คำถามที่ยังค้างกับเจ้าของร้าน
