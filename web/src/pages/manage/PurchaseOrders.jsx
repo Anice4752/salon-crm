@@ -4,6 +4,7 @@ import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, dateTime } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 import { firstMissing } from '../../lib/missing.js';
+import { addLowStock } from '../../lib/purchase-order.js';
 
 const STATUS = { ORDERED: ['สั่งแล้ว', 'bg-sky-100 text-sky-700'], RECEIVED: ['รับของแล้ว', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100'] };
 
@@ -48,7 +49,7 @@ function CreatePo({ open, onClose, onSaved }) {
   const [items, setItems] = useState([]);
   const [err, setErr] = useState(null);
   const low = products.data?.filter((p) => p.stock_status !== 'OK') || [];
-  const addLow = () => setItems(low.map((p) => ({ product_id: p.product_id, unit_type: p.pack_size > 1 ? 'PACK' : 'BASE', quantity_ordered: 1, unit_cost: p.cost_price || 0 })));
+  const addLow = () => setItems((cur) => addLowStock(cur, low));
   const upd = (i, k, v) => setItems(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const [busy, run] = useBusy();
   const save = async () => {
