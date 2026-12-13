@@ -206,18 +206,29 @@
     const retry = node('button', 'ลองใหม่', 'outline-button'); retry.type = 'button'; retry.addEventListener('click', again);
     box.append(retry);
   }
-  async function loadBookings() {
-    bookings.replaceChildren(node('p', 'กำลังโหลดนัดหมาย…'));
+  // doneId = นัดที่เพิ่งเลื่อนเสร็จ (ปิดฟอร์มของนัดนั้น) · ฟอร์มเลื่อนนัดอื่นที่เปิดกรอกค้างไว้ เก็บไว้ทั้งก้อนไม่ให้หาย
+  async function loadBookings(doneId) {
+    const open = new Map();
+    bookings.querySelectorAll('.account-request-item').forEach((el) => { if (el.querySelector('.account-reschedule')) open.set(el.dataset.appointmentId, el); });
+    const focused = document.activeElement;
+    if (!open.size) bookings.replaceChildren(node('p', 'กำลังโหลดนัดหมาย…'));
     try {
       const rows = await A.api('/me/appointments');
-      bookings.replaceChildren();
       if (!rows.length) {
         const link = node('a', 'จองบริการ', 'outline-button'); link.href = 'booking.html';
-        bookings.append(node('p', 'ยังไม่มีนัดหมาย'), link);
+        bookings.replaceChildren(node('p', 'ยังไม่มีนัดหมาย'), link);
         return;
       }
-      rows.forEach((a) => bookings.append(bookingItem(a)));
-    } catch (e) { retryBox(bookings, 'โหลดนัดหมายไม่สำเร็จ (' + e.message + ')', loadBookings); }
+      const keep = R.keptReschedules(rows, [...open.keys()], doneId, Date.now());
+      bookings.replaceChildren(...rows.map((a) => (keep.has(String(a.appointment_id)) ? open.get(String(a.appointment_id)) : bookingItem(a))));
+      if (focused?.isConnected && focused !== document.activeElement && bookings.contains(focused)) focused.focus();
+    } catch (e) {
+      const message = 'โหลดนัดหมายไม่สำเร็จ (' + e.message + ')';
+      if (!open.size) { retryBox(bookings, message, () => loadBookings()); return; }
+      // มีฟอร์มเลื่อนนัดค้างอยู่: ไม่ล้างรายการ แจ้งข้อผิดพลาดไว้ด้านบนแทน
+      bookings.querySelector('.bookings-reload-error')?.remove();
+      const box = node('div', null, 'bookings-reload-error'); retryBox(box, message, () => loadBookings()); bookings.prepend(box);
+    }
   }
   function bookingItem(a) {
     const item = node('article', null, 'account-request-item'); item.dataset.appointmentId = a.appointment_id;
@@ -323,7 +334,7 @@
       save.disabled = true; error.textContent = '';
       try {
         await A.api(`/me/appointments/${n}`, { method: 'PATCH', body: { appointment_time: `${date.value}T${time.value}:00`, table_mode: t.tableMode, table_number: t.tableMode === 'manual' ? t.tableNumber : null } });
-        await loadBookings();
+        await loadBookings(n);
         bookingsStatus.textContent = 'เลื่อนนัดแล้ว รอร้านยืนยันนัดใหม่';
       } catch (e) { error.textContent = e.message || 'เลื่อนนัดไม่สำเร็จ กรุณาลองอีกครั้ง'; save.disabled = false; }
     });

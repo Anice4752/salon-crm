@@ -52,3 +52,17 @@ test('a broken or old draft falls back safely', () => {
   // โหมดเลือกเองแต่ไม่มีโต๊ะ → กลับเป็นร้านเลือกให้
   assert.equal(R.draftFromStorage(JSON.stringify({ tableMode: 'manual', tableNumber: '' })).tableMode, 'auto');
 });
+
+test('reloading bookings keeps an open reschedule form of another appointment', () => {
+  const now = Date.parse('2026-12-13T09:00:00+07:00');
+  const rows = [
+    { appointment_id: 1, status: 'PENDING', appointment_time: '2026-12-20T10:00:00+07:00' },   // ฟอร์มเปิดอยู่ → เก็บ
+    { appointment_id: 2, status: 'CANCELLED', appointment_time: '2026-12-21T10:00:00+07:00' }, // เพิ่งยกเลิก → ไม่ต้องเก็บ
+    { appointment_id: 3, status: 'CONFIRMED', appointment_time: '2026-12-22T10:00:00+07:00' }, // เพิ่งเลื่อนเสร็จ → ปิดฟอร์ม
+    { appointment_id: 4, status: 'CONFIRMED', appointment_time: '2026-12-01T10:00:00+07:00' }, // เลยเวลาแล้ว
+    { appointment_id: 5, status: 'PENDING', appointment_time: '2026-12-23T10:00:00+07:00' },   // ไม่ได้เปิดฟอร์ม
+  ];
+  const kept = R.keptReschedules(rows, ['1', '2', '3', '4', '9'], 3, now);
+  assert.deepEqual([...kept], ['1']);
+  assert.equal(R.keptReschedules(rows, [], null, now).size, 0);
+});

@@ -2,6 +2,7 @@
  *  slotsFor(date, hours, minutes, step=30)   เวลาเริ่มที่บริการเสร็จทันก่อนร้านปิด (hours[วันในสัปดาห์] = {open, close} | null)
  *  freeSlots(slots, busy, staffId, minutes, stylistIds)  ตัดเวลาที่ช่างไม่ว่าง ("ไม่ระบุช่าง" ต้องเหลือช่างว่าง 1 คน)
  *  draftToStorage / draftFromStorage / emptyDraft  ร่างการจอง (รวมโต๊ะ) ที่เก็บใน sessionStorage
+ *  keptReschedules(rows, openIds, doneId, now)  โหลดรายการนัดใหม่แล้ว ฟอร์มเลื่อนนัดที่เปิดค้างของนัดไหนเก็บไว้ได้
  */
 (function (root, factory) {
   const api = factory();
@@ -49,8 +50,19 @@
       note: typeof d.note === 'string' ? d.note : '',
     };
   }
+  // หลังยกเลิก/เลื่อนนัดหนึ่ง หน้าบัญชีโหลดรายการนัดใหม่ — ฟอร์มเลื่อนนัดที่ลูกค้าเปิดกรอกค้างไว้ของนัดอื่นต้องไม่หาย
+  // เก็บไว้เมื่อ: นัดยังอยู่ ยังเลื่อนได้ (รอยืนยัน/ยืนยันแล้ว และยังไม่ถึงเวลา) และไม่ใช่นัดที่เพิ่งเลื่อนเสร็จ (doneId)
+  function keptReschedules(rows, openIds, doneId, now) {
+    const open = new Set((openIds || []).map(String));
+    const done = doneId == null ? null : String(doneId);
+    return new Set((rows || []).filter((a) => {
+      const id = String(a.appointment_id);
+      return open.has(id) && id !== done && ['PENDING', 'CONFIRMED'].includes(a.status) && new Date(a.appointment_time).getTime() > now;
+    }).map((a) => String(a.appointment_id)));
+  }
+
   const draftToStorage = (draft) => JSON.stringify(normalize(draft));
   function draftFromStorage(str) { try { return normalize(JSON.parse(str)); } catch (_) { return emptyDraft(); } }
 
-  return Object.freeze({ slotsFor, freeSlots, draftToStorage, draftFromStorage, emptyDraft, toMin, toHHMM });
+  return Object.freeze({ slotsFor, freeSlots, keptReschedules, draftToStorage, draftFromStorage, emptyDraft, toMin, toHHMM });
 });
