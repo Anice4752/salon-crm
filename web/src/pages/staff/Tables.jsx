@@ -59,6 +59,7 @@ function OpenSessionModal({ table, onClose, onChanged }) {
   const [customer, setCustomer] = useState(null);
   const [staffId, setStaffId] = useState('');
   const [note, setNote] = useState('');
+  const [pickerDirty, setPickerDirty] = useState(false);
   const [err, setErr] = useState(null);
   const nav = useNavigate();
   const toast = useToast();
@@ -81,10 +82,10 @@ function OpenSessionModal({ table, onClose, onChanged }) {
   };
 
   return (
-    <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close} dirty={Boolean(customer || note.trim())}>
+    <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close} dirty={Boolean(customer || note.trim() || pickerDirty)}>
       <div className="space-y-4">
         {table?.next_appointment && <p role="note" className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">โต๊ะนี้มีนัด {table.next_appointment.time} {table.next_appointment.customer_name}</p>}
-        <FieldGroup label="ลูกค้า"><CustomerPicker value={customer} onChange={setCustomer} /></FieldGroup>
+        <FieldGroup label="ลูกค้า"><CustomerPicker value={customer} onChange={setCustomer} onDirtyChange={setPickerDirty} /></FieldGroup>
         <Field label="ช่างผู้รับผิดชอบ">
           <select className="input" value={staffId || user.sub} onChange={(e) => setStaffId(e.target.value)}>
             {staff.data?.map((s) => <option key={s.staff_id} value={s.staff_id}>{s.staff_name}</option>)}

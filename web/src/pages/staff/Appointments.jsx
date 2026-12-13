@@ -7,6 +7,7 @@ import MonthCalendar from '../../components/MonthCalendar.jsx';
 import { dayForMonth, groupByDay, isSaneDay, monthRange } from '../../lib/calendar.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
 import { firstMissing } from '../../lib/missing.js';
+import { formDirty } from '../../lib/draft.js';
 import { startTableChoice, tableText } from '../../lib/tables-health.js';
 import { AllergyTag, Empty, ErrorText, Field, FieldGroup, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
@@ -102,6 +103,8 @@ export default function Appointments() {
   );
 }
 
+const EMPTY_APPOINTMENT = { service_id: '', staff_id: '', time: '10:00', table_number: '' };
+
 function AddAppointment({ open, date: d, onClose, onSaved }) {
   const services = useApi(open ? '/services' : null);
   const shop = useApi(open ? '/shop-info' : null);
@@ -109,19 +112,23 @@ function AddAppointment({ open, date: d, onClose, onSaved }) {
   const staff = useApi(open ? '/staff' : null);
   const tables = useApi(open ? '/tables' : null);
   const [c, setC] = useState(null);
-  const [f, setF] = useState({ service_id: '', staff_id: '', time: '10:00', table_number: '' });
+  const [f, setF] = useState(EMPTY_APPOINTMENT);
+  const [pickerDirty, setPickerDirty] = useState(false);
   const [err, setErr] = useState(null);
   const [busy, run] = useBusy();
+  const dirty = Boolean(c) || pickerDirty || formDirty(EMPTY_APPOINTMENT, f);
+  // ปิดกล่อง (บันทึกแล้ว หรือยืนยันทิ้ง) = ล้างฟอร์ม ไม่ให้ค่าค้างไปถึงตอนเปิดครั้งหน้า
+  const close = () => { setC(null); setF(EMPTY_APPOINTMENT); setErr(null); onClose(); };
   const save = async () => {
     try {
       const r = await api('/appointments', { method: 'POST', body: { customer_id: c.customer_id, service_id: f.service_id ? Number(f.service_id) : null, staff_id: f.staff_id ? Number(f.staff_id) : null, appointment_time: `${d}T${f.time}:00`, table_number: f.table_number || null } });
-      onSaved(); onClose(); setC(null); setErr(null); toast(r.warning ? `บันทึกนัดแล้ว — ${r.warning}` : 'บันทึกนัดแล้ว', r.warning ? 'warning' : undefined);
+      onSaved(); close(); toast(r.warning ? `บันทึกนัดแล้ว — ${r.warning}` : 'บันทึกนัดแล้ว', r.warning ? 'warning' : undefined);
     } catch (e) { setErr(e); }
   };
   return (
-    <Modal open={open} title={`เพิ่มนัด ${d}`} onClose={onClose}>
+    <Modal open={open} title={`เพิ่มนัด ${d}`} onClose={close} dirty={dirty}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
-        <FieldGroup label="ลูกค้า"><CustomerPicker value={c} onChange={setC} /></FieldGroup>
+        <FieldGroup label="ลูกค้า"><CustomerPicker value={c} onChange={setC} onDirtyChange={setPickerDirty} /></FieldGroup>
         <Field label="เวลา" hint={shop.data && `ร้านรับนัด ${shop.data.hours_text}`}><input type="time" className="input" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
         <Field label="บริการ"><select className="input" value={f.service_id} onChange={(e) => setF({ ...f, service_id: e.target.value })}><option value="">-</option>{services.data?.map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name}</option>)}</select></Field>
         <Field label="ช่าง"><select className="input" value={f.staff_id} onChange={(e) => setF({ ...f, staff_id: e.target.value })}><option value="">ไม่ระบุ</option>{staff.data?.map((s) => <option key={s.staff_id} value={s.staff_id}>{s.staff_name}</option>)}</select></Field>

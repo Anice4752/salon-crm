@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { firstMissing } from '../../lib/missing.js';
 import { useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
-import { useApi, useBusy } from '../../lib/hooks.js';
+import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { healthAnswerRows, healthSourceText } from '../../lib/tables-health.js';
 import { cardSummary } from '../../lib/packages.js';
@@ -104,17 +104,21 @@ function MemberInfo({ c }) {
   );
 }
 
+const customerForm = (c) => ({ customer_name: c.customer_name, phone: c.phone, dob: c.dob || '', address: c.address || '', allergies: c.allergies || '', notes: c.notes || '' });
+
 function EditCustomer({ open, c, onClose, onSaved }) {
-  const [f, setF] = useState(null);
+  const [f, setF, dirty] = useDraft();
   const [err, setErr] = useState(null);
-  const v = f || { customer_name: c.customer_name, phone: c.phone, dob: c.dob || '', address: c.address || '', allergies: c.allergies || '', notes: c.notes || '' };
+  // เปิดกล่อง = เริ่มจากข้อมูลปัจจุบันของลูกค้า · ปิดโดยไม่บันทึก = ทิ้งที่พิมพ์ไว้ (ไม่ค้างไปถึงตอนเปิดครั้งหน้า)
+  useEffect(() => { setF(open ? customerForm(c) : null); setErr(null); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const v = f || customerForm(c);
   const set = (k) => (e) => setF({ ...v, [k]: e.target.value });
   const [busy, run] = useBusy();
   const save = async () => {
-    try { await api(`/customers/${c.customer_id}`, { method: 'PUT', body: v }); onSaved(); onClose(); setF(null); } catch (e) { setErr(e); }
+    try { await api(`/customers/${c.customer_id}`, { method: 'PUT', body: v }); onSaved(); onClose(); } catch (e) { setErr(e); }
   };
   return (
-    <Modal open={open} title="แก้ไขข้อมูลลูกค้า" onClose={onClose}>
+    <Modal open={open} title="แก้ไขข้อมูลลูกค้า" onClose={onClose} dirty={dirty}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
         <Field label="ชื่อ-นามสกุล"><input className="input" value={v.customer_name} onChange={set('customer_name')} /></Field>
         <Field label="เบอร์โทร"><input className="input" value={v.phone} onChange={set('phone')} /></Field>

@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { searchState } from '../lib/search.js';
 import { useBusy } from '../lib/hooks.js';
+import { formDirty } from '../lib/draft.js';
 import { AllergyBanner, ErrorText, Field } from './ui.jsx';
 
-/** ค้นหาลูกค้าด้วยเบอร์โทร/ชื่อ (FR-10) และแสดงประวัติแพ้ทันที — ถ้าไม่พบ สร้างใหม่ได้ */
-export default function CustomerPicker({ value, onChange }) {
+/** ค้นหาลูกค้าด้วยเบอร์โทร/ชื่อ (FR-10) และแสดงประวัติแพ้ทันที — ถ้าไม่พบ สร้างใหม่ได้
+ *  onDirtyChange(true/false): ฟอร์มลูกค้าใหม่มีข้อมูลที่ยังไม่บันทึกไหม (ให้กล่องที่ครอบอยู่ถามก่อนปิด) */
+export default function CustomerPicker({ value, onChange, onDirtyChange }) {
   const [q, setQ] = useState('');
   const [list, setList] = useState([]);
   const [resultFor, setResultFor] = useState(null);
@@ -14,7 +16,11 @@ export default function CustomerPicker({ value, onChange }) {
   const [busy, run] = useBusy();
   const [creating, setCreating] = useState(false);
   const [f, setF] = useState({ customer_name: '', phone: '', allergies: '' });
+  const [newBase, setNewBase] = useState(null); // ค่าตอนเปิดฟอร์มลูกค้าใหม่ (เติมจากคำค้น) ไว้เทียบว่าพิมพ์เพิ่มไหม
   const [err, setErr] = useState(null);
+  const newDirty = creating && formDirty(newBase, f);
+  useEffect(() => { onDirtyChange?.(newDirty); }, [newDirty]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onDirtyChange?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const term = q.trim();
@@ -79,7 +85,7 @@ export default function CustomerPicker({ value, onChange }) {
         {state === 'error' && <div className="p-2 text-sm text-red-600" role="alert">ค้นหาไม่สำเร็จ: {searchErr?.message} — ยังไม่ควรสร้างลูกค้าใหม่จนกว่าจะค้นหาได้ เพื่อกันข้อมูลซ้ำ</div>}
       </div>
       <button type="button" className="btn-link underline" disabled={state === 'searching' || state === 'error'}
-        onClick={() => { const t = q.trim(); setCreating(true); setF({ ...f, phone: /^\d+$/.test(t) ? t : '', customer_name: /^\d+$/.test(t) ? '' : t }); }}>+ ลูกค้าใหม่</button>
+        onClick={() => { const t = q.trim(), digits = /^\d+$/.test(t); const start = { customer_name: digits ? '' : t, phone: digits ? t : '', allergies: '' }; setCreating(true); setF(start); setNewBase(start); setErr(null); }}>+ ลูกค้าใหม่</button>
     </div>
   );
 }
