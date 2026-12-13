@@ -15,11 +15,11 @@
   - `d3e50fa` เช็คบิล (เว็บ+มือถือ): เลือก "ไม่ใช้" แพ็กเกจแล้วปิด-เปิดใหม่ ระบบไม่เลือกแพ็กเกจกลับมาเอง (`autoVoucher` ใน `lib/packages.js`)
   - `f033600` เอาลิงก์ "เข้าสู่ระบบสมาชิก" ออกจากหน้าเข้าสู่ระบบพนักงาน (`web/src/pages/Login.jsx`) — หน้า `/c/login` ยังอยู่
   - ยังไม่แก้ (จากการไล่หาบั๊กแบบเดียวกัน 10 ธ.ค.): แก้ไขลูกค้าแล้วปิดโดยไม่บันทึก เปิดใหม่ยังเห็นค่าที่แก้ค้าง (`CustomerProfile.jsx` EditCustomer) · เว็บลูกค้าเปิดฟอร์มเลื่อนนัด A แล้วยกเลิก/เลื่อนนัด B ฟอร์ม A หาย (`account.js` loadBookings) · มือถือถ่ายรูป Before/After แล้วออกโดยไม่บันทึก ไม่มีเตือน · ฟอร์มลูกค้าใหม่ใน CustomerPicker ไม่นับเป็น dirty
-- **13 ธ.ค. 2026 แบรนช์ `fix/unsaved-forms` (แตกจาก `main` f723c18, commit ในเครื่องแล้ว ยังไม่ push — รอเจ้าของร้านทดสอบ `docs/CHANGES-2026-12.md` ข้อ 26):** แก้ 4 ข้อข้างบนครบ
+- **13 ธ.ค. 2026 แบรนช์ `fix/unsaved-forms` — push แล้ว (merge เข้า `main` แบบ fast-forward หลังเจ้าของร้านทดสอบในเครื่อง ข้อ 26 ใน `docs/CHANGES-2026-12.md`):** แก้ 4 ข้อข้างบนครบ
   - `41ca057` เว็บพนักงาน: EditCustomer ใช้ `useDraft` (เปิด = ค่าปัจจุบัน, ปิด = ทิ้ง, `<Modal dirty>`) · `CustomerPicker` มี `onDirtyChange` ใช้ใน `Tables.jsx` และ `Appointments.jsx` (AddAppointment มี dirty + ล้างฟอร์มตอนปิด)
   - `d441382` เว็บลูกค้า: `loadBookings(doneId)` เก็บการ์ดที่มีฟอร์มเลื่อนนัดเปิดค้าง (`R.keptReschedules` ใน `booking-rules.js`)
   - `4021d9b` มือถือ: `usePreventRemove` (expo-router) ใน `session/[id].js` เมื่อ HistoryEditor มีรูป/โน้ตยังไม่บันทึก
-  - ทดสอบอัตโนมัติผ่าน แต่ยังไม่ได้กดจริงในเบราว์เซอร์/มือถือ · tag สำรอง `backup/before-unsaved-form-fixes`
+  - ทดสอบอัตโนมัติผ่าน + เจ้าของร้านทดสอบในเครื่องแล้ว · tag สำรอง `backup/before-unsaved-form-fixes` · tag `release/unsaved-forms`
 - tag `release/customer-web-redesign` + zip อยู่ที่ commit `881c2c3` (ก่อนแก้ 3 ข้อ) · bundle `salon-crm-full-history.bundle` อัปเดตหลังแก้แล้ว
 
 ## 2. คำถามที่ยังค้างกับเจ้าของร้าน
