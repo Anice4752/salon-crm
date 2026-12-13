@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, assetUrl } from '../../lib/api';
@@ -19,6 +19,15 @@ export default function SessionScreen() {
   const [serviceOpen, setServiceOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [formulaLine, setFormulaLine] = useState(null);
+  // รูป Before/After หรือโน้ตที่ยังไม่บันทึก (history_id → true) — ออกจากหน้านี้ต้องถามก่อน ไม่ให้รูปที่ถ่ายไว้หาย
+  const [unsaved, setUnsaved] = useState({});
+  const markUnsaved = useCallback((historyId, dirty) => setUnsaved((u) => (Boolean(u[historyId]) === dirty ? u : { ...u, [historyId]: dirty })), []);
+  usePreventRemove(Object.values(unsaved).some(Boolean), ({ repeat }) => {
+    Alert.alert('ออกโดยไม่บันทึก?', 'รูป Before/After หรือโน้ตที่ยังไม่กด "บันทึกประวัติ" จะหาย', [
+      { text: 'อยู่ต่อ', style: 'cancel' },
+      { text: 'ออกและทิ้งข้อมูล', style: 'destructive', onPress: () => { setUnsaved({}); repeat(); } },
+    ]);
+  });
   const insets = useSafeAreaInsets();
   if (!ses) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />;
   const open = ses.status === 'OPEN';
@@ -76,7 +85,7 @@ export default function SessionScreen() {
         </Card>
 
         {ses.history.length > 0 && <H>บันทึกโน้ต + รูป Before/After</H>}
-        {ses.history.map((h) => <HistoryEditor key={h.history_id} h={h} onSaved={reload} />)}
+        {ses.history.map((h) => <HistoryEditor key={h.history_id} h={h} onSaved={reload} onDirty={markUnsaved} />)}
       </ScrollView>
 
       {open && (
@@ -262,9 +271,12 @@ function ConfirmPreset({ preset, sessionId, onClose, onDone }) {
   );
 }
 
-function HistoryEditor({ h, onSaved }) {
+function HistoryEditor({ h, onSaved, onDirty }) {
   const [cond, setCond] = useState(h.hair_condition || '');
   const [photos, setPhotos] = useState({});
+  const dirty = Object.keys(photos).length > 0 || cond !== (h.hair_condition || '');
+  useEffect(() => { onDirty(h.history_id, dirty); }, [h.history_id, dirty, onDirty]);
+  useEffect(() => () => onDirty(h.history_id, false), [h.history_id, onDirty]);
   const [zoom, setZoom] = useState(null); // { uri, label }
   const [busy, setBusy] = useState(false);
 
