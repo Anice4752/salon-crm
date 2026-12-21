@@ -360,7 +360,7 @@ test.describe('admin: staff accounts @staff', () => {
   const PASS = 'Passw0rd-e2e';
   test.afterAll(async ({ db }) => { await db.query('UPDATE staff SET is_active=FALSE WHERE staff_name LIKE $1', [`${P}%`]); });
 
-  test('create a staff account in the UI -> they can log in; disable it -> login refused, refresh refused, and the old access token stops working @BUG-07', async ({ page, db, api, browser, _guardStore, guard }) => {
+  test('create a staff account in the UI -> they can log in; disable it -> login refused and refresh refused', async ({ page, db, api, browser, _guardStore, guard }) => {
     guard.allow(/status of 40[019]/);
     const phone = uniquePhone();
     await page.goto('/admin/staff');
@@ -423,8 +423,24 @@ test.describe('admin: staff accounts @staff', () => {
     expect(again.status()).toBe(401);
     expect((await again.json()).error.message).toContain('ปิดใช้งาน');
     expect((await anon.post('/api/auth/refresh', { data: { refreshToken: tokens.refreshToken } })).status()).toBe(401);
-    // the access token handed out before the account was closed must stop working too ("ปิด = ยกเลิกการเข้าระบบทันที")
-    const stale = await anon.get('/api/products', { headers: { Authorization: `Bearer ${tokens.accessToken}` } });
+  });
+
+  test('a disabled account\'s old access token stops working at once ("ปิด = ยกเลิกการเข้าระบบทันที") @BUG-07', async ({ db, api, guard }) => {
+    guard.allow(/status of 40[19]/);
+    const admin = await api('admin');
+    const user = `e2e_tok_${SFX}`;
+    const name = `${P} พนักงานโทเคน ${SFX}`;
+    const made = await admin.post('/api/staff', { data: { staff_name: name, phone: uniquePhone(), role: 'staff', username: user, password: PASS } });
+    expect(made.status(), await made.text()).toBe(201);
+    const { staff_id: id } = await made.json();
+    const anon = await api('anon');
+    const tokens = await (await anon.post('/api/auth/staff/login', { data: { username: user, password: PASS } })).json();
+    const hdr = { Authorization: `Bearer ${tokens.accessToken}` };
+    expect((await anon.get('/api/products', { headers: hdr })).status()).toBe(200); // works while active
+    const off = await admin.put(`/api/staff/${id}`, { data: { staff_name: name, phone: null, role: 'staff', is_active: false, username: user } });
+    expect(off.status(), await off.text()).toBe(200);
+    expect((await db.query('SELECT is_active FROM staff WHERE staff_id=$1', [id])).rows[0].is_active).toBe(false);
+    const stale = await anon.get('/api/products', { headers: hdr });
     expect(stale.status(), 'a disabled account can still use its old access token').toBe(401);
   });
 
