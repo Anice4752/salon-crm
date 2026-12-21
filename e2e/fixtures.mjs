@@ -27,7 +27,7 @@ const isBlockedHost = (url) => {
   try { return /(^|\.)(onrender\.com|vercel\.app)$/i.test(new URL(url).hostname); } catch { return false; }
 };
 
-async function installGuard(context, store) {
+export async function installGuard(context, store) {
   const block = async (route) => {
     store.entries.push({ kind: 'blocked-remote', text: `${route.request().method()} ${route.request().url()}` });
     await route.abort('blockedbyclient');
