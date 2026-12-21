@@ -1,0 +1,14 @@
+{
+  "name": "salon-crm-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dump": "node scripts/dump-neon.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "dotenv": "^16.4.5",
+    "pg": "^8.13.0"
+  }
+}
