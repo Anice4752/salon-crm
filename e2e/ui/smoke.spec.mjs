@@ -68,10 +68,27 @@ test.describe('staff web @staff', () => {
             await expect(page).toHaveURL(new RegExp(`${url.replace(/[/]/g, '\\/')}$`));
             await expectPage(page);
           } else {
-            // blocked = sent elsewhere, or the page is replaced by the no-permission notice
-            const left = !new URL(page.url()).pathname.endsWith(url);
-            if (!left) await expect(page.getByText('ไม่มีสิทธิ์เข้าหน้านี้')).toBeVisible();
-            await expectCleanText(page);
+            // blocked = redirected to a safe page (/tables or /login), or the page is replaced in place by
+            // the no-permission notice (web/src/App.jsx RequireStaff). Poll: auth hydration may redirect late.
+            const notice = page.getByText('ไม่มีสิทธิ์เข้าหน้านี้');
+            let outcome;
+            await expect.poll(async () => {
+              const path = new URL(page.url()).pathname;
+              if (path === '/tables' || path === '/login') outcome = `redirect ${path}`;
+              else if (path === url && await notice.isVisible()) outcome = 'notice';
+              else outcome = `pending at ${path}`;
+              return outcome;
+            }, { message: 'blocked route must redirect to /tables or /login, or show the no-permission notice' })
+              .toMatch(/^(redirect|notice)/);
+            if (outcome === 'notice') {
+              await expect(page).toHaveURL(new RegExp(`${url.replace(/[/]/g, '\\/')}$`));
+              await expect(notice).toBeVisible();
+              // the forbidden page itself must not render (it is the only source of an h1 inside Layout)
+              await expect(page.locator('h1:visible'), 'forbidden page content rendered').toHaveCount(0);
+              await expectCleanText(page);
+            } else {
+              await expectPage(page);
+            }
           }
         });
       }

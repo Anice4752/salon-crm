@@ -13,7 +13,8 @@
 //                    shared tokens: that revokes the session every other test reuses.
 //   db               -> { query(sql, params) } on the same Neon database the API uses
 //   guard   (auto)   blocks *.onrender.com / *.vercel.app (any hit fails the test), records
-//                    console.error, pageerror and responses >= 500 of the test's pages, attaches the
+//                    console.error, pageerror and responses >= 500 of the test's pages AND of every
+//                    api(role) call (api-project tests included), attaches the
 //                    list and asserts it is empty at the end. guard.allow(regex) whitelists entries a
 //                    test provokes on purpose (matched against the entry text).
 import { test as base, expect } from '@playwright/test';
@@ -49,6 +50,29 @@ async function installGuard(context, store) {
   });
 }
 
+const API_VERBS = new Set(['fetch', 'get', 'post', 'put', 'patch', 'delete', 'head']);
+/**
+ * Wraps an APIRequestContext so every response >= 500 is pushed into the guard store
+ * (the guard then fails the test at teardown, same as a page 5xx). Other members pass through.
+ */
+export function guardApiContext(ctx, store) {
+  return new Proxy(ctx, {
+    get(target, prop) {
+      const v = Reflect.get(target, prop, target);
+      if (typeof v !== 'function') return v;
+      if (!API_VERBS.has(prop)) return v.bind(target);
+      return async (...args) => {
+        const res = await v.apply(target, args);
+        if (res.status() >= 500) {
+          const method = prop === 'fetch' ? (args[1]?.method || args[0]?.method?.() || 'GET') : prop.toUpperCase();
+          store.entries.push({ kind: `http-${res.status()}`, text: `${String(method).toUpperCase()} ${res.url()}`, where: 'api()' });
+        }
+        return res;
+      };
+    },
+  });
+}
+
 export const test = base.extend({
   role: [undefined, { option: true }],
 
@@ -75,17 +99,17 @@ export const test = base.extend({
     if (_guardStore.entries.length) {
       await testInfo.attach('guard.json', { body: JSON.stringify(_guardStore.entries, null, 2), contentType: 'application/json' });
     }
-    expect(relevant, `guard: blocked remote calls / console errors / 5xx on the page:\n${relevant.map((e) => `- [${e.kind}] ${e.text}${e.where ? ` (${e.where})` : ''}`).join('\n')}`).toEqual([]);
+    expect(relevant, `guard: blocked remote calls / console errors / 5xx (page or api()):\n${relevant.map((e) => `- [${e.kind}] ${e.text}${e.where ? ` (${e.where})` : ''}`).join('\n')}`).toEqual([]);
   }, { auto: true }],
 
-  api: async ({ playwright }, use) => {
+  api: async ({ playwright, _guardStore }, use) => {
     const made = [];
     await use(async (role = 'anon') => {
       const headers = {};
       if (role !== 'anon') headers.Authorization = `Bearer ${(await authFor(role)).session.accessToken}`;
       const ctx = await playwright.request.newContext({ baseURL: API_URL, extraHTTPHeaders: headers });
       made.push(ctx);
-      return ctx;
+      return guardApiContext(ctx, _guardStore);
     });
     await Promise.all(made.map((c) => c.dispose()));
   },
