@@ -137,22 +137,33 @@ test.describe('races', () => {
     }
   });
 
+  // A race: one try can serialise by luck, so it is tried up to 3 times (fresh customer + free tables each time).
+  // The bug is reproduced as soon as ANY try leaves two open sessions; the test passes only if every try serialised.
   test('the same customer seated at two tables at once: only one open session @BUG-09', async ({ api, db }) => {
     const manager = await api('manager');
-    const E = await newCustomer(api, { label: 'API เปิดโต๊ะซ้อน' });
-    const t1 = await pickFreeTable(db);
-    const t2 = await pickFreeTable(db, { avoid: [t1] });
-    const res = await Promise.all([
-      (await api('staff')).post('/api/sessions', { data: { table_number: t1, customer_id: E.customerId } }),
-      (await api('staff2')).post('/api/sessions', { data: { table_number: t2, customer_id: E.customerId } }),
-    ]);
-    const texts = await Promise.all(res.map((r) => r.text()));
-    const { rows } = await db.query(`SELECT session_id, table_number FROM service_sessions WHERE customer_id=$1 AND status='OPEN'`, [E.customerId]);
+    const [staff, staff2] = [await api('staff'), await api('staff2')];
+    const tries = [];
     try {
-      expect(statuses(res), texts.join(' | ')).toEqual([201, 409]);
-      expect(rows.length, `open sessions for one customer: ${JSON.stringify(rows)}`).toBe(1);
+      for (let i = 1; i <= 3; i++) {
+        const E = await newCustomer(api, { label: `API เปิดโต๊ะซ้อน ${i}` });
+        const t1 = await pickFreeTable(db);
+        const t2 = await pickFreeTable(db, { avoid: [t1] });
+        const res = await Promise.all([
+          staff.post('/api/sessions', { data: { table_number: t1, customer_id: E.customerId } }),
+          staff2.post('/api/sessions', { data: { table_number: t2, customer_id: E.customerId } }),
+        ]);
+        const texts = await Promise.all(res.map((r) => r.text()));
+        const { rows } = await db.query(`SELECT session_id, table_number FROM service_sessions WHERE customer_id=$1 AND status='OPEN'`, [E.customerId]);
+        tries.push({ i, statuses: statuses(res), texts, rows });
+        if (rows.length > 1) break; // reproduced
+        for (const r of rows) await cleanSession(manager, r.session_id); // free the table for the next try
+        tries[tries.length - 1].cleaned = true;
+      }
+      const doubled = tries.find((t) => t.rows.length > 1);
+      expect(doubled, `try ${doubled?.i}: ${doubled?.statuses} -> open sessions for one customer: ${JSON.stringify(doubled?.rows)}`).toBeUndefined();
+      for (const t of tries) expect(t.statuses, `try ${t.i}: ${t.texts.join(' | ')}`).toEqual([201, 409]);
     } finally {
-      for (const r of rows) await cleanSession(manager, r.session_id);
+      for (const t of tries) if (!t.cleaned) for (const r of t.rows) await cleanSession(manager, r.session_id);
     }
   });
 });
