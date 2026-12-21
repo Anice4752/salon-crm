@@ -1,0 +1,6 @@
+# Bug / UX ledger (final recheck 2026-12-22)
+
+| id | severity | role | page/route | problem | repro | expected vs actual | test | suspected source |
+|----|----------|------|------------|---------|-------|--------------------|------|------------------|
+| BUG-01 | Minor | dev/ops | `npm run db:reset` / `npm run db:seed` (Windows) | `db:reset` และ `db:seed` บน Windows สร้างโครงสร้างแต่ไม่ใส่ข้อมูล seed (staff = 0 แถว) ไม่มี error แจ้ง | บน Windows PowerShell: `cd server; npm run db:reset` แล้ว `SELECT count(*) FROM staff` | คาดว่าได้ 4 และพิมพ์ "Seed data inserted" / จริงได้ 0 และไม่พิมพ์อะไร เพราะ `import.meta.url` ไม่เท่ากับ `` `file://${process.argv[1]}` `` (path แบบ `C:\...` vs `file:///C:/...`) | e2e/scripts/fresh-install.mjs (Step 2, manual) | server/src/db/seed.js:~64 (guard ท้ายไฟล์) |
+| BUG-02 | Minor | dev/ops | server DB pool (ทุก request แรกของ connection) | `pool.on('connect')` เรียก `client.query('SET TIME ZONE ...')` โดยไม่รอ ทำให้ pg แจ้ง DeprecationWarning "client.query() when the client is already executing a query" และจะพังเมื่ออัปเป็น pg@9 | รัน script ใดๆ ที่ใช้ server/src/db/pool.js เช่น `node src/db/seed.js` | คาดว่าไม่มี warning / จริงมี DeprecationWarning ทุกครั้ง; query แรกอาจรันก่อนตั้งเวลาไทยในอนาคต | e2e/scripts/fresh-install.mjs (stderr) | server/src/db/pool.js:~18 |
