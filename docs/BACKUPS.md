@@ -41,6 +41,7 @@
 | 27 | 9 ธ.ค. 2026 | `backup/before-bill-correction` | `4b6e6b1` | `salon-crm-before-bill-correction-4b6e6b1.zip` + `neon-data-before-bill-correction-2026-12-09.json` | เหมือนข้อ 26 + แก้ 2 ข้อจาก review แพ็กเกจ + เอกสารออกแบบ/แผน "แก้ไขบิล" — ก่อนเพิ่มคอลัมน์ `orders.corrects_order_id` และให้ `service_sessions.table_number` ว่างได้ใน Neon (JSON 31 ตาราง ~1 MB) · แบรนช์ `feat/bill-correction` (ต่อจาก `feat/service-packages`) ยังไม่ push |
 | 28 | 9 ธ.ค. 2026 | `release/bill-correction` | (commit ที่มีไฟล์นี้) | `salon-crm-after-bill-correction.zip` | ปุ่ม "แก้ไขบิล" (ถอย + เปิดบิลใหม่พร้อมรายการเดิม) + แสดงใครถอย/เพราะอะไร (`CHANGES-2026-12.md` ข้อ 25) — migration `2026-12-09-bill-correction.sql` รันบน Neon แล้ว (ย้อนข้อมูลด้วย JSON ข้อ 27) · push ขึ้น `main` แล้ว 9 ธ.ค. 2026 (`f48baa1`) |
 | 29 | 22 ธ.ค. 2026 | `backup/before-final-recheck` | `33c9df0` | `salon-crm-before-final-recheck-33c9df0.zip` + `neon-data-before-final-recheck-2026-12-22.json` + `neon-schema-before-final-recheck-2026-12-22.json` | ก่อนล้าง Neon เพื่อตรวจใหญ่รอบสุดท้าย — ไฟล์ JSON คือข้อมูลทั้งหมดก่อนล้าง (31 ตาราง ~2.6 MB) และไฟล์ schema คือโครงสร้างตาราง/คอนสเตรนต์/ดัชนี |
+| 30 | 22 ธ.ค. 2026 | `backup/before-bugfix-recheck` | `5e2db30` | `salon-crm-before-bugfix-recheck-5e2db30.zip` + `neon-data-before-bugfix-recheck.json` + `neon-schema-before-bugfix-recheck.json` | ก่อนแก้บั๊ก BUG-01..18 จากรายงาน RECHECK-2026-12 (แก้โค้ดแอป) — Neon ตอนนี้เป็นข้อมูลทดสอบที่เทสทิ้งไว้ |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
