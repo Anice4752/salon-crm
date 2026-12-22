@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
+import { lateLevel } from '../../lib/late.js';
+import { CallLink, LateBadge, LateDialog } from '../../components/LateAppointment.jsx';
 import { time, today } from '../../lib/format.js';
 import MonthCalendar from '../../components/MonthCalendar.jsx';
 import { dayForMonth, groupByDay, isSaneDay, monthRange } from '../../lib/calendar.js';
@@ -11,7 +13,7 @@ import { formDirty } from '../../lib/draft.js';
 import { startTableChoice, tableText } from '../../lib/tables-health.js';
 import { AllergyTag, Empty, ErrorText, Field, FieldGroup, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
-const STATUS = { PENDING: ['รอยืนยัน', 'bg-amber-100 text-amber-800'], CONFIRMED: ['ยืนยันแล้ว', 'bg-sky-100 text-sky-800'], IN_SERVICE: ['กำลังบริการ', 'bg-brand-100 text-brand-700'], DONE: ['เสร็จ', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100 text-stone-700'] };
+const STATUS = { PENDING: ['รอยืนยัน', 'bg-amber-100 text-amber-800'], CONFIRMED: ['ยืนยันแล้ว', 'bg-sky-100 text-sky-800'], IN_SERVICE: ['กำลังบริการ', 'bg-brand-100 text-brand-700'], DONE: ['เสร็จ', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100 text-stone-700'], NO_SHOW: ['ไม่มาตามนัด', 'bg-red-50 text-red-800'] };
 
 export default function Appointments() {
   const [d, setD] = useState(today());
@@ -27,6 +29,7 @@ export default function Appointments() {
   };
   const [, runTables] = useBusy();
   const [add, setAdd] = useState(false);
+  const [late, setLate] = useState(null); // { appointment, mode } ของกล่อง "ลูกค้ายังไม่มา"
   const toast = useToast();
   const { ask, confirm } = useDialog();
   const nav = useNavigate();
@@ -84,17 +87,20 @@ export default function Appointments() {
               {data.map((a) => (
                 <tr key={a.appointment_id}>
                   <td className="font-semibold">{time(a.appointment_time)}</td>
-                  <td>{a.customer_name} {a.has_allergy && <AllergyTag />}<div className="text-xs text-stone-600">{a.phone}</div></td>
+                  <td>{a.customer_name} {a.has_allergy && <AllergyTag />}<div className="text-xs text-stone-600">{lateLevel(a.late_minutes) ? <CallLink phone={a.phone} /> : a.phone}</div>{a.no_show_count > 0 && <div className="text-xs text-orange-800">เคยไม่มาตามนัด {a.no_show_count} ครั้ง</div>}</td>
                   <td>
                     {a.services?.length ? a.services.join(', ') : (a.service_name || '-')}
                     {a.note && <div className="text-xs text-stone-600">📝 {a.note}</div>}
                   </td>
                   <td>{a.staff_name || '-'}</td>
                   <td>{tableText(a) || <span className="badge bg-stone-100 text-stone-700">ยังไม่จัดโต๊ะ</span>}</td>
-                  <td><span className={`badge ${STATUS[a.status][1]}`}>{STATUS[a.status][0]}</span></td>
+                  <td><span className={`badge ${STATUS[a.status][1]}`}>{STATUS[a.status][0]}</span> <LateBadge minutes={a.late_minutes} /></td>
                   <td className="space-x-2 whitespace-nowrap text-right">
                     {a.status === 'PENDING' && <button className="text-sm text-sky-700" onClick={() => setStatus(a, 'CONFIRMED')}>ยืนยัน</button>}
-                    {['PENDING', 'CONFIRMED'].includes(a.status) && d === today() && <button className="text-sm font-semibold text-brand-700" onClick={() => start(a)}>เริ่มบริการ</button>}
+                    {lateLevel(a.late_minutes) === 'overdue' && <button className="text-sm font-semibold text-red-700" onClick={() => setLate({ appointment: a, mode: 'choose' })}>ลูกค้าไม่มา?</button>}
+                    {lateLevel(a.late_minutes) === 'late' && <button className="text-sm text-stone-700" onClick={() => setLate({ appointment: a, mode: 'move' })}>เลื่อนเวลา</button>}
+                    {a.status === 'NO_SHOW' && d === today() && <button className="text-sm text-stone-700" onClick={() => setStatus(a, 'CONFIRMED')}>กดผิด แก้กลับ</button>}
+                    {['PENDING', 'CONFIRMED', 'NO_SHOW'].includes(a.status) && d === today() && <button className="text-sm font-semibold text-brand-700" onClick={() => start(a)}>เริ่มบริการ</button>}
                     {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="text-sm text-stone-700" onClick={() => setTable(a)}>โต๊ะ</button>}
                     {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="btn-link-danger" onClick={() => setStatus(a, 'CANCELLED')}>ยกเลิก</button>}
                   </td>
@@ -104,6 +110,7 @@ export default function Appointments() {
           </table>
         )}
       </div>
+      <LateDialog late={late} onClose={() => setLate(null)} onChanged={reload} />
       <AddAppointment open={add} date={d} onClose={() => setAdd(false)} onSaved={reload} />
     </>
   );

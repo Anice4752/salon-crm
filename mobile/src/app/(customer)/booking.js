@@ -5,7 +5,7 @@ import { useApi, useBusy } from '../../lib/hooks';
 import { baht, dateTime, today } from '../../lib/format';
 import { Button, C, Card, ErrorText, H, Input, KeyboardScroll, Muted, s } from '../../components/ui';
 
-const ST = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ยืนยันแล้ว', IN_SERVICE: 'กำลังบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิก' };
+const ST = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ยืนยันแล้ว', IN_SERVICE: 'กำลังบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิก', NO_SHOW: 'ไม่ได้มาตามนัด' };
 
 /** จองคิวบริการล่วงหน้า (Use Case: ลูกค้า) */
 export default function Booking() {

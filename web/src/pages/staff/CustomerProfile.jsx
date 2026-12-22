@@ -28,6 +28,7 @@ export default function CustomerProfile() {
       <PageHeader title={<>{c.customer_name} <BirthdayTag today={c.birthday_today} month={c.birthday_month} /></>} subtitle={`${c.phone} · วันเกิด ${date(c.dob)} ${c.has_account ? '· ลงทะเบียนผ่าน QR แล้ว' : ''}`}
         actions={<>{c.has_account && <button className="btn-secondary" onClick={resetPassword}>ตั้งรหัสผ่านใหม่</button>}<button className="btn-secondary" onClick={() => setSell(true)}>ขายแพ็กเกจ</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
       <AllergyBanner allergies={c.allergy_alert} />
+      {c.no_show?.count > 0 && <p role="note" className="rounded-xl bg-orange-50 p-3 text-sm text-orange-900">เคยไม่มาตามนัด {c.no_show.count} ครั้ง (ล่าสุด {date(c.no_show.last_at)})</p>}
       {c.notes && <div className="card text-sm"><b>บันทึกส่วนตัว:</b> {c.notes}</div>}
       <MemberInfo c={c} />
       <HealthRecords records={c.health_records || []} />

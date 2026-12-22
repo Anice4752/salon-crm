@@ -5,7 +5,7 @@ import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { assertWithinHours, localTimestamp } from '../lib/hours.js';
-import { assertTableFree, nextAppointmentsToday, sessionTableWarning, tableIsCompatible } from '../lib/tables.js';
+import { LATE_SQL, assertTableFree, lateAppointmentsToday, nextAppointmentsToday, sessionTableWarning, tableIsCompatible } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { claimAppointment, linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
@@ -34,11 +34,13 @@ router.get('/tables', requireStaff(), ah(async (_req, res) => {
       ORDER BY t.table_number`);
   const today = todayInBangkok();
   const next = await nextAppointmentsToday({ query });
+  const late = await lateAppointmentsToday({ query });
   res.json(rows.map(({ dob, ...r }) => ({
     ...withBirthday({ ...r, dob }, today), dob: undefined,
     has_allergy: Boolean(r.allergy_alert),
     status: r.session_id ? 'BUSY' : r.is_reserved ? 'RESERVED' : 'FREE',
     next_appointment: next.get(r.table_number) || null,
+    late_appointment: late.get(r.table_number) || null,
   })));
 }));
 
@@ -228,7 +230,9 @@ router.get('/appointments', requireStaff(), ah(async (req, res) => {
   const { from, to } = parse(z.object({ from: day.optional(), to: day.optional() })
     .refine((q) => Boolean(q.from) === Boolean(q.to), 'ต้องระบุ from และ to พร้อมกัน'), req.query);
   const cols = `SELECT a.*, c.customer_name, c.phone, ${ALERT_SQL('c')} AS allergy_alert,
-            s.service_name, s.duration_minutes, st.staff_name, tb.display_name AS table_display_name, ${SERVICES_SQL}
+            s.service_name, s.duration_minutes, st.staff_name, tb.display_name AS table_display_name, ${SERVICES_SQL},
+            ${LATE_SQL} AS late_minutes,
+            (SELECT count(*)::int FROM appointments n WHERE n.customer_id = a.customer_id AND n.status = 'NO_SHOW') AS no_show_count
        FROM appointments a
        JOIN customers c USING (customer_id)
        LEFT JOIN services s USING (service_id)
@@ -277,7 +281,8 @@ async function checkStaffTable(db, { tableNumber, start, minutes, serviceIds, ex
 
 router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
   const d = parse(z.object({
-    status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'DONE']).optional(),
+    status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'DONE', 'NO_SHOW']).optional(),
+    appointment_time: z.string().min(10).optional(), // เลื่อนเวลา (พนักงานคุยกับลูกค้าแล้ว จึงเป็น "ยืนยันแล้ว")
     staff_id: z.coerce.number().int().optional().nullable(),
     table_number: z.string().trim().max(20).nullable().optional(), // null = ล้างโต๊ะ, ไม่ส่ง = คงเดิม
   }), req.body);
@@ -286,29 +291,56 @@ router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
     const { rows: [old] } = await db.query('SELECT * FROM appointments WHERE appointment_id=$1', [req.params.id]);
     if (!old) throw notFound();
     const active = (s) => ['PENDING', 'CONFIRMED', 'IN_SERVICE'].includes(s);
-    const status = d.status ?? old.status, staffId = d.staff_id ?? old.staff_id;
-    const tableNumber = d.table_number !== undefined ? (d.table_number || null) : old.table_number;
+    const waiting = ['PENDING', 'CONFIRMED'].includes(old.status);
+    if (d.status === 'NO_SHOW') {
+      if (!waiting) throw badRequest('คิวนัดนี้เริ่มบริการ เสร็จ หรือยกเลิกไปแล้ว');
+      const { rowCount: due } = await db.query('SELECT 1 FROM appointments WHERE appointment_id=$1 AND appointment_time <= LOCALTIMESTAMP', [old.appointment_id]);
+      if (!due) throw badRequest('ยังไม่ถึงเวลานัด');
+    }
+    const moved = d.appointment_time ? localTimestamp(d.appointment_time) : null;
+    if (d.appointment_time) {
+      if (!moved) throw badRequest('เวลานัดไม่ถูกต้อง');
+      if (!waiting || (d.status && !active(d.status))) throw badRequest('เลื่อนได้เฉพาะนัดที่ยังไม่เริ่มบริการ');
+      if (moved.replace('T', ' ') <= new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Bangkok' })) throw badRequest('เวลาใหม่ต้องเป็นเวลาหลังจากนี้');
+    }
+    const start = moved ?? old.appointment_time;
+    const status = d.status ?? (moved ? 'CONFIRMED' : old.status), staffId = d.staff_id ?? old.staff_id;
+    let tableNumber = d.table_number !== undefined ? (d.table_number || null) : old.table_number;
     const { rows: svc } = await db.query('SELECT service_id FROM appointment_services WHERE appointment_id=$1', [old.appointment_id]);
     const serviceIds = svc.length ? svc.map((r) => r.service_id) : [old.service_id].filter((x) => x != null);
     const minutes = await bookingMinutes(db, serviceIds);
-    // ตรวจเฉพาะตอนย้ายช่าง หรือเปิดนัดที่ยกเลิก/เสร็จแล้วกลับมา — ยืนยันนัดเดิมไม่ต้องตรวจ
-    if (active(status) && (staffId !== old.staff_id || !active(old.status))) {
+    if (moved) assertWithinHours(moved, minutes);
+    // ตรวจเฉพาะตอนเลื่อนเวลา ย้ายช่าง หรือเปิดนัดที่ยกเลิก/เสร็จแล้วกลับมา — ยืนยันนัดเดิมไม่ต้องตรวจ
+    if (active(status) && (moved || staffId !== old.staff_id || !active(old.status))) {
       // เปิดนัดที่ยกเลิกกลับมา = เหมือนจองใหม่: ตรวจเวลาเปิดร้านและนัดอื่นของลูกค้าคนเดียวกันด้วย
-      const reopening = old.status === 'CANCELLED';
-      if (reopening) {
+      const reopening = ['CANCELLED', 'NO_SHOW'].includes(old.status);
+      if (old.status === 'CANCELLED' && !moved) {
         const { rows: [{ local }] } = await db.query(`SELECT to_char(appointment_time, 'YYYY-MM-DD HH24:MI:SS') AS local FROM appointments WHERE appointment_id=$1`, [old.appointment_id]);
         assertWithinHours(local, minutes);
       }
-      await assertBookable(db, { start: old.appointment_time, minutes, staffId, excludeId: old.appointment_id, customerId: reopening ? old.customer_id : null });
+      await assertBookable(db, { start, minutes, staffId, excludeId: old.appointment_id, customerId: reopening || moved ? old.customer_id : null });
     }
     // ย้ายโต๊ะ หรือเปิดนัดที่มีโต๊ะกลับมา → โต๊ะต้องว่าง; หมวดไม่ตรง = เตือน
     let warning = null;
-    if (active(status) && tableNumber && (tableNumber !== old.table_number || !active(old.status))) {
-      warning = await checkStaffTable(db, { tableNumber, start: old.appointment_time, minutes, serviceIds, excludeId: old.appointment_id });
+    if (active(status) && tableNumber && (moved || tableNumber !== old.table_number || !active(old.status))) {
+      try {
+        warning = await checkStaffTable(db, { tableNumber, start, minutes, serviceIds, excludeId: old.appointment_id });
+      } catch (e) {
+        // เลื่อนเวลาแล้วโต๊ะเดิมไม่ว่าง: เลื่อนให้ แต่ให้พนักงานจัดโต๊ะใหม่
+        if (!moved || d.table_number !== undefined || e.status !== 409) throw e;
+        tableNumber = null; warning = 'โต๊ะเดิมไม่ว่างช่วงเวลาใหม่ กรุณาจัดโต๊ะใหม่';
+      }
     }
     const { rows: [row] } = await db.query(
-      `UPDATE appointments SET status=COALESCE($1,status), staff_id=COALESCE($2,staff_id), table_number=$3 WHERE appointment_id=$4 RETURNING *`,
-      [d.status ?? null, d.staff_id ?? null, tableNumber, old.appointment_id]);
+      `UPDATE appointments SET status=$1, staff_id=COALESCE($2,staff_id), table_number=$3, appointment_time=COALESCE($5::timestamp, appointment_time)
+        WHERE appointment_id=$4 AND status=$6 RETURNING *`,
+      [status, d.staff_id ?? null, tableNumber, old.appointment_id, moved, old.status]);
+    // อีกเครื่องเพิ่งเปิดโต๊ะ/ยกเลิกนัดนี้พร้อมกัน: ไม่เขียนทับ
+    if (!row) throw conflict('สถานะนัดเพิ่งเปลี่ยนจากอีกเครื่อง กรุณาดูคิวล่าสุดแล้วลองใหม่');
+    if (d.status === 'NO_SHOW' || moved) {
+      await audit(db, { staffId: req.user.sub, action: moved ? 'RESCHEDULE_APPOINTMENT' : 'MARK_NO_SHOW', targetType: 'appointments', targetId: old.appointment_id,
+        oldValue: { status: old.status, appointment_time: old.appointment_time, table_number: old.table_number }, newValue: { status: row.status, appointment_time: row.appointment_time, table_number: row.table_number }, ip: req.ip });
+    }
     return warning ? { ...row, warning } : row;
   });
   res.json(a);

@@ -16,7 +16,7 @@ export const router = Router();
 export async function popularServiceIds(db, limit = 3) {
   const { rows } = await db.query(
     `SELECT x.service_id FROM appointment_services x JOIN appointments a USING (appointment_id)
-      WHERE a.status <> 'CANCELLED' AND a.appointment_time >= NOW() - INTERVAL '90 days'
+      WHERE a.status NOT IN ('CANCELLED','NO_SHOW') AND a.appointment_time >= NOW() - INTERVAL '90 days'
       GROUP BY x.service_id ORDER BY count(*) DESC, x.service_id LIMIT $1`, [limit]);
   const ids = rows.map((r) => r.service_id);
   if (ids.length < limit) {

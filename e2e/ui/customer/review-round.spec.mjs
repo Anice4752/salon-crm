@@ -69,6 +69,7 @@ test.describe('customer review round @customer', () => {
       await page.getByRole('button', { name: 'ยืนยันการจอง' }).click();
       await expect(page.getByRole('heading', { name: 'ส่งคำขอจองแล้ว' })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'ตรวจสอบคำขอจอง' })).toHaveCount(0);
+      await expect(page.getByText('มาช้าเกิน 30 นาที ร้านอาจให้คิวถัดไปก่อน')).toBeVisible();
       await expect(page.getByRole('link', { name: 'แก้ไขโต๊ะ' })).toBeHidden();
       await expect(page.getByRole('link', { name: 'ดูนัดของฉัน' })).toBeVisible();
       await page.reload();

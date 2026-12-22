@@ -7,7 +7,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { baht, date, dateTime, today } from '../../lib/format.js';
 import { Empty, ErrorText, Field, Modal, PhotoThumb, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
-const ST = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ยืนยันแล้ว', IN_SERVICE: 'กำลังบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิก' };
+const ST = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ยืนยันแล้ว', IN_SERVICE: 'กำลังบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิก', NO_SHOW: 'ไม่ได้มาตามนัด' };
 
 export default function CustomerHome() {
   const { data: me, error, reload } = useApi('/me');

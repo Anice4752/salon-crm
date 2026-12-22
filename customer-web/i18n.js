@@ -12,6 +12,7 @@
 ดูนัด เลื่อนนัด หรือยกเลิกนัด	View, reschedule or cancel a booking
 ส่งคำขอจองแล้ว	Booking request sent
 รอร้านยืนยัน	Waiting for the salon to confirm
+มาช้าเกิน 30 นาที ร้านอาจให้คิวถัดไปก่อน ถ้ามาช้าหรือมาไม่ได้ โทรบอกร้านได้ที่ 099 239 9535	If you are more than 30 minutes late, the salon may take the next booking first. Running late or cannot come? Call 099 239 9535.
 ร้านจะยืนยันวันและเวลาให้อีกครั้ง ดูสถานะได้ที่ "การจองของฉัน"	The salon will confirm your date and time. Check the status under "My bookings".
 ดูนัดของฉัน	View my bookings
 ยกเลิกนัดแล้ว	Booking cancelled

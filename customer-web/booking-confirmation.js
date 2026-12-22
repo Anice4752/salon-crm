@@ -140,6 +140,7 @@
       $('confirmation-actions').hidden = true;
       cancelButton.hidden = true;
       result.hidden = true;
+      document.querySelector('.booking-late-note').hidden = true;
       $('booking-preview').querySelector('a.confirmation-primary')?.remove();
       finish(booked ? 'ยกเลิกนัดแล้ว' : 'ยกเลิกรายการแล้ว', booked ? 'ร้านได้รับแจ้งการยกเลิกแล้ว' : 'ยังไม่ได้ส่งคำขอจองถึงร้าน', '');
       reference.hidden = true;

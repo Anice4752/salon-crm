@@ -1,6 +1,6 @@
 // ชื่อไทยของการกระทำใน Audit Log — รหัสที่ยังไม่มีชื่อแสดงเป็นรหัสตามเดิม
 const LABEL = {
-  LOGIN: 'เข้าสู่ระบบ', ACCOUNT_LOCKED: 'บัญชีถูกล็อก', OPEN_SESSION: 'เปิดโต๊ะ', CANCEL_SESSION: 'ยกเลิก Session', REVERSE_LINE: 'ยกเลิกรายการในบิล', EDIT_FORMULA: 'แก้สูตร',
+  LOGIN: 'เข้าสู่ระบบ', ACCOUNT_LOCKED: 'บัญชีถูกล็อก', OPEN_SESSION: 'เปิดโต๊ะ', MARK_NO_SHOW: 'ลูกค้าไม่มาตามนัด', RESCHEDULE_APPOINTMENT: 'เลื่อนนัด', CANCEL_SESSION: 'ยกเลิก Session', REVERSE_LINE: 'ยกเลิกรายการในบิล', EDIT_FORMULA: 'แก้สูตร',
   CONFIRM_PAYMENT: 'รับเงิน', VOID_ORDER: 'ถอยบิล', CORRECT_ORDER: 'แก้ไขบิล', SELL_VOUCHER: 'ขายแพ็กเกจ', VOID_PACKAGE_SALE: 'ยกเลิกแพ็กเกจจากการถอยบิล',
   CREATE_VOUCHER: 'สร้างแพ็กเกจ', UPDATE_VOUCHER: 'แก้แพ็กเกจ', DELETE_VOUCHER: 'ลบแพ็กเกจ', STOP_VOUCHER: 'หยุดขายแพ็กเกจ', RESUME_VOUCHER: 'กลับมาขายแพ็กเกจ',
   ADJUST_STOCK: 'ปรับ/รับสต๊อก', CREATE_PO: 'สร้างใบสั่งซื้อ', RECEIVE_PO: 'รับของตามใบสั่งซื้อ', CANCEL_PO: 'ยกเลิกใบสั่งซื้อ',

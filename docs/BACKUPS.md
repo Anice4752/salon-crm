@@ -44,7 +44,8 @@
 | 30 | 22 ธ.ค. 2026 | `backup/before-bugfix-recheck` | `5e2db30` | `salon-crm-before-bugfix-recheck-5e2db30.zip` + `neon-data-before-bugfix-recheck.json` + `neon-schema-before-bugfix-recheck.json` | ก่อนแก้บั๊ก BUG-01..18 จากรายงาน RECHECK-2026-12 (แก้โค้ดแอป) — Neon ตอนนี้เป็นข้อมูลทดสอบที่เทสทิ้งไว้ |
 | 31 | 22 ธ.ค. 2026 | `release/bugfix-recheck` | (commit ที่ tag ชี้ = commit เอกสารล่าสุดของแบรนช์ `fix/recheck-bugs`) | `salon-crm-release-bugfix-recheck-<sha7>.zip` (sha7 = commit ที่ tag ชี้) | แก้ BUG-01..18 ครบ (ยังไม่ push) · เซิร์ฟเวอร์ 222/222 · e2e `run-8` ตกเฉพาะ @UX · Neon มี migration 3 ไฟล์ของรอบนี้แล้ว (ดูตารางด้านล่าง) · UX-01..21 ยังไม่แก้ |
 | 32 | 22 ธ.ค. 2026 | `backup/before-ux-round` | `7b1cdd8` | `salon-crm-before-ux-round.zip` + `neon-data-before-ux-round.json` + `neon-schema-before-ux-round.json` | ก่อนแก้ UX-01..21 |
-| 33 | 22 ธ.ค. 2026 | `release/ux-round` | (commit ที่ tag ชี้) | `salon-crm-release-ux-round-<sha7>.zip` | UX-01..21 + บั๊กจากรีวิวรอบ 2 (ยังไม่ push) — ดู `CHANGES-2026-12.md` ข้อ 27 |
+| 33 | 22 ธ.ค. 2026 | `release/ux-round` | (commit ที่ tag ชี้) | `salon-crm-release-ux-round-<sha7>.zip` | UX-01..21 + บั๊กจากรีวิวรอบ 2 (push พร้อมข้อ 34) — ดู `CHANGES-2026-12.md` ข้อ 27 |
+| 34 | 23 ธ.ค. 2026 | `release/late-bookings` | (commit ที่ tag ชี้) | `salon-crm-release-late-bookings-<sha7>.zip` + `neon-data-before-push-late-bookings.json` + `neon-schema-before-push-late-bookings.json` | เปิดโต๊ะจากนัดปุ่มเดียว + ลูกค้าสาย/ไม่มาตามนัด — ดู `CHANGES-2026-12.md` ข้อ 28 |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
@@ -102,8 +103,11 @@
 - แก้ BUG-01..18 จาก `docs/RECHECK-2026-12.md` (ถอยบิลขายแพ็กเกจ, แก้ Preset ที่ใช้แล้ว, ตรวจบัญชีพนักงานทุก request, วันที่โปรโมชัน, error 500 → 400 ภาษาไทย, ลูกค้านั่งสองโต๊ะ, เปิดนัดที่ยกเลิก/เลื่อนนัด, ตรวจ `SHOP_HOURS` ฯลฯ) — รายละเอียด commit ต่อบั๊กอยู่ในหัวไฟล์รายงาน
 - ฐานข้อมูล: migration 3 ไฟล์ `2026-12-22-*.sql` รันบน Neon แล้ว (ดูตารางด้านล่าง) · UX-01..21 ยังไม่แก้
 
-### ใช้งานง่ายขึ้นรอบใหญ่ — `release/ux-round` (= จุดสำรองที่ 33, ปัจจุบัน, ยังไม่ push)
+### ใช้งานง่ายขึ้นรอบใหญ่ — `release/ux-round` (= จุดสำรองที่ 33)
 - UX-01..21 + บั๊กจากรีวิวรอบ 2 (`CHANGES-2026-12.md` ข้อ 27) · ไม่มี migration
+
+### ลูกค้าที่จองไว้ มาสาย/ไม่มา — `release/late-bookings` (= จุดสำรองที่ 34, ปัจจุบัน)
+- `CHANGES-2026-12.md` ข้อ 28 · ไม่มี migration แต่มีค่าสถานะนัดใหม่ `NO_SHOW`: ถ้าย้อนโค้ดไปก่อนจุดนี้ ต้องเปลี่ยนนัด `NO_SHOW` เป็น `CANCELLED` ก่อน ไม่งั้นหน้าคิวนัดเวอร์ชันเก่าจะเปิดวันนั้นไม่ได้
 
 ---
 

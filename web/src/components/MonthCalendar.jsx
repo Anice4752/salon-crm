@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { groupByDay, monthGrid, shiftMonth, visibleChips } from '../lib/calendar.js';
+import { groupByDay, isOn, monthGrid, shiftMonth, visibleChips } from '../lib/calendar.js';
 import { time, today } from '../lib/format.js';
 
 const DOW = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 const DOW_FULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-const CHIP = { PENDING: 'bg-amber-100 text-amber-800', CONFIRMED: 'bg-sky-100 text-sky-800', IN_SERVICE: 'bg-brand-100 text-brand-700', DONE: 'bg-emerald-100 text-emerald-700', CANCELLED: 'bg-stone-100 text-stone-600 line-through' };
+const CHIP = { PENDING: 'bg-amber-100 text-amber-800', CONFIRMED: 'bg-sky-100 text-sky-800', IN_SERVICE: 'bg-brand-100 text-brand-700', DONE: 'bg-emerald-100 text-emerald-700', CANCELLED: 'bg-stone-100 text-stone-600 line-through', NO_SHOW: 'bg-stone-100 text-stone-600 line-through' };
 
 export default function MonthCalendar({ year, month, appointments, selected, onSelect, onMonthChange }) {
   const grid = useMemo(() => monthGrid(year, month), [year, month]);
@@ -30,7 +30,7 @@ export default function MonthCalendar({ year, month, appointments, selected, onS
             <div key={i} className="grid grid-cols-7">
               {row.map(({ date: d, inMonth }) => {
                 const dayAppts = byDay[d] || [];
-                const active = dayAppts.filter((a) => a.status !== 'CANCELLED').length;
+                const active = dayAppts.filter(isOn).length;
                 const { shown, more } = visibleChips(dayAppts, 3);
                 return (
                   <button key={d} type="button" onClick={() => onSelect(d)} aria-pressed={d === selected}

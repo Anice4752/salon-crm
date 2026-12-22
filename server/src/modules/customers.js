@@ -140,7 +140,9 @@ router.get('/birthdays', requireStaff(), ah(async (_req, res) => res.json(await 
 router.get('/:id', requireStaff(), ah(async (req, res) => {
   const id = Number(req.params.id);
   const profile = await customerProfile(id);
-  res.json({ ...profile, health_records: await healthHistory({ query }, id) });
+  // เฉพาะพนักงาน (ไม่อยู่ใน GET /me)
+  const { rows: [noShow] } = await query(`SELECT count(*)::int AS count, max(appointment_time) AS last_at FROM appointments WHERE customer_id=$1 AND status='NO_SHOW'`, [id]);
+  res.json({ ...profile, health_records: await healthHistory({ query }, id), no_show: noShow });
 }));
 
 // ลืมรหัสผ่าน: ลูกค้าแจ้งพนักงานที่ร้าน พนักงานตั้งรหัสใหม่ให้ (ไม่มีระบบส่ง SMS/อีเมล)

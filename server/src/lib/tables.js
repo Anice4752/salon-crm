@@ -115,6 +115,21 @@ export async function nextAppointmentsToday(db) {
   return new Map(rows.map(({ table_number, ...r }) => [table_number, r]));
 }
 
+/** นาทีที่เลยเวลานัด a (ติดลบ = ยังไม่ถึงเวลา) เฉพาะนัดที่ยังรอลูกค้าอยู่ ถึงวันนี้; นอกนั้น NULL */
+export const LATE_SQL = `CASE WHEN a.status IN ('PENDING','CONFIRMED') AND a.appointment_time::date <= CURRENT_DATE
+    THEN FLOOR(EXTRACT(EPOCH FROM LOCALTIMESTAMP - a.appointment_time) / 60)::int END`;
+
+/** นัดวันนี้ของแต่ละโต๊ะที่ลูกค้าสายตั้งแต่ 15 นาที (สายสุดก่อน) — อยู่จนกว่าพนักงานจะจัดการ → Map(table_number → นัด) */
+export async function lateAppointmentsToday(db) {
+  const { rows } = await db.query(
+    `SELECT DISTINCT ON (a.table_number) a.table_number, a.appointment_id, ${HHMM_SQL('a.appointment_time')} AS time, c.customer_name, ${LATE_SQL} AS late_minutes
+       FROM appointments a JOIN customers c USING (customer_id)
+      WHERE a.table_number IS NOT NULL AND a.status IN ('PENDING','CONFIRMED')
+        AND a.appointment_time::date = CURRENT_DATE AND a.appointment_time <= LOCALTIMESTAMP - INTERVAL '15 minutes'
+      ORDER BY a.table_number, a.appointment_time, a.appointment_id`);
+  return new Map(rows.map(({ table_number, ...r }) => [table_number, r]));
+}
+
 /** นัดในอนาคตที่ใช้โต๊ะนี้แต่โต๊ะปิดแล้ว หรือไม่รับบริการของนัดแล้ว (เรียกหลังแก้โต๊ะใน transaction เดียวกัน) */
 export async function appointmentsNeedingNewTable(db, tableNumber) {
   const { rows } = await db.query(

@@ -41,10 +41,13 @@ export function groupByDay(appointments) {
   return out;
 }
 
+/** นัดที่ยังนับอยู่ (ไม่ได้ยกเลิก และไม่ใช่ลูกค้าไม่มา) */
+export const isOn = (a) => !['CANCELLED', 'NO_SHOW'].includes(a.status);
+
 export function visibleChips(dayAppointments, max = 3) {
   const ordered = [
-    ...dayAppointments.filter((a) => a.status !== 'CANCELLED'),
-    ...dayAppointments.filter((a) => a.status === 'CANCELLED'),
+    ...dayAppointments.filter(isOn),
+    ...dayAppointments.filter((a) => !isOn(a)),
   ];
   return { shown: ordered.slice(0, max), more: Math.max(0, ordered.length - max) };
 }
