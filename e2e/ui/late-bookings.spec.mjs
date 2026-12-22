@@ -4,6 +4,7 @@ import { cleanSession, newCustomer, pickFreeTable, reapTestSessions, roleCtx } f
 
 const justAfterMidnight = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok' }) < '00:50'; // "x minutes ago" must still be today
 const opened = [];
+const booked = [];
 
 test.describe('booked customers @staff', () => {
   test.use({ role: 'staff' });
@@ -11,11 +12,14 @@ test.describe('booked customers @staff', () => {
     test.skip(justAfterMidnight(), 'just after midnight');
     await reapTestSessions(await api('manager'), db);
   });
-  test.afterAll(async ({ playwright }) => {
-    if (!opened.length) return;
-    const m = await roleCtx(playwright, 'manager');
-    for (const id of opened.splice(0)) await cleanSession(m, id);
-    await m.dispose();
+  // leave no session or booking behind: a waiting booking keeps its table "busy" for the specs that run next
+  test.afterEach(async ({ playwright, db }) => {
+    if (opened.length) {
+      const m = await roleCtx(playwright, 'manager');
+      for (const id of opened.splice(0)) await cleanSession(m, id);
+      await m.dispose();
+    }
+    await db.query(`UPDATE appointments SET status='CANCELLED' WHERE appointment_id = ANY($1::int[])`, [booked.splice(0)]);
   });
 
   async function booking(api, db, label, minutesLate) {
@@ -25,6 +29,7 @@ test.describe('booked customers @staff', () => {
     const { rows: [a] } = await db.query(
       `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status, table_number)
        VALUES ($1, 8, (SELECT staff_id FROM staff WHERE staff_name='ช่างฝน'), LOCALTIMESTAMP - make_interval(mins => $2), 'CONFIRMED', $3) RETURNING appointment_id, staff_id`, [c.customerId, minutesLate, table]);
+    booked.push(a.appointment_id);
     return { ...c, table, id: a.appointment_id, staffId: a.staff_id, status: async () => (await db.query('SELECT status FROM appointments WHERE appointment_id=$1', [a.appointment_id])).rows[0].status };
   }
   const card = (page, b) => page.getByRole('button', { name: new RegExp(`^${b.table}`) });

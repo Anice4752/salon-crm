@@ -256,7 +256,20 @@ export async function editServiceFormula(db, { sessionId, orderDetailId, items, 
 }
 
 /**
- * ยกเลิกบริการที่เลือกผิด (Manager ขึ้นไป) — คืนสต๊อกด้วย log ประเภท RETURN (log เดิมไม่ถูกแก้)
+ * คืนสินค้าหน้าร้านของบิลเข้าสต๊อก (ลูกค้าไม่เอา/คืนเงิน) ด้วย log ประเภท RETURN — lines = แถว order_details
+ * เคมีที่ใช้ทำบริการไม่รวมอยู่ในนี้
+ */
+export async function returnRetail(db, { lines, orderId, sessionId, staffId, note }) {
+  const products = lines.filter((l) => l.item_type === 'PRODUCT' && l.product_id != null)
+    .sort((a, b) => a.product_id - b.product_id); // ล็อกตามลำดับเดียวกับที่อื่น กัน deadlock
+  for (const l of products) {
+    await moveStock(db, { productId: l.product_id, delta: Number(l.quantity), type: 'RETURN', staffId, orderId, sessionId, note });
+  }
+  return products.map((l) => ({ product_id: l.product_id, quantity: Number(l.quantity) }));
+}
+
+/**
+ * ยกเลิกรายการที่เลือกผิด (Manager ขึ้นไป) — คืนเคมีของบริการ หรือสินค้าหน้าร้าน ด้วย log ประเภท RETURN (log เดิมไม่ถูกแก้)
  */
 export async function reverseServiceLine(db, { orderDetailId, staffId, reason }) {
   const { rows: [d] } = await db.query(
@@ -273,11 +286,12 @@ export async function reverseServiceLine(db, { orderDetailId, staffId, reason })
       orderId: d.order_id, presetId: d.preset_id, sessionId: d.session_id, note: `ยกเลิกรายการ: ${reason}`,
     });
   }
+  const retail = await returnRetail(db, { lines: [d], orderId: d.order_id, sessionId: d.session_id, staffId, note: `ยกเลิกรายการ: ${reason}` });
   await db.query('UPDATE service_history SET order_detail_id=NULL, formula_notes = formula_notes || $2 WHERE order_detail_id=$1',
     [orderDetailId, ` [ยกเลิก: ${reason}]`]);
   await db.query('DELETE FROM order_details WHERE order_detail_id=$1', [orderDetailId]);
   await refreshOrderTotals(db, d.order_id);
-  return { returned: usages.length };
+  return { returned: usages.length + retail.length };
 }
 
 export async function refreshOrderTotals(db, orderId) {

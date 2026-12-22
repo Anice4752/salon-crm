@@ -44,9 +44,9 @@ export default function SessionPage() {
 
   const removeLine = async (line) => {
     const isProduct = line.item_type !== 'SERVICE';
-    const reason = await ask({ title: `ยกเลิกรายการ ${line.preset_name || line.service_name || line.product_name}`, message: isProduct ? 'ระบบไม่คืนสินค้าหน้าร้านเข้าสต๊อกให้เอง ถ้าของยังอยู่ที่ร้าน ให้ปรับยอดที่หน้าสต๊อก' : 'สต๊อกที่ตัดไปจะถูกคืน', label: 'เหตุผล', okText: 'ยกเลิกรายการ', danger: true });
+    const reason = await ask({ title: `ยกเลิกรายการ ${line.preset_name || line.service_name || line.product_name}`, message: isProduct ? `สินค้า ${Number(line.quantity)} ชิ้นจะกลับเข้าสต๊อกทันที ถ้าของเสียหรือเปิดใช้แล้ว ให้ตัดเป็นของเสียที่หน้าสต๊อก` : 'สต๊อกที่ตัดไปจะถูกคืน', label: 'เหตุผล', okText: 'ยกเลิกรายการ', danger: true });
     if (!reason) return;
-    try { await api(`/sessions/${id}/lines/${line.order_detail_id}`, { method: 'DELETE', body: { reason } }); toast(isProduct ? 'ยกเลิกรายการแล้ว — สินค้านี้ยังไม่ถูกคืนเข้าสต๊อก' : 'ยกเลิกรายการและคืนสต๊อกแล้ว', isProduct ? 'warning' : undefined); reload(); presets.reload(); } catch (e) { toast(e.message, 'error'); }
+    try { await api(`/sessions/${id}/lines/${line.order_detail_id}`, { method: 'DELETE', body: { reason } }); toast('ยกเลิกรายการและคืนสต๊อกแล้ว'); reload(); presets.reload(); } catch (e) { toast(e.message, 'error'); }
   };
   const cancelSession = async () => {
     const reason = await ask({ title: 'ยกเลิก Session นี้?', label: 'เหตุผล', okText: 'ยกเลิก Session', danger: true });

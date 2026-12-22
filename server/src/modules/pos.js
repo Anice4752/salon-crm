@@ -9,7 +9,7 @@ import { round2 } from '../lib/money.js';
 import { promptpayQr } from '../lib/promptpay.js';
 import { config } from '../config.js';
 import { requireStaff } from '../middleware/auth.js';
-import { refreshOrderTotals } from './stock.service.js';
+import { refreshOrderTotals, returnRetail } from './stock.service.js';
 import { CORRECTED_BY_SQL, CORRECTS_SQL } from '../lib/corrections.js';
 import { createVoucher, deleteVoucher, listVouchersAdmin, parseVoucher, setVoucherActive, updateVoucher } from '../lib/vouchers.js';
 
@@ -189,8 +189,9 @@ export async function listOrders(db, { from, to, status }) {
   return rows;
 }
 
-/** ถอยบิล: คืนครั้งของแพ็กเกจ (หรือเครดิตของบัตรแบบเก่าในบิลเก่า) แล้วตั้งบิลเป็น VOIDED */
-export async function voidOrder(db, { orderId, reason, staffId, ip }) {
+/** ถอยบิล: คืนครั้งของแพ็กเกจ (หรือเครดิตของบัตรแบบเก่าในบิลเก่า) + คืนสินค้าหน้าร้านเข้าสต๊อก แล้วตั้งบิลเป็น VOIDED
+ *  restock=false: แก้ไขบิล — สินค้าย้ายไปอยู่บิลใหม่ ยังไม่คืน (เคมีที่ใช้ทำบริการไปแล้วไม่คืนทุกกรณี) */
+export async function voidOrder(db, { orderId, reason, staffId, ip, restock = true }) {
   const { rows: [o] } = await db.query('SELECT * FROM orders WHERE order_id=$1 FOR UPDATE', [orderId]);
   if (!o) throw notFound();
   if (o.status !== 'COMPLETED') throw badRequest('ถอยได้เฉพาะบิลที่ชำระแล้ว');
@@ -210,10 +211,15 @@ export async function voidOrder(db, { orderId, reason, staffId, ip }) {
     await audit(db, { staffId, action: 'VOID_PACKAGE_SALE', targetType: 'customer_vouchers', targetId: cv.customer_voucher_id,
       oldValue: { is_active: cv.is_active, remaining_treatments: cv.remaining_treatments }, newValue: { is_active: false, remaining_treatments: 0, order_id: o.order_id }, ip });
   }
+  let returned = [];
+  if (restock) {
+    const { rows: lines } = await db.query('SELECT * FROM order_details WHERE order_id=$1', [o.order_id]);
+    returned = await returnRetail(db, { lines, orderId: o.order_id, sessionId: o.session_id, staffId, note: `ถอยบิล: ${reason}` });
+  }
   await db.query(`UPDATE orders SET status='VOIDED', voided_at=NOW(), voided_by=$1, void_reason=$2 WHERE order_id=$3`,
     [staffId, reason, o.order_id]);
   await audit(db, { staffId, action: 'VOID_ORDER', targetType: 'orders', targetId: o.order_id,
-    oldValue: { status: o.status, net: o.net_amount }, newValue: { status: 'VOIDED', reason }, ip });
+    oldValue: { status: o.status, net: o.net_amount }, newValue: { status: 'VOIDED', reason, ...(returned.length ? { stock_returned: returned } : {}) }, ip });
 }
 
 /** แก้ไขบิล: ถอยบิลที่จ่ายแล้ว แล้วเปิดบิลใหม่ (Session ไม่มีโต๊ะ) ที่มีรายการเดิมครบ ไม่ตัดสต๊อกซ้ำ
@@ -225,7 +231,7 @@ export async function correctOrder(db, { orderId, reason, staffId, ip }) {
   if (o.session_id == null) throw badRequest('บิลนี้ไม่ได้มาจากโต๊ะ ใช้ "ถอยบิล" แทน');
   const { rowCount: done } = await db.query('SELECT 1 FROM orders WHERE corrects_order_id=$1', [o.order_id]);
   if (done) throw conflict('บิลนี้ถูกแก้ไขไปแล้ว', 'ORDER_CORRECTED');
-  await voidOrder(db, { orderId: o.order_id, reason, staffId, ip });
+  await voidOrder(db, { orderId: o.order_id, reason, staffId, ip, restock: false });
 
   const { rows: [old] } = await db.query('SELECT customer_id, staff_id FROM service_sessions WHERE session_id=$1', [o.session_id]);
   const { rows: [s] } = await db.query(

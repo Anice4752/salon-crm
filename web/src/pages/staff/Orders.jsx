@@ -25,9 +25,9 @@ export default function Orders() {
     try { const r = await api(`/orders/${o.order_id}/correct`, { method: 'POST', body: { reason } }); toast('เปิดบิลแก้ไขแล้ว'); nav(`/sessions/${r.session_id}`); } catch (e) { toast(e.message, 'error'); }
   };
   const voidOrder = async (o) => {
-    const reason = await ask({ title: `ถอยบิล (คืนเงิน) ${receiptNo(o.order_id)}`, message: 'ใช้เมื่อคืนเงินทั้งบิลโดยไม่คิดเงินใหม่ แพ็กเกจที่ใช้ในบิลนี้จะถูกคืน ถ้าแค่คิดเงินผิดให้ใช้ "แก้ไขบิล"', label: 'เหตุผลที่ถอยบิล', minLength: 3, okText: 'ถอยบิล', danger: true });
+    const reason = await ask({ title: `ถอยบิล (คืนเงิน) ${receiptNo(o.order_id)}`, message: 'ใช้เมื่อคืนเงินทั้งบิลโดยไม่คิดเงินใหม่ แพ็กเกจที่ใช้ในบิลนี้จะถูกคืน และสินค้าหน้าร้านในบิลจะกลับเข้าสต๊อก (ถ้าของเสียแล้ว ให้ตัดเป็นของเสียที่หน้าสต๊อก) ถ้าแค่คิดเงินผิดให้ใช้ "แก้ไขบิล"', label: 'เหตุผลที่ถอยบิล', minLength: 3, okText: 'ถอยบิล', danger: true });
     if (!reason) return;
-    try { await api(`/orders/${o.order_id}/void`, { method: 'POST', body: { reason } }); toast('ถอยบิลแล้ว'); reload(); } catch (e) { toast(e.message, 'error'); }
+    try { const r = await api(`/orders/${o.order_id}/void`, { method: 'POST', body: { reason } }); toast(r.lines.some((l) => l.item_type === 'PRODUCT') ? 'ถอยบิลแล้ว — สินค้าหน้าร้านกลับเข้าสต๊อกแล้ว' : 'ถอยบิลแล้ว'); reload(); } catch (e) { toast(e.message, 'error'); }
   };
   const total = (data || []).filter((o) => o.status === 'COMPLETED').reduce((s, o) => s + Number(o.net_amount), 0);
   return (

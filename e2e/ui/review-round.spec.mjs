@@ -168,7 +168,7 @@ test.describe('review round (queue page) @staff', () => {
 test.describe('review round (manager) @staff', () => {
   test.use({ role: 'manager' });
 
-  test('cancelling a retail product line tells the truth about stock', async ({ page, api, db }) => {
+  test('cancelling a retail product line, or refunding a paid bill, puts the product back in stock', async ({ page, api, db }) => {
     const id = await upsertProduct(await api('admin'), await api('manager'), db, { name: `${NAME_PREFIX} แชมพูรีวิว`, barcode: 'E2E-RV-1', unit: 'ขวด', price: 100, min: 0, stock: 6 });
     const pid = id?.product_id ?? id ?? (await db.query(`SELECT product_id FROM products WHERE barcode='E2E-RV-1'`)).rows[0].product_id;
     await setStock(await api('manager'), db, pid, 6);
@@ -177,11 +177,23 @@ test.describe('review round (manager) @staff', () => {
     await page.goto(`/sessions/${s.id}`);
     await page.locator('li').filter({ hasText: 'แชมพูรีวิว' }).getByRole('button', { name: 'ยกเลิก' }).click();
     const ask = page.getByRole('dialog', { name: /^ยกเลิกรายการ/ });
-    await expect(ask).toContainText('ระบบไม่คืนสินค้าหน้าร้านเข้าสต๊อกให้เอง');
+    await expect(ask).toContainText('สินค้า 1 ชิ้นจะกลับเข้าสต๊อกทันที');
     await ask.getByRole('textbox').fill('ลูกค้าไม่เอา');
     await ask.getByRole('button', { name: 'ยกเลิกรายการ', exact: true }).click();
-    await expect(page.getByText('สินค้านี้ยังไม่ถูกคืนเข้าสต๊อก')).toBeVisible();
-    expect(await stockOf(db, pid)).toBe(5);
+    await expect(page.getByText('ยกเลิกรายการและคืนสต๊อกแล้ว')).toBeVisible();
+    expect(await stockOf(db, pid)).toBe(6);
+
+    const c = await newCustomer(api, { label: 'คืนสินค้า' });
+    const bill = await makeBill(await api('manager'), db, { customerId: c.customerId, lines: [{ product: pid, quantity: 2 }] });
+    expect(await stockOf(db, pid)).toBe(4);
+    await page.goto('/orders');
+    await orderRow(page, bill.orderId).getByRole('button', { name: 'ถอยบิล (คืนเงิน)' }).click();
+    const refund = page.getByRole('dialog', { name: /^ถอยบิล/ });
+    await expect(refund).toContainText('สินค้าหน้าร้านในบิลจะกลับเข้าสต๊อก');
+    await refund.getByRole('textbox').fill('ลูกค้าคืนของ');
+    await refund.getByRole('button', { name: 'ถอยบิล', exact: true }).click();
+    await expect(page.getByText('สินค้าหน้าร้านกลับเข้าสต๊อกแล้ว')).toBeVisible();
+    expect(await stockOf(db, pid)).toBe(6);
   });
 
   test('B3 correcting a bill keeps its promotion and payment method', async ({ page, api, db }) => {

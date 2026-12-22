@@ -493,6 +493,7 @@ test.describe('admin: tables, audit and shop QR @staff', () => {
     const NEW = `${P} โต๊ะ ${SFX}`;
     const admin = await api('admin');
     try {
+      await db.query(`UPDATE salon_tables SET category_ids=NULL WHERE table_number=$1`, [table]); // whichever table is free: some already have a category
       await page.goto('/admin/tables');
       await page.getByRole('button', { name: `แก้ไขโต๊ะ ${table}` }).click();
       const d = page.getByRole('dialog', { name: `แก้ไขโต๊ะ ${table}` });

@@ -7,8 +7,8 @@ import request from 'supertest';
 import { pool } from '../src/db/pool.js';
 import { createApp } from '../src/app.js';
 import { signAccessToken } from '../src/middleware/auth.js';
-import { applyPreset, addServiceLine, reverseServiceLine } from '../src/modules/stock.service.js';
-import { checkoutSession, computeBill, correctOrder, listOrders, receipt } from '../src/modules/pos.js';
+import { applyPreset, addServiceLine, moveStock, refreshOrderTotals, reverseServiceLine } from '../src/modules/stock.service.js';
+import { checkoutSession, computeBill, correctOrder, listOrders, receipt, voidOrder } from '../src/modules/pos.js';
 import { openSession, sessionDetail } from '../src/modules/booking.js';
 import { sellPackage } from '../src/modules/customers.js';
 
@@ -223,4 +223,59 @@ test('a paid correction counts on the day of the original bill', () => inTx(asyn
   const r2 = await correctOrder(db, { orderId: r.order_id, reason: 'แก้อีกครั้ง', ...ctx });
   await checkoutSession(db, { sessionId: r2.session_id, customerVoucherId: null, promoId: null, paymentMethod: 'CASH', staffId: 1, ip: '127.0.0.1' });
   assert.equal(await day(r2.order_id), '2026-11-30 15:00');
+}));
+
+// สินค้าหน้าร้านกลับเข้าสต๊อกเมื่อยกเลิก (23 ธ.ค. 2026)
+/** บิลที่มีทำสี (Preset ใช้เคมี 10) + สินค้าหน้าร้าน 3 ชิ้น สต๊อกสินค้าเริ่มที่ 8 → เหลือ 5 */
+async function billWithRetail(db, f, { pay = true } = {}) {
+  const retail = (await one(db, `INSERT INTO products (product_name, unit, price, current_stock, min_stock_level) VALUES ('แชมพูขายทดสอบ', 'ขวด', 250, 8, 1) RETURNING product_id`)).product_id;
+  const s = await openSession(db, { table_number: await newTable(db), customer_id: f.customer }, ctx);
+  await applyPreset(db, { sessionId: s.session_id, presetId: f.preset, staffId: 1 });
+  // เหมือน POST /sessions/:id/products
+  await moveStock(db, { productId: retail, delta: -3, type: 'USAGE', staffId: 1, orderId: s.order_id, sessionId: s.session_id, note: 'ขายหน้าร้าน' });
+  await db.query(`INSERT INTO order_details (order_id, item_type, product_id, quantity, unit_price, subtotal, staff_id) VALUES ($1,'PRODUCT',$2,3,250,750,1)`, [s.order_id, retail]);
+  await refreshOrderTotals(db, s.order_id);
+  assert.equal(await stock(db, retail), 5);
+  const orderId = pay ? await checkoutSession(db, { sessionId: s.session_id, customerVoucherId: null, promoId: null, paymentMethod: 'CASH', staffId: 1, ip: '127.0.0.1' }) : s.order_id;
+  return { retail, orderId };
+}
+const productLine = (db, orderId) => one(db, `SELECT order_detail_id FROM order_details WHERE order_id=$1 AND item_type='PRODUCT'`, [orderId]).then((l) => l.order_detail_id);
+
+test('cancelling a retail product line puts the whole quantity back, once, with a RETURN log', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const { retail, orderId } = await billWithRetail(db, f, { pay: false });
+  const line = await productLine(db, orderId);
+  assert.equal((await reverseServiceLine(db, { orderDetailId: line, staffId: 1, reason: 'ลูกค้าเปลี่ยนใจ' })).returned, 1);
+  assert.equal(await stock(db, retail), 8);
+  const log = await one(db, `SELECT * FROM inventory_logs WHERE product_id=$1 AND transaction_type='RETURN'`, [retail]);
+  assert.equal(Number(log.quantity), 3); assert.equal(log.order_id, orderId); assert.match(log.note, /ลูกค้าเปลี่ยนใจ/);
+  await assert.rejects(reverseServiceLine(db, { orderDetailId: line, staffId: 1, reason: 'กดซ้ำ' }), { status: 404 });
+  assert.equal(await stock(db, retail), 8);
+}));
+
+test('voiding a paid bill puts retail products back but not the chemicals already used', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const { retail, orderId } = await billWithRetail(db, f);
+  const chemical = await stock(db, f.product);
+  await voidOrder(db, { orderId, reason: 'คืนเงิน', ...ctx });
+  assert.equal(await stock(db, retail), 8);
+  assert.equal(await stock(db, f.product), chemical);
+  await assert.rejects(voidOrder(db, { orderId, reason: 'กดซ้ำ', ...ctx }), { status: 400 });
+  assert.equal(await stock(db, retail), 8);
+}));
+
+test('correcting a bill does not return products twice: only removing the line or voiding the new bill does', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const a = await billWithRetail(db, f);
+  const r = await correctOrder(db, { orderId: a.orderId, reason: 'คิดผิด', ...ctx });
+  assert.equal(await stock(db, a.retail), 5, 'the products are still on the new bill');
+  await reverseServiceLine(db, { orderDetailId: await productLine(db, r.order_id), staffId: 1, reason: 'ไม่ได้ซื้อ' });
+  assert.equal(await stock(db, a.retail), 8);
+
+  const b = await billWithRetail(db, f);
+  const n = await correctOrder(db, { orderId: b.orderId, reason: 'คิดผิด', ...ctx });
+  await checkoutSession(db, { sessionId: n.session_id, customerVoucherId: null, promoId: null, paymentMethod: 'CASH', staffId: 1, ip: '127.0.0.1' });
+  assert.equal(await stock(db, b.retail), 5);
+  await voidOrder(db, { orderId: n.order_id, reason: 'คืนเงิน', ...ctx });
+  assert.equal(await stock(db, b.retail), 8);
 }));
