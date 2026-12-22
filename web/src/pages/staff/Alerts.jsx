@@ -1,5 +1,5 @@
 import { api } from '../../lib/api.js';
-import { useApi } from '../../lib/hooks.js';
+import { useApi, ALERTS_CHANGED } from '../../lib/hooks.js';
 import { Link } from 'react-router';
 import { dateTime, qty } from '../../lib/format.js';
 import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
@@ -8,7 +8,7 @@ export default function Alerts() {
   const { data, error, reload } = useApi('/alerts?all=1');
   const birthdays = useApi('/customers/birthdays');
   const todays = birthdays.data?.filter((b) => b.birthday_today) || [];
-  const markAll = async () => { await api('/alerts/read', { method: 'POST', body: {} }); reload(); };
+  const markAll = async () => { await api('/alerts/read', { method: 'POST', body: {} }); reload(); window.dispatchEvent(new Event(ALERTS_CHANGED)); };
   return (
     <>
       <PageHeader title="แจ้งเตือน" actions={<button className="btn-secondary" onClick={markAll}>อ่านทั้งหมดแล้ว</button>} />

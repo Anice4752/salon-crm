@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../lib/auth.jsx';
-import { useApi } from '../lib/hooks.js';
+import { useApi, ALERTS_CHANGED } from '../lib/hooks.js';
 import { ROLE_LABEL } from '../lib/format.js';
 import { useDialogFocus } from './ui.jsx';
 
@@ -28,6 +28,11 @@ export default function Layout() {
   const drawer = useRef(null);
   useDialogFocus(open, () => setOpen(false), drawer);
   const alerts = useApi('/alerts', { intervalMs: 30000 });
+  const reloadAlerts = alerts.reload;
+  useEffect(() => {
+    window.addEventListener(ALERTS_CHANGED, reloadAlerts);
+    return () => window.removeEventListener(ALERTS_CHANGED, reloadAlerts);
+  }, [reloadAlerts]);
   const birthdays = useApi('/customers/birthdays', { intervalMs: 600000 });
   // ไม่มีสถานะอ่านแล้วสำหรับวันเกิด: นับเฉพาะวันนี้ พรุ่งนี้หายเอง
   const unread = (alerts.data?.length || 0) + (birthdays.data?.filter((b) => b.birthday_today).length || 0);

@@ -338,7 +338,9 @@ meRouter.post('/appointments', ah(async (req, res) => {
        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
       [req.user.sub, serviceIds[0], d.staff_id ?? null, start, d.note || null, table, d.table_mode]);
     await saveAppointmentServices(db, row.appointment_id, serviceIds);
-    return row;
+    // คืนแถวแบบเดียวกับ GET /me/appointments (มี table_display_name) เพื่อให้หน้าสรุปแสดงชื่อโต๊ะที่ลูกค้าเห็น
+    const { rows: [full] } = await db.query(`${MY_APPOINTMENT_SQL} WHERE a.appointment_id=$1`, [row.appointment_id]);
+    return full;
   });
   res.status(201).json(a);
 }));

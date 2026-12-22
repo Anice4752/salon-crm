@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, netStatus } from './api.js';
 import { formDirty, nextDraft } from './draft.js';
 
+/** ชื่อ event ที่หน้าแจ้งเตือนส่งหลัง "อ่านทั้งหมดแล้ว" เพื่อให้กระดิ่งใน Layout โหลดใหม่ทันที */
+export const ALERTS_CHANGED = 'alerts-changed';
+
 /** โหลดข้อมูลจาก API (รองรับ Polling ด้วย intervalMs ตาม TechStack ข้อ 2)
  *  - คืน error ให้หน้าแสดงข้อความ + ปุ่มลองใหม่
  *  - ไม่เอาผลของ path เก่ามาทับ path ใหม่ (เช่น กดเปลี่ยนเดือนเร็วๆ)
