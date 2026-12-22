@@ -126,20 +126,37 @@ const presetSchema = z.object({
   service_id: z.coerce.number().int().optional().nullable(),
   description: z.string().max(1000).optional().nullable(),
   is_active: z.boolean().default(true),
-  items: z.array(z.object({ product_id: z.coerce.number().int(), quantity_used: num.positive() })).min(1, 'ต้องมีสินค้าอย่างน้อย 1 รายการ'),
+  items: z.array(z.object({ preset_item_id: z.coerce.number().int().optional().nullable(), product_id: z.coerce.number().int(), quantity_used: num.positive() })).min(1, 'ต้องมีสินค้าอย่างน้อย 1 รายการ'),
 });
 
-async function writePresetItems(db, presetId, items) {
+export async function writePresetItems(db, presetId, items) {
   const ids = items.map((i) => i.product_id);
   if (new Set(ids).size !== ids.length) throw badRequest('มีสินค้าซ้ำใน Preset');
   const { rows: products } = await db.query('SELECT product_id, unit FROM products WHERE product_id = ANY($1)', [ids]);
   if (products.length !== ids.length) throw badRequest('มีสินค้าที่ไม่พบในระบบ');
   const unitOf = Object.fromEntries(products.map((p) => [p.product_id, p.unit]));
-  await db.query('DELETE FROM preset_items WHERE preset_id=$1', [presetId]);
+  // แก้แถวเดิมแทนการลบแล้วสร้างใหม่ เพื่อให้ประวัติการใช้ยา (service_chemical_usages) ที่อ้างถึงยังอยู่
+  const { rows: existing } = await db.query('SELECT preset_item_id, product_id FROM preset_items WHERE preset_id=$1', [presetId]);
+  const byId = new Map(existing.map((r) => [r.preset_item_id, r]));
+  const byProduct = new Map(existing.map((r) => [r.product_id, r]));
+  const keep = new Set();
+  const pending = [];
   for (const it of items) {
+    const row = (it.preset_item_id != null && byId.get(it.preset_item_id)) || byProduct.get(it.product_id);
+    if (row && !keep.has(row.preset_item_id)) { keep.add(row.preset_item_id); pending.push({ it, row }); } else pending.push({ it, row: null });
+  }
+  // ลบแถวที่หายไปก่อน (FK ของประวัติการใช้ยาเป็น ON DELETE SET NULL) เพื่อไม่ชน unique/ซ้ำสินค้า
+  const gone = existing.filter((r) => !keep.has(r.preset_item_id)).map((r) => r.preset_item_id);
+  if (gone.length) await db.query('DELETE FROM preset_items WHERE preset_item_id = ANY($1)', [gone]);
+  for (const { it, row } of pending) {
     // หน่วยใน preset_items ต้องตรงกับ products.unit เสมอ
-    await db.query('INSERT INTO preset_items (preset_id, product_id, quantity_used, unit) VALUES ($1,$2,$3,$4)',
-      [presetId, it.product_id, it.quantity_used, unitOf[it.product_id]]);
+    if (row) {
+      await db.query('UPDATE preset_items SET product_id=$1, quantity_used=$2, unit=$3 WHERE preset_item_id=$4',
+        [it.product_id, it.quantity_used, unitOf[it.product_id], row.preset_item_id]);
+    } else {
+      await db.query('INSERT INTO preset_items (preset_id, product_id, quantity_used, unit) VALUES ($1,$2,$3,$4)',
+        [presetId, it.product_id, it.quantity_used, unitOf[it.product_id]]);
+    }
   }
 }
 

@@ -424,3 +424,8 @@ ALTER TABLE service_sessions ALTER COLUMN table_number DROP NOT NULL;
 -- [EXT] 2026-12-22 BUG-06 บัตรแพ็กเกจผูกกับบิลที่ขาย — ตรงกับ migrations/2026-12-22-package-sale-link.sql
 ALTER TABLE customer_vouchers ADD COLUMN sold_order_id INT REFERENCES orders(order_id);
 CREATE INDEX idx_customer_vouchers_sold_order ON customer_vouchers(sold_order_id) WHERE sold_order_id IS NOT NULL;
+
+-- [EXT] 2026-12-22 BUG-18 ลบรายการใน Preset ที่เคยใช้ได้ — ตรงกับ migrations/2026-12-22-preset-item-fk.sql
+ALTER TABLE service_chemical_usages DROP CONSTRAINT IF EXISTS service_chemical_usages_preset_item_id_fkey;
+ALTER TABLE service_chemical_usages ADD CONSTRAINT service_chemical_usages_preset_item_id_fkey
+  FOREIGN KEY (preset_item_id) REFERENCES preset_items(preset_item_id) ON DELETE SET NULL;
