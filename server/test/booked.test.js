@@ -20,6 +20,8 @@ async function inTx(fn) {
   }
 }
 
+// db เป็น client เดียวใน transaction: ยิงทีละคำสั่ง ไม่ซ้อนกัน
+const seq = async (fns) => { const out = []; for (const f of fns) out.push(await f()); return out; };
 const one = async (db, sql, params) => (await db.query(sql, params)).rows[0];
 const customer = (db, phone = '0990000201') =>
   one(db, `INSERT INTO customers (customer_name, phone) VALUES ('ทดสอบจอง', $1) RETURNING customer_id`, [phone]).then((r) => r.customer_id);
@@ -51,7 +53,7 @@ test('ignores other days, other statuses and other customers', () => inTx(async 
     await appt(db, other, sv),
   ];
   assert.equal(await linkTodaysAppointment(db, c), null);
-  assert.deepEqual(await Promise.all(ids.map((id) => statusOf(db, id))), ['CONFIRMED', 'CONFIRMED', 'CANCELLED', 'DONE', 'CONFIRMED']);
+  assert.deepEqual(await seq(ids.map((id) => () => statusOf(db, id))), ['CONFIRMED', 'CONFIRMED', 'CANCELLED', 'DONE', 'CONFIRMED']);
 }));
 
 test('sessionDetail returns the booked service', () => inTx(async (db) => {
@@ -99,5 +101,5 @@ test('claimAppointment refuses another day, a finished/cancelled booking, or ano
   await assert.rejects(claimAppointment(db, cancelled, c), /เริ่ม|ยกเลิก|เสร็จ/);
   await assert.rejects(claimAppointment(db, theirs, c), /ลูกค้า/);
   await assert.rejects(claimAppointment(db, 999999999, c), /ไม่พบ/);
-  assert.deepEqual(await Promise.all([tomorrow, done, cancelled, theirs].map((id) => statusOf(db, id))), ['CONFIRMED', 'DONE', 'CANCELLED', 'CONFIRMED']);
+  assert.deepEqual(await seq([tomorrow, done, cancelled, theirs].map((id) => () => statusOf(db, id))), ['CONFIRMED', 'DONE', 'CANCELLED', 'CONFIRMED']);
 }));

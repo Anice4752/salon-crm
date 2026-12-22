@@ -144,14 +144,13 @@ export async function receipt(orderId, db = { query }) {
        LEFT JOIN vouchers v ON v.voucher_id = cv.voucher_id
       WHERE o.order_id=$1`, [orderId]);
   if (!o) throw notFound('ไม่พบบิล');
-  const [{ rows: lines }, { rows: promos }] = await Promise.all([
-    db.query(
+  // ทีละคำสั่ง: db อาจเป็น client เดียวใน transaction
+  const { rows: lines } = await db.query(
       `SELECT od.*, sv.service_name, pr.product_name, p.preset_name, st.staff_name
          FROM order_details od LEFT JOIN services sv USING (service_id) LEFT JOIN products pr USING (product_id)
          LEFT JOIN presets p USING (preset_id) LEFT JOIN staff st ON st.staff_id = od.staff_id
-        WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [orderId]),
-    db.query('SELECT op.*, p.promo_name FROM order_promotions op JOIN promotions p USING (promo_id) WHERE op.order_id=$1', [orderId]),
-  ]);
+        WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [orderId]);
+  const { rows: promos } = await db.query('SELECT op.*, p.promo_name FROM order_promotions op JOIN promotions p USING (promo_id) WHERE op.order_id=$1', [orderId]);
   return { shop_name: config.shopName, receipt_no: `R${String(o.order_id).padStart(6, '0')}`, ...o, lines, promotions: promos };
 }
 

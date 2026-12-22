@@ -109,24 +109,23 @@ export async function sessionDetail(sessionId, db = { query }) {
        LEFT JOIN services bs ON bs.service_id = ap.service_id
       WHERE s.session_id=$1`, [sessionId]);
   if (!s) throw notFound('ไม่พบ Session');
-  const [lines, history, formula] = await Promise.all([
-    db.query(
+  // ทีละคำสั่ง: db อาจเป็น client เดียว (ใน transaction) ซึ่ง pg ไม่ให้ยิง query ซ้อนกัน
+  const lines = await db.query(
       `SELECT od.*, sv.service_name, pr.product_name, p.preset_name, st.staff_name
          FROM order_details od
          LEFT JOIN services sv USING (service_id)
          LEFT JOIN products pr USING (product_id)
          LEFT JOIN presets p USING (preset_id)
          LEFT JOIN staff st ON st.staff_id = od.staff_id
-        WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [s.order_id]),
-    db.query('SELECT * FROM service_history WHERE session_id=$1 ORDER BY history_id', [sessionId]),
-    db.query(
+        WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [s.order_id]);
+  const history = await db.query('SELECT * FROM service_history WHERE session_id=$1 ORDER BY history_id', [sessionId]);
+  const formula = await db.query(
       `SELECT h.order_detail_id, u.product_id, pr.product_name, u.quantity_used, u.unit
          FROM service_chemical_usages u
          JOIN service_history h USING (history_id)
          JOIN products pr ON pr.product_id = u.product_id
         WHERE h.session_id=$1 AND h.order_detail_id IS NOT NULL
-        ORDER BY u.product_id`, [sessionId]),
-  ]);
+        ORDER BY u.product_id`, [sessionId]);
   // สูตรที่ใช้จริงของแต่ละรายการบริการ (ให้ช่างเห็นและกดแก้ไขสูตรได้)
   const formulaOf = new Map();
   for (const { order_detail_id: id, ...u } of formula.rows) formulaOf.set(id, [...(formulaOf.get(id) || []), u]);
