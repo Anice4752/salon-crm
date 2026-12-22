@@ -1,0 +1,225 @@
+{
+  "job1-customer-book": {
+    "taps": 9,
+    "typed": 3,
+    "screens": 6,
+    "screenList": [
+      "หน้าแรก",
+      "/login.html",
+      "booking.html",
+      "booking-summary.html",
+      "booking-summary.html (ส่งแล้ว)",
+      "/account.html"
+    ],
+    "notes": [
+      "tap: BOOK NOW on home",
+      "tap: login",
+      "tap: service ตัดผม+สระไดร์",
+      "tap: service สระไดร์",
+      "tap: seat: ให้ร้านเลือก",
+      "tap: ตรวจสอบรายละเอียด",
+      "summary filled in after ~865 ms (rows show \"—\" until then)",
+      "tap: ยืนยันการจอง",
+      "status after booking: PENDING",
+      "tap: link to my bookings"
+    ],
+    "shots": [
+      "job1-customer-book-01-home.png",
+      "job1-customer-book-02-after-book-now.png",
+      "job1-customer-book-03-login-filled.png",
+      "job1-customer-book-04-booking-top.png",
+      "job1-customer-book-05-booking-full.png",
+      "job1-customer-book-06-services-picked.png",
+      "job1-customer-book-07-date-picked.png",
+      "job1-customer-book-08-time-picked.png",
+      "job1-customer-book-09-seat-picker.png",
+      "job1-customer-book-10-before-submit.png",
+      "job1-customer-book-11-summary-first-paint.png",
+      "job1-customer-book-12-summary.png",
+      "job1-customer-book-13-sent.png",
+      "job1-customer-book-14-my-bookings.png"
+    ]
+  },
+  "job2-customer-reschedule": {
+    "taps": 9,
+    "typed": 3,
+    "screens": 4,
+    "screenList": [
+      "หน้าแรก",
+      "/login.html",
+      "/account.html",
+      "account.html#bookings"
+    ],
+    "notes": [
+      "tap: open menu (looking for \"my bookings\")",
+      "menu links: หน้าแรก | บริการและราคา | เกี่ยวกับร้าน | ผลิตภัณฑ์ | บัตรของขวัญ | ติดต่อร้าน | จองบริการ | บริการและราคา | เกี่ยวกับร้าน | ผลิตภัณฑ์ | บัตรของขวัญ",
+      "tap: person icon (aria \"เข้าสู่ระบบ\") in the header",
+      "tap: login",
+      "tap: เลื่อนนัด",
+      "tap: ยืนยันเลื่อนนัด",
+      "after reschedule: 2026-12-23 11:00 PENDING",
+      "tap: ยกเลิก (clean-up)",
+      "tap: ยืนยันการยกเลิก",
+      "after cancel: CANCELLED"
+    ],
+    "shots": [
+      "job2-customer-reschedule-01-home.png",
+      "job2-customer-reschedule-02-menu-open.png",
+      "job2-customer-reschedule-03-after-login.png",
+      "job2-customer-reschedule-04-bookings-tab.png",
+      "job2-customer-reschedule-05-reschedule-open.png",
+      "job2-customer-reschedule-06-reschedule-filled.png",
+      "job2-customer-reschedule-07-rescheduled.png",
+      "job2-customer-reschedule-08-cancel-ask.png",
+      "job2-customer-reschedule-09-after-cancel.png"
+    ]
+  },
+  "job3-staff-table-to-bill": {
+    "taps": 10,
+    "typed": 2,
+    "screens": 7,
+    "screenList": [
+      "/tables",
+      "dialog: โต๊ะ",
+      "/sessions/:id",
+      "dialog: ยืนยัน Preset",
+      "dialog: เพิ่มบริการ",
+      "dialog: เช็คบิล",
+      "/receipt/:id"
+    ],
+    "notes": [
+      "tap: table T08",
+      "tap: pick customer",
+      "tap: เปิด Session บริการ",
+      "tap: preset สระไดร์",
+      "tap: ยืนยันและตัดสต๊อก",
+      "tap: + เพิ่มบริการ",
+      "tap: service ตัดผม",
+      "tap: เช็คบิล",
+      "tap: ยืนยันรับเงิน (cash, default)",
+      "session after pay: COMPLETED",
+      "tap: กลับหน้าโต๊ะ"
+    ],
+    "shots": [
+      "job3-staff-table-to-bill-01-tables.png",
+      "job3-staff-table-to-bill-02-table-dialog.png",
+      "job3-staff-table-to-bill-03-customer-search.png",
+      "job3-staff-table-to-bill-04-customer-picked.png",
+      "job3-staff-table-to-bill-05-session-empty.png",
+      "job3-staff-table-to-bill-06-preset-confirm.png",
+      "job3-staff-table-to-bill-07-add-service.png",
+      "job3-staff-table-to-bill-08-session-with-lines.png",
+      "job3-staff-table-to-bill-09-checkout-dialog.png",
+      "job3-staff-table-to-bill-10-receipt.png",
+      "job3-staff-table-to-bill-11-back-to-tables.png"
+    ]
+  },
+  "extra-staff-no-permission": {
+    "taps": 0,
+    "typed": 0,
+    "screens": 1,
+    "screenList": [
+      "/purchase-orders (ไม่มีสิทธิ์)"
+    ],
+    "notes": [
+      "links/buttons inside the notice: 3"
+    ],
+    "shots": [
+      "extra-staff-no-permission-01-no-permission.png"
+    ]
+  },
+  "job5-manager-correct-bill": {
+    "taps": 7,
+    "typed": 2,
+    "screens": 7,
+    "screenList": [
+      "/tables",
+      "/orders",
+      "dialog: เหตุผลแก้ไขบิล",
+      "/sessions/:id (บิลแก้ไข)",
+      "dialog: ยกเลิกรายการ",
+      "dialog: เช็คบิล",
+      "/receipt/:id"
+    ],
+    "notes": [
+      "tap: menu บิล",
+      "tap: แก้ไขบิล",
+      "tap: confirm แก้ไขบิล",
+      "tap: ยกเลิกรายการ ตัดผม",
+      "tap: confirm remove",
+      "tap: เช็คบิล",
+      "tap: ยืนยันรับเงิน"
+    ],
+    "shots": [
+      "job5-manager-correct-bill-01-orders.png",
+      "job5-manager-correct-bill-02-reason-dialog.png",
+      "job5-manager-correct-bill-03-correction-session.png",
+      "job5-manager-correct-bill-04-remove-line-dialog.png",
+      "job5-manager-correct-bill-05-after-remove.png",
+      "job5-manager-correct-bill-06-checkout.png",
+      "job5-manager-correct-bill-07-receipt.png",
+      "job5-manager-correct-bill-08-orders-after.png"
+    ]
+  },
+  "job6-manager-po-receive": {
+    "taps": 9,
+    "typed": 2,
+    "screens": 5,
+    "screenList": [
+      "/tables",
+      "/purchase-orders",
+      "dialog: สร้างใบสั่งซื้อ",
+      "dialog: รับของ",
+      "/stock"
+    ],
+    "notes": [
+      "tap: menu ใบสั่งซื้อ",
+      "tap: + สร้าง PO",
+      "tap: + เพิ่มรายการ",
+      "tap: บันทึก PO",
+      "tap: รับของ",
+      "tap: ยืนยันรับของ",
+      "tap: menu สต๊อก",
+      "stock 2 -> 12"
+    ],
+    "shots": [
+      "job6-manager-po-receive-01-po-list.png",
+      "job6-manager-po-receive-02-po-dialog.png",
+      "job6-manager-po-receive-03-po-filled.png",
+      "job6-manager-po-receive-04-po-saved.png",
+      "job6-manager-po-receive-05-receive-confirm.png",
+      "job6-manager-po-receive-06-received.png",
+      "job6-manager-po-receive-07-stock-after.png"
+    ]
+  },
+  "job4-staff-sell-package": {
+    "taps": 6,
+    "typed": 1,
+    "screens": 5,
+    "screenList": [
+      "/tables",
+      "/customers",
+      "/customers/:id",
+      "dialog: ขายแพ็กเกจ",
+      "/orders"
+    ],
+    "notes": [
+      "tap: menu ลูกค้า",
+      "tap: open customer",
+      "tap: ขายแพ็กเกจ",
+      "package options: — เลือก — | แพ็กเกจสระไดร์ 3 ครั้ง (SCN) (฿900) | แพ็กเกจตัดผม 6 เดือน (฿1,800) | แพ็กเกจทรีทเม้นท์ 5 ครั้ง (฿2,500)",
+      "payment options: เงินสด | โอนเงิน | PromptPay QR (default: เงินสด)",
+      "tap: ยืนยันการขาย",
+      "url after sale: /customers/531",
+      "tap: menu บิล"
+    ],
+    "shots": [
+      "job4-staff-sell-package-01-customer-search.png",
+      "job4-staff-sell-package-02-profile.png",
+      "job4-staff-sell-package-03-sell-dialog.png",
+      "job4-staff-sell-package-04-package-picked.png",
+      "job4-staff-sell-package-05-after-sale.png",
+      "job4-staff-sell-package-06-orders.png"
+    ]
+  }
+}
