@@ -30,9 +30,9 @@ export default function Promotions() {
             <tr key={p.promo_id}>
               <td className="font-medium">{p.promo_name}</td>
               <td>{p.discount_type === 'PERCENT' ? `${p.discount_value}%` : baht(p.discount_value)}</td>
-              <td>{baht(p.min_spend)}</td><td>{date(p.start_date)} – {date(p.end_date)}</td>
+              <td>{baht(p.min_spend)}</td><td>{date(`${p.start_date}T00:00:00`)} – {date(`${p.end_date}T00:00:00`)}</td>
               <td>{p.is_current ? <span className="badge bg-emerald-100 text-emerald-700">ใช้งานอยู่</span> : <span className="badge bg-stone-100">ไม่อยู่ในช่วง</span>}</td>
-              <td><button className="btn-link" onClick={() => setF({ ...p, start_date: p.start_date.slice(0, 10), end_date: new Date(p.end_date).toLocaleDateString('sv-SE') })}>แก้ไข</button></td>
+              <td><button className="btn-link" onClick={() => setF({ ...p, start_date: p.start_date.slice(0, 10), end_date: p.end_date.slice(0, 10) })}>แก้ไข</button></td>
             </tr>
           ))}</tbody>
         </table>

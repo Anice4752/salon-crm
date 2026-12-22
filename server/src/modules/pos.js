@@ -261,10 +261,14 @@ router.post('/orders/:id/void', requireStaff('manager'), ah(async (req, res) => 
 }));
 
 // ---------------- Promotions (Manager) ----------------
+// วันเริ่ม/สิ้นสุดส่งกลับเป็นสตริง YYYY-MM-DD (ส่วนวันที่ของ TIMESTAMP) — ไม่ให้ JSON แปลงเป็น UTC แล้ววันเลื่อน; ใช้เทียบด้วยคอลัมน์จริงเหมือนเดิม
+const PROMO_COLS = `promo_id, promo_name, discount_type, discount_value, min_spend,
+  to_char(start_date, 'YYYY-MM-DD') AS start_date, to_char(end_date, 'YYYY-MM-DD') AS end_date`;
+
 router.get('/promotions', requireStaff(), ah(async (req, res) => {
   const active = req.query.active === '1';
   const { rows } = await query(
-    `SELECT *, (NOW() BETWEEN start_date AND end_date) AS is_current FROM promotions
+    `SELECT ${PROMO_COLS}, (NOW() BETWEEN start_date AND end_date) AS is_current FROM promotions
       ${active ? 'WHERE NOW() BETWEEN start_date AND end_date' : ''} ORDER BY start_date DESC`);
   res.json(rows);
 }));
@@ -282,7 +286,7 @@ const promoSchema = z.object({
 router.post('/promotions', requireStaff('manager'), ah(async (req, res) => {
   const d = parse(promoSchema, req.body);
   const { rows: [p] } = await query(
-    `INSERT INTO promotions (promo_name, discount_type, discount_value, min_spend, start_date, end_date) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+    `INSERT INTO promotions (promo_name, discount_type, discount_value, min_spend, start_date, end_date) VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${PROMO_COLS}`,
     [d.promo_name, d.discount_type, d.discount_value, d.min_spend, d.start_date, d.end_date]);
   await audit({ query }, { staffId: req.user.sub, action: 'CREATE_PROMOTION', targetType: 'promotions', targetId: p.promo_id, newValue: d, ip: req.ip });
   res.status(201).json(p);
@@ -291,7 +295,7 @@ router.post('/promotions', requireStaff('manager'), ah(async (req, res) => {
 router.put('/promotions/:id', requireStaff('manager'), ah(async (req, res) => {
   const d = parse(promoSchema, req.body);
   const { rows: [p] } = await query(
-    `UPDATE promotions SET promo_name=$1, discount_type=$2, discount_value=$3, min_spend=$4, start_date=$5, end_date=$6 WHERE promo_id=$7 RETURNING *`,
+    `UPDATE promotions SET promo_name=$1, discount_type=$2, discount_value=$3, min_spend=$4, start_date=$5, end_date=$6 WHERE promo_id=$7 RETURNING ${PROMO_COLS}`,
     [d.promo_name, d.discount_type, d.discount_value, d.min_spend, d.start_date, d.end_date, req.params.id]);
   if (!p) throw notFound();
   res.json(p);
