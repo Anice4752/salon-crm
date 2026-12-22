@@ -2,7 +2,7 @@
 // Front-desk / manager helpers are re-used, not copied.
 import { expect } from '@playwright/test';
 import { API_URL } from '../playwright.config.mjs';
-import { guardApiContext } from '../fixtures.mjs';
+import { guardApiContext } from '../lib/api-guard.mjs';
 import { pickFreeTable } from '../ui/frontdesk/helpers.mjs';
 
 export { NAME_PREFIX, newCustomer, customerCtx, cleanSession, reapTestSessions, pickFreeTable, stockOf, setStock, ensureStock, ensureProduct, r2 } from '../ui/frontdesk/helpers.mjs';
@@ -37,7 +37,7 @@ export async function expectThaiError(res, status, what = '') {
 /** A Bearer context for a session that is not one of the shared role sessions (fresh login / register). */
 export async function bearerCtx(playwright, store, accessToken) {
   const ctx = await playwright.request.newContext({ baseURL: API_URL, extraHTTPHeaders: { Authorization: `Bearer ${accessToken}` } });
-  return { ctx: guardApiContext(ctx, store), dispose: () => ctx.dispose() };
+  return { ctx: guardApiContext(ctx, store, API_URL), dispose: () => ctx.dispose() };
 }
 
 /** Sell package `voucherId` to a customer through the staff API; returns customer_voucher_id. */

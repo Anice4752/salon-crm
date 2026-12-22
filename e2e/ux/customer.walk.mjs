@@ -12,7 +12,7 @@ test.describe.serial('UX walk: customer @customer', () => {
 
   test('job 1: book an appointment from the home page (phone)', async ({ page, db, api, guard }) => {
     test.setTimeout(180_000);
-    guard.allow(/401/); // the anonymous home page probes /api/me
+    guard.allow(/status of 401/); // the anonymous home page probes /api/me
     me = await apiRegister(await api('anon'), { name: 'ทดสอบUX ลูกค้าจอง' });
     const slot = await freeSlot(db, { minutes: 75 });
     const w = walker(page, 'job1-customer-book');
@@ -89,7 +89,7 @@ test.describe.serial('UX walk: customer @customer', () => {
 
   test('job 2: reschedule the booking from the account page (phone)', async ({ page, db, api, guard }) => {
     test.setTimeout(180_000);
-    guard.allow(/401/);
+    guard.allow(/status of 401/);
     expect(apptId, 'job 1 must have booked first (serial walk)').toBeTruthy();
     const slot2 = await freeSlot(db, { minutes: 75, skip: 3 });
     const w = walker(page, 'job2-customer-reschedule');

@@ -3,8 +3,9 @@
 // two specs need lives here.
 import { expect } from '@playwright/test';
 import { authFor } from '../../global-setup.mjs';
-import { installGuard, guardApiContext } from '../../fixtures.mjs';
+import { installGuard } from '../../fixtures.mjs';
 import { API_URL } from '../../playwright.config.mjs';
+import { guardApiContext } from '../../lib/api-guard.mjs';
 import { apiRegister, customerApi, freeSlot } from '../../lib/customer.mjs';
 import { bangkokNow, bangkokToday, parseShopHours } from '../../lib/dates.mjs';
 
@@ -65,13 +66,14 @@ export async function newCustomer(api, { label = '', allergy = false } = {}) {
 
 /** Customer-side API context (own Bearer token) that also feeds the test guard. */
 export async function customerCtx(playwright, store, session) {
-  return guardApiContext(await customerApi(playwright, API_URL, session), store);
+  return await customerApi(playwright, API_URL, session, store);
 }
 
 /** Staff-side API context for a role outside a test body (afterAll). Dispose it yourself. */
 export async function roleCtx(playwright, role) {
   const { session } = await authFor(role);
-  return playwright.request.newContext({ baseURL: API_URL, extraHTTPHeaders: { Authorization: `Bearer ${session.accessToken}` } });
+  const ctx = await playwright.request.newContext({ baseURL: API_URL, extraHTTPHeaders: { Authorization: `Bearer ${session.accessToken}` } });
+  return guardApiContext(ctx, { entries: [] }, API_URL); // outside a test body: only the live-domain block applies
 }
 
 /** A second browser context logged in as `role`, wired to the same guard + project viewport. */

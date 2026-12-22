@@ -2,6 +2,7 @@
 import { expect } from '@playwright/test';
 import { uniquePhone } from './accounts.mjs';
 import { nextOpenSlot } from './dates.mjs';
+import { guardApiContext } from './api-guard.mjs';
 
 export const AUTH_KEY = 'salon.customer.auth';
 export const PASSWORD = 'Testpass123';
@@ -51,9 +52,13 @@ export async function signIn(page, session) {
   await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [AUTH_KEY, session]);
 }
 
-/** Bearer API context for one customer's own session. */
-export async function customerApi(playwright, apiUrl, session) {
-  return playwright.request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Authorization: `Bearer ${session.accessToken}` } });
+/**
+ * Bearer API context for one customer's own session, wrapped with the live-domain block (+ 5xx capture into
+ * `store`, e.g. { entries: guard.entries }; without a store only the block applies).
+ */
+export async function customerApi(playwright, apiUrl, session, store = { entries: [] }) {
+  const ctx = await playwright.request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Authorization: `Bearer ${session.accessToken}` } });
+  return guardApiContext(ctx, store, apiUrl);
 }
 
 /**

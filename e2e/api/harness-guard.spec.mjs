@@ -2,6 +2,7 @@
 // Uses a throwaway local HTTP server so no app endpoint has to be broken to prove it.
 import http from 'node:http';
 import { test, expect, guardApiContext } from '../fixtures.mjs';
+import { customerApi } from '../lib/customer.mjs';
 
 let server;
 let base;
@@ -46,4 +47,20 @@ test('api(role) feeds the test guard (allow() used here so this test itself pass
   guard.allow(new RegExp(`${base.replace(/[.:/]/g, '\\$&')}/boom$`));
   // a real API call through the same wrapper is unaffected
   expect((await anon.get('/api/health')).status()).toBe(200);
+});
+
+test('api() never sends a request to a live domain: it throws and records blocked-remote (I2)', async ({ api, guard, playwright }) => {
+  const anon = await api('anon');
+  for (const url of ['https://salon-api.onrender.com/api/health', 'https://salon-web.vercel.app/', '//x.onrender.com/y']) {
+    await expect(anon.get(url)).rejects.toThrow(/blocked-remote/);
+  }
+  await expect(anon.fetch('https://a.vercel.app/z', { method: 'POST' })).rejects.toThrow(/blocked-remote/);
+  expect(guard.entries.map((e) => e.kind)).toEqual(['blocked-remote', 'blocked-remote', 'blocked-remote', 'blocked-remote']);
+  expect(guard.entries[0].text).toBe('GET https://salon-api.onrender.com/api/health');
+  expect(guard.entries[3].text).toBe('POST https://a.vercel.app/z');
+  // the same wrapper is used by the helper contexts (customerApi / roleCtx)
+  const c = await customerApi(playwright, 'http://127.0.0.1:1', { accessToken: 'x' });
+  await expect(c.get('https://q.onrender.com/')).rejects.toThrow(/blocked-remote/);
+  await c.dispose();
+  guard.entries.length = 0; // the attempts above are the point of this test
 });

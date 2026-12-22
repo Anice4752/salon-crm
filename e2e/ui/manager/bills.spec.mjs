@@ -216,16 +216,20 @@ test.describe('manager: void and correct bills @staff', () => {
     const customer = await newCustomer(api, { label: 'ถอยบิลขายแพ็กเกจ' });
     const cvId = await sellPackage(manager, db, customer.customerId);
     const { rows: [sale] } = await db.query(`SELECT order_id, net_amount FROM orders WHERE customer_id=$1`, [customer.customerId]);
-    await page.goto('/orders');
-    await orderRow(page, sale.order_id).getByRole('button', { name: 'ถอยบิล (คืนเงิน)' }).click();
-    await answerAsk(page, /ถอยบิล \(คืนเงิน\)/, 'ลูกค้าขอคืนแพ็กเกจ ทดสอบ', 'ถอยบิล');
-    await expect(page.getByText('ถอยบิลแล้ว')).toBeVisible();
-    expect((await order(db, sale.order_id)).status).toBe('VOIDED');
-    const { rows: [cv] } = await db.query('SELECT is_active, remaining_treatments FROM customer_vouchers WHERE customer_voucher_id=$1', [cvId]);
-    // the sale was refunded, so the package must no longer be usable
-    expect(cv.is_active && Number(cv.remaining_treatments) > 0, `package still usable after its sale bill was voided: ${JSON.stringify(cv)}`).toBe(false);
-    // clean up so the refunded package cannot be spent by a later test
-    await db.query('UPDATE customer_vouchers SET is_active=FALSE WHERE customer_voucher_id=$1', [cvId]);
+    try {
+      await page.goto('/orders');
+      await orderRow(page, sale.order_id).getByRole('button', { name: 'ถอยบิล (คืนเงิน)' }).click();
+      await answerAsk(page, /ถอยบิล \(คืนเงิน\)/, 'ลูกค้าขอคืนแพ็กเกจ ทดสอบ', 'ถอยบิล');
+      await expect(page.getByText('ถอยบิลแล้ว')).toBeVisible();
+      expect((await order(db, sale.order_id)).status).toBe('VOIDED');
+      const { rows: [cv] } = await db.query('SELECT is_active, remaining_treatments FROM customer_vouchers WHERE customer_voucher_id=$1', [cvId]);
+      // the sale was refunded, so the package must no longer be usable. A fix that deletes the card (cv undefined) also passes.
+      const stillUsable = !!cv && cv.is_active && Number(cv.remaining_treatments) > 0;
+      expect(stillUsable, `package still usable after its sale bill was voided: ${JSON.stringify(cv)}`).toBe(false);
+    } finally {
+      // clean up so the refunded package cannot be spent by a later test (runs even when an assertion above fails)
+      await db.query('UPDATE customer_vouchers SET is_active=FALSE WHERE customer_voucher_id=$1', [cvId]);
+    }
   });
 });
 

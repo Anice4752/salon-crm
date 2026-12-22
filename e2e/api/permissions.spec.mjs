@@ -142,16 +142,22 @@ function expected(guard, role) {
 test.describe('permission matrix', () => {
   test('the matrix covers every route declared in the server source (and nothing else)', async () => {
     const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../server/src');
-    const mounts = { 'auth.js': '/api/auth', 'customers.js': '/api/customers', 'public.js': '/api/public' };
+    // Every file in modules/ is read. A file that declares routes but has no mount below, or a router
+    // variable this check does not know, is itself a failure (so a new module cannot slip past the matrix).
+    const mounts = { 'admin.js': '/api', 'auth.js': '/api/auth', 'booking.js': '/api', 'customers.js': '/api/customers', 'pos.js': '/api', 'public.js': '/api/public', 'stock.js': '/api' };
     const star = (p) => p.replace(/:[A-Za-z]+/g, '*');
     const declared = [];
-    for (const f of ['admin.js', 'auth.js', 'booking.js', 'customers.js', 'pos.js', 'public.js', 'stock.js']) {
+    const unknown = [];
+    for (const f of (await fs.readdir(path.join(dir, 'modules'))).filter((n) => n.endsWith('.js')).sort()) {
       const src = await fs.readFile(path.join(dir, 'modules', f), 'utf8');
-      for (const m of src.matchAll(/^(router|meRouter)\.(get|post|put|patch|delete)\('([^']+)'/gm)) {
-        const base = m[1] === 'meRouter' ? '/api/me' : mounts[f] ?? '/api';
+      for (const m of src.matchAll(/\b([A-Za-z_]\w*)\.(get|post|put|patch|delete)\(\s*'([^']+)'/g)) {
+        if (!/[rR]outer$/.test(m[1])) continue;
+        if (!(f in mounts) || !['router', 'meRouter'].includes(m[1])) { unknown.push(`${f}: ${m[1]}.${m[2]}('${m[3]}')`); continue; }
+        const base = m[1] === 'meRouter' ? '/api/me' : mounts[f];
         declared.push(`${m[2].toUpperCase()} ${star(base + m[3]).replace(/\/$/, '')}`);
       }
     }
+    expect(unknown, 'routes in a module file or router variable the self-check has no mount for (add it to mounts)').toEqual([]);
     const app = await fs.readFile(path.join(dir, 'app.js'), 'utf8');
     for (const m of app.matchAll(/app\.(get|post|put|patch|delete)\('([^']+)'/g)) declared.push(`${m[1].toUpperCase()} ${star(m[2])}`);
     const rows = ROUTES.map(([m, p]) => `${m.toUpperCase()} ${p.split('?')[0].replace(/\/(\d{6,}|ZZ-NONE|0{8}-[0-9a-f-]+)(?=\/|$)/g, '/*')}`);

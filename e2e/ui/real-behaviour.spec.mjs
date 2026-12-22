@@ -423,7 +423,7 @@ test.describe('real behaviour: expired login and lost connection (staff) @staff'
   }
 
   test('access token expired but refresh token still valid: pressing save renews it silently and the appointment is saved once', async ({ browser, db, api, guard, _guardStore }, testInfo) => {
-    guard.allow(/401/); // the expired token is answered 401 on purpose before the app renews it
+    guard.allow(/status of 401/); // the expired token is answered 401 on purpose before the app renews it
     const manager = await api('manager');
     const c = await newCustomer(api, { label: 'tok-refresh' });
     const { context, page } = await ownStaffPage(browser, testInfo, _guardStore, api);
@@ -438,7 +438,7 @@ test.describe('real behaviour: expired login and lost connection (staff) @staff'
   });
 
   test('login fully expired (refresh token refused too): pressing save sends the user to login WITH a message, and typed data is not lost silently @UX-15', async ({ browser, db, api, guard, _guardStore }, testInfo) => {
-    guard.allow(/401/);
+    guard.allow(/status of 401/);
     const manager = await api('manager');
     const c = await newCustomer(api, { label: 'tok-dead' });
     const { context, page } = await ownStaffPage(browser, testInfo, _guardStore, api);
@@ -588,7 +588,7 @@ test.describe('real behaviour: customer booking @customer', () => {
   });
 
   test('access token expired but refresh token valid: confirming renews it silently and sends one booking', async ({ browser, db, api, guard, _guardStore }, testInfo) => {
-    guard.allow(/401/);
+    guard.allow(/status of 401/);
     const { slot, me } = await newBooking(db, api);
     const { context, page } = await freshContext(browser, testInfo, _guardStore, { origin: testInfo.project.use.baseURL, key: AUTH_KEY, session: me.session });
     try {
@@ -601,7 +601,7 @@ test.describe('real behaviour: customer booking @customer', () => {
   });
 
   test('login fully expired: confirming sends the customer to login (told why) and the booking request is still there after logging in @UX-16', async ({ browser, db, api, guard, _guardStore }, testInfo) => {
-    guard.allow(/401/);
+    guard.allow(/status of 401/);
     const { slot, me } = await newBooking(db, api);
     const { context, page } = await freshContext(browser, testInfo, _guardStore, { origin: testInfo.project.use.baseURL, key: AUTH_KEY, session: me.session });
     try {

@@ -7,6 +7,7 @@ import { uniquePhone } from '../../lib/accounts.mjs';
 import { apiRegister, freeSlot, signIn, PASSWORD } from '../../lib/customer.mjs';
 import { bangkokToday } from '../../lib/dates.mjs';
 import { API_URL } from '../../playwright.config.mjs';
+import { guardApiContext } from '../../lib/api-guard.mjs';
 import { pickFreeTable } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
@@ -444,8 +445,8 @@ test.describe('admin: staff accounts @staff', () => {
     expect(stale.status(), 'a disabled account can still use its old access token').toBe(401);
   });
 
-  test('plain staff cannot use the admin API', async ({ playwright }) => {
-    const staff = await playwright.request.newContext({ baseURL: API_URL });
+  test('plain staff cannot use the admin API', async ({ playwright, guard }) => {
+    const staff = guardApiContext(await playwright.request.newContext({ baseURL: API_URL }), { entries: guard.entries }, API_URL);
     const login = await staff.post('/api/auth/staff/login', { data: { username: 'nan', password: 'staff1234' } });
     expect(login.status()).toBe(200);
     const { accessToken } = await login.json();

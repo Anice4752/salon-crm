@@ -97,7 +97,7 @@ test.describe('customer booking @customer', () => {
 
   test('a time that would end after closing cannot be chosen, with an explanation; the server refuses it too', async ({ page, db, api, playwright, guard }) => {
     // the API answers 400 OUTSIDE_HOURS on purpose; Chrome logs each failed fetch as a console.error
-    guard.allow(/400 \(Bad Request\)/);
+    guard.allow(/status of 400/);
     const anon = await api('anon');
     const start = closingSlot({ minutes: 60 });
     const late = addMinutes(start, 30);                       // ends 30 min after closing
@@ -122,7 +122,7 @@ test.describe('customer booking @customer', () => {
     await expect(page.locator('#confirmation-error a')).toBeVisible();
     expect((await db.query('SELECT count(*)::int n FROM appointments WHERE customer_id=$1', [me.customerId])).rows[0].n).toBe(0);
 
-    const own = await customerApi(playwright, API_URL, me.session);
+    const own = await customerApi(playwright, API_URL, me.session, { entries: guard.entries });
     const res = await own.post('/api/me/appointments', { data: { service_ids: CLOSE_SVCS, appointment_time: `${late.date}T${late.time}:00` } });
     expect(res.status()).toBe(400);
     expect((await res.json()).error.code).toBe('OUTSIDE_HOURS');
