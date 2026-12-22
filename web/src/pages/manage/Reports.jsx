@@ -5,14 +5,30 @@ import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 const firstOfMonth = () => `${today().slice(0, 8)}01`;
 
+/** ตารางการเบิกสินค้า — แยก component และ key ตามวิธีแยก เพื่อไม่เอาข้อมูลของการแยกแบบเก่ามาแสดงด้วยรูปแบบของแบบใหม่ตอนกำลังโหลด (เช่น ชื่อสินค้าถูกแปลงเป็นวันที่ "Invalid Date") */
+function UsageTable({ from, to, groupBy }) {
+  const usage = useApi(`/reports/usage?from=${from}&to=${to}&group_by=${groupBy}`);
+  if (!usage.data) return <Spinner error={usage.error} onRetry={usage.reload} />;
+  return (
+    <div className="card overflow-x-auto p-0">
+      {usage.data.length === 0 ? <Empty>ไม่มีข้อมูล</Empty> : (
+        <table className="table">
+          <thead><tr>{groupBy !== 'product' && <th scope="col">{{ staff: 'พนักงาน', preset: 'Preset', day: 'วันที่' }[groupBy]}</th>}<th scope="col">สินค้า</th><th scope="col" className="text-right">ปริมาณที่ใช้</th><th scope="col" className="text-right">จำนวนครั้ง</th></tr></thead>
+          <tbody>{usage.data.map((r, i) => (
+            <tr key={i}>{groupBy !== 'product' && <td className="font-medium">{groupBy === 'day' ? date(r.label) : r.label}</td>}<td>{r.product_name}</td><td className="text-right">{qty(r.total_used, r.unit)}</td><td className="text-right">{r.times}</td></tr>
+          ))}</tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 export default function Reports() {
   const [from, setFrom] = useState(firstOfMonth());
   const [to, setTo] = useState(today());
   const [tab, setTab] = useState('usage');
   const [groupBy, setGroupBy] = useState('staff');
   const sales = useApi(tab === 'sales' ? `/reports/sales?from=${from}&to=${to}` : null);
-  const usage = useApi(tab === 'usage' ? `/reports/usage?from=${from}&to=${to}&group_by=${groupBy}` : null);
-  const cur = tab === 'sales' ? sales : usage;
 
   return (
     <>
@@ -20,7 +36,7 @@ export default function Reports() {
       <div className="mb-4 flex gap-2">
         {[['usage', 'การเบิกสินค้า (FR-07)'], ['sales', 'ยอดขาย']].map(([k, l]) => <button key={k} aria-pressed={tab === k} className={tab === k ? 'btn-primary' : 'btn-secondary'} onClick={() => setTab(k)}>{l}</button>)}
       </div>
-      {!cur.data && <Spinner error={cur.error} onRetry={cur.reload} />}
+      {tab === 'sales' && !sales.data && <Spinner error={sales.error} onRetry={sales.reload} />}
 
       {tab === 'usage' && (
         <>
@@ -29,16 +45,7 @@ export default function Reports() {
               <button key={k} aria-pressed={groupBy === k} className={`min-h-8 rounded-full px-3 text-sm font-medium ${groupBy === k ? 'bg-brand-600 text-white' : 'bg-stone-200 text-ink hover:bg-stone-300'}`} onClick={() => setGroupBy(k)}>{l}</button>
             ))}
           </div>
-          <div className="card overflow-x-auto p-0">
-            {usage.data?.length === 0 ? <Empty>ไม่มีข้อมูล</Empty> : (
-              <table className="table">
-                <thead><tr>{groupBy !== 'product' && <th scope="col">{{ staff: 'พนักงาน', preset: 'Preset', day: 'วันที่' }[groupBy]}</th>}<th scope="col">สินค้า</th><th scope="col" className="text-right">ปริมาณที่ใช้</th><th scope="col" className="text-right">จำนวนครั้ง</th></tr></thead>
-                <tbody>{usage.data?.map((r, i) => (
-                  <tr key={i}>{groupBy !== 'product' && <td className="font-medium">{groupBy === 'day' ? date(r.label) : r.label}</td>}<td>{r.product_name}</td><td className="text-right">{qty(r.total_used, r.unit)}</td><td className="text-right">{r.times}</td></tr>
-                ))}</tbody>
-              </table>
-            )}
-          </div>
+          <UsageTable key={groupBy} from={from} to={to} groupBy={groupBy} />
         </>
       )}
 

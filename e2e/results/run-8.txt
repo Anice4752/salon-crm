@@ -1,0 +1,55 @@
+UNTAGGED [staff-desktop] ui/manager/admin.spec.mjs › admin: presets and services @staff › a service with a negative price or zero minutes is refused
+UNTAGGED [staff-desktop] ui/manager/admin.spec.mjs › admin: products @staff › a negative price is refused with a message and nothing is saved
+UNTAGGED [staff-desktop] ui/manager/reports.spec.mjs › manager: dashboard and reports @staff › chemical usage report for today (by product, by day, by staff) equals the usage logs
+UNTAGGED [staff-tablet] ui/manager/admin.spec.mjs › admin: presets and services @staff › a service with a negative price or zero minutes is refused
+UNTAGGED [staff-tablet] ui/manager/admin.spec.mjs › admin: products @staff › a negative price is refused with a message and nothing is saved
+UNTAGGED [staff-tablet] ui/manager/reports.spec.mjs › manager: dashboard and reports @staff › chemical usage report for today (by product, by day, by staff) equals the usage logs
+[customer-desktop] ui/customer/register.spec.mjs › customer registration @customer › browser Back during step 2 then returning: typed values survive or the user is warned @UX-01
+[customer-desktop] ui/real-behaviour.spec.mjs › real behaviour: customer booking @customer › login fully expired: confirming sends the customer to login (told why) and the booking request is still there after logging in @UX-16
+[customer-desktop] ui/ux-review.spec.mjs › UX walk findings (customer web) @customer › menu › a returning customer finds "my bookings" (or login) as a text item in the main menu, not only behind the person icon @UX-17
+[customer-desktop] ui/ux-review.spec.mjs › UX walk findings (customer web) @customer › the reschedule form starts from the booking's current date, so moving it by an hour needs no date re-entry @UX-18
+[customer-mobile] ui/customer/register.spec.mjs › customer registration @customer › browser Back during step 2 then returning: typed values survive or the user is warned @UX-01
+[customer-mobile] ui/real-behaviour.spec.mjs › real behaviour: customer booking @customer › login fully expired: confirming sends the customer to login (told why) and the booking request is still there after logging in @UX-16
+[customer-mobile] ui/ux-review.spec.mjs › UX walk findings (customer web) @customer › menu › a returning customer finds "my bookings" (or login) as a text item in the main menu, not only behind the person icon @UX-17
+[customer-mobile] ui/ux-review.spec.mjs › UX walk findings (customer web) @customer › the reschedule form starts from the booking's current date, so moving it by an hour needs no date re-entry @UX-18
+[staff-desktop] ui/frontdesk/customers.spec.mjs › front desk: customers @staff › searching by the LAST digits of a phone number finds the customer @UX-04
+[staff-desktop] ui/frontdesk/customers.spec.mjs › front desk: customers @staff › the receipt of a package sale says which package was bought @UX-03
+[staff-desktop] ui/frontdesk/walk-in.spec.mjs › front desk: walk-ins and table rules @staff › staff who picked the wrong preset is told why they cannot undo it and who can @UX-02
+[staff-desktop] ui/manager/admin.spec.mjs › admin: products @staff › the duplicate-barcode message says it is the barcode that is already used @UX-10
+[staff-desktop] ui/manager/admin.spec.mjs › admin: promotions and packages @staff › promotion error messages use Thai field names, not raw ones like end_date @UX-11
+[staff-desktop] ui/manager/admin.spec.mjs › admin: tables, audit and shop QR @staff › the audit action filter offers every action that exists in the log (so the owner can find CREATE_PRODUCT, CREATE_STAFF, ...) @UX-12
+[staff-desktop] ui/manager/bills.spec.mjs › manager: void and correct bills @staff › a package-sale bill has no "แก้ไขบิล" button (it cannot be corrected) @UX-06
+[staff-desktop] ui/manager/bills.spec.mjs › manager: void and correct bills @staff › a too-short void reason is rejected with a message that says what is wrong (min 3 letters), not just "ข้อมูลไม่ถูกต้อง" @UX-05
+[staff-desktop] ui/manager/reports.spec.mjs › manager: dashboard and reports @staff › sales report with no data in the range says "ไม่มีข้อมูล" instead of an empty table and empty boxes @UX-09
+[staff-desktop] ui/manager/stock.spec.mjs › manager: inventory history filters @staff › history can be narrowed to one product from the page (the API supports it) @UX-08
+[staff-desktop] ui/manager/stock.spec.mjs › manager: stock page, waste and barcode @staff › searching for something that does not exist says so instead of showing an empty table @UX-07
+[staff-desktop] ui/real-behaviour.spec.mjs › real behaviour: Refresh and Back (staff) @staff › the browser Back button with a filled-in dialog open asks first (or keeps the dialog), it does not drop the typed data silently @UX-13
+[staff-desktop] ui/real-behaviour.spec.mjs › real behaviour: closing a filled-in dialog (purchase-order) @staff › purchase-order: Esc / backdrop / ✕ ask before throwing away typed data; "กลับไปกรอกต่อ" keeps it @UX-14
+[staff-desktop] ui/real-behaviour.spec.mjs › real behaviour: closing a filled-in dialog (stock-adjust) @staff › stock-adjust: Esc / backdrop / ✕ ask before throwing away typed data; "กลับไปกรอกต่อ" keeps it @UX-14
+[staff-desktop] ui/real-behaviour.spec.mjs › real behaviour: expired login and lost connection (staff) @staff › login fully expired (refresh token refused too): pressing save sends the user to login WITH a message, and typed data is not lost silently @UX-15
+[staff-desktop] ui/ux-review.spec.mjs › UX walk findings (manager) @staff › a line added by hand to a purchase order is filled like the ⚡ lines (cost price, base unit for single items) and the boxes are labelled @UX-20
+[staff-desktop] ui/ux-review.spec.mjs › UX walk findings (staff web) @staff › a staff member who opens a manager page (old bookmark / shared link) is told who can open it and gets a button back @UX-19
+[staff-desktop] ui/ux-review.spec.mjs › UX walk findings (staff web) @staff › after selling a package the staff member gets the receipt (like after a table bill), not just a toast @UX-21
+[staff-tablet] ui/frontdesk/customers.spec.mjs › front desk: customers @staff › searching by the LAST digits of a phone number finds the customer @UX-04
+[staff-tablet] ui/frontdesk/customers.spec.mjs › front desk: customers @staff › the receipt of a package sale says which package was bought @UX-03
+[staff-tablet] ui/frontdesk/walk-in.spec.mjs › front desk: walk-ins and table rules @staff › staff who picked the wrong preset is told why they cannot undo it and who can @UX-02
+[staff-tablet] ui/manager/admin.spec.mjs › admin: products @staff › the duplicate-barcode message says it is the barcode that is already used @UX-10
+[staff-tablet] ui/manager/admin.spec.mjs › admin: promotions and packages @staff › promotion error messages use Thai field names, not raw ones like end_date @UX-11
+[staff-tablet] ui/manager/admin.spec.mjs › admin: tables, audit and shop QR @staff › the audit action filter offers every action that exists in the log (so the owner can find CREATE_PRODUCT, CREATE_STAFF, ...) @UX-12
+[staff-tablet] ui/manager/bills.spec.mjs › manager: void and correct bills @staff › a package-sale bill has no "แก้ไขบิล" button (it cannot be corrected) @UX-06
+[staff-tablet] ui/manager/bills.spec.mjs › manager: void and correct bills @staff › a too-short void reason is rejected with a message that says what is wrong (min 3 letters), not just "ข้อมูลไม่ถูกต้อง" @UX-05
+[staff-tablet] ui/manager/reports.spec.mjs › manager: dashboard and reports @staff › sales report with no data in the range says "ไม่มีข้อมูล" instead of an empty table and empty boxes @UX-09
+[staff-tablet] ui/manager/stock.spec.mjs › manager: inventory history filters @staff › history can be narrowed to one product from the page (the API supports it) @UX-08
+[staff-tablet] ui/manager/stock.spec.mjs › manager: stock page, waste and barcode @staff › searching for something that does not exist says so instead of showing an empty table @UX-07
+[staff-tablet] ui/real-behaviour.spec.mjs › real behaviour: Refresh and Back (staff) @staff › the browser Back button with a filled-in dialog open asks first (or keeps the dialog), it does not drop the typed data silently @UX-13
+[staff-tablet] ui/real-behaviour.spec.mjs › real behaviour: closing a filled-in dialog (purchase-order) @staff › purchase-order: Esc / backdrop / ✕ ask before throwing away typed data; "กลับไปกรอกต่อ" keeps it @UX-14
+[staff-tablet] ui/real-behaviour.spec.mjs › real behaviour: closing a filled-in dialog (stock-adjust) @staff › stock-adjust: Esc / backdrop / ✕ ask before throwing away typed data; "กลับไปกรอกต่อ" keeps it @UX-14
+[staff-tablet] ui/real-behaviour.spec.mjs › real behaviour: expired login and lost connection (staff) @staff › login fully expired (refresh token refused too): pressing save sends the user to login WITH a message, and typed data is not lost silently @UX-15
+[staff-tablet] ui/ux-review.spec.mjs › UX walk findings (manager) @staff › a line added by hand to a purchase order is filled like the ⚡ lines (cost price, base unit for single items) and the boxes are labelled @UX-20
+[staff-tablet] ui/ux-review.spec.mjs › UX walk findings (staff web) @staff › a staff member who opens a manager page (old bookmark / shared link) is told who can open it and gets a button back @UX-19
+[staff-tablet] ui/ux-review.spec.mjs › UX walk findings (staff web) @staff › after selling a package the staff member gets the receipt (like after a table bill), not just a toast @UX-21
+# total 636, passed 586, failed 50 (untagged 6), flaky 0, skipped 0
+# หมายเหตุ: 6 ข้อ UNTAGGED ข้างบนมาจาก 2 สาเหตุที่เกิดจากการแก้รอบนี้ ซึ่งแก้แล้วใน commit "fix(web): ..." หลังรันนี้
+#  - ฟอร์มสินค้า/บริการ: BUG-14 เติม required/min บนช่องราคา ทำให้เบราว์เซอร์ขวางการกดบันทึกก่อนถึงข้อความของระบบ (เอาออก ให้เซิร์ฟเวอร์ตอบ 400 ภาษาไทยแทน)
+#  - รายงานการเบิกสินค้า: ตอนสลับ "แยกตาม" หน้าโชว์ข้อมูลแบบเก่าด้วยรูปแบบใหม่ ("Invalid Date") — เร็วพอที่จะรอดมาตลอด แต่ BUG-07 (เช็กบัญชีทุก request) ทำให้ช้าลงจนเห็น (ตอนนี้ UsageTable โหลดใหม่ตาม key)
+#  รันซ้ำเฉพาะข้อที่เกี่ยวข้อง (staff-desktop + staff-tablet + api): 28 ผ่าน 2 ตก (@UX-09 ทั้งสองจอ = ตามที่คาด)
