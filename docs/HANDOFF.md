@@ -1,9 +1,16 @@
 # HANDOFF — สถานะงานล่าสุด (อ่านไฟล์นี้ก่อนเริ่มงานรอบใหม่)
 
-อัปเดต: 13 ธ.ค. 2026 · โฟลเดอร์งาน `C:\D_Drive\salon-crmDashPhok`
+อัปเดต: 22 ธ.ค. 2026 · โฟลเดอร์งาน `C:\D_Drive\salon-crmDashPhok`
 
 ## 1. ตอนนี้อยู่ตรงไหน
 
+- **22 ธ.ค. 2026 — ตรวจใหญ่รอบสุดท้าย (ก่อนทำแอปมือถือสแกนรับของ) แบรนช์ `test/final-recheck` แตกจาก `main` `33c9df0` — commit ในเครื่องแล้ว ยังไม่ push**
+  - รอบนี้หาและจดอย่างเดียว ไม่แก้โค้ดแอป (`server/`, `web/`, `customer-web/`, `mobile/` ไม่ถูกแตะ) — เพิ่มแค่ `e2e/` (ชุดเทส Playwright ที่รันซ้ำได้) และ `docs/`
+  - **รายงานบั๊ก + รีวิว UX (ภาษาไทย อ่านอันนี้ก่อน):** `docs/RECHECK-2026-12.md` — BUG-01..BUG-18, UX-01..UX-21, 5 ข้อที่ควรแก้ก่อน, รายการก่อนใช้งานจริง, คำถามถึงเจ้าของร้าน · รายการดิบ (มีขั้นตอนทำซ้ำ/ไฟล์ต้นเหตุ) `e2e/results/bugs.md`
+  - **แผนผังระบบ:** `docs/system-map.html` (เปิดออฟไลน์ได้) · หน้า claude.ai ส่วนตัว https://claude.ai/artifact/6uzsWDfDQrVePazKxTkeZR
+  - **ฐานข้อมูล Neon ตอนนี้ = ข้อมูลทดสอบที่เทสทิ้งไว้ (คงไว้ตามที่เจ้าของร้านสั่ง 22 ธ.ค.)** เช่นลูกค้าชื่อขึ้นต้น "ทดสอบ…", สินค้า "ทดสอบ…", บิลถอย/แก้ไขจำนวนมาก, นัดอนาคตหลายรายการ — เจ้าของร้านจะลบเองทีหลัง · ข้อมูลก่อนเทส dump ไว้แล้ว (`docs/BACKUPS.md`, tag `backup/before-final-recheck`)
+  - spec `docs/superpowers/specs/2026-12-22-final-recheck-design.md` · plan `docs/superpowers/plans/2026-12-22-final-recheck.md` · การตัดสินใจระหว่างทำ (`Ruling`) `.superpowers/sdd/2026-12-22-final-recheck/progress.md` (ไม่อยู่ใน git)
+  - งานถัดไป: แอปมือถือใหม่ = สแกนบาร์โค้ด/QR รับของเข้า + ดูคลังอย่างเดียว (ดูหัวข้อ "พร้อมสำหรับแอปสแกน" ในรายงาน)
 - แบรนช์ **`feat/customer-web-redesign`** ทั้งหมด 20 commit บน `main` merge เข้า `main` และ push แล้ว
 - งาน: เว็บลูกค้าดีไซน์ใหม่ของเพื่อน (https://github.com/Mel9n/my88-salon commit `4964a47`) + จองโต๊ะ + ข้อมูลสุขภาพมีประวัติ + เวลาจองรายวัน + สมัครทางเดียว
 - ทำครบ 16 task + review รอบสุดท้าย + แก้ 3 ข้อจาก review แล้ว (commit `70affa4`, `70cc34a`)
@@ -33,6 +40,8 @@
 
 ## 3. งานเล็กที่ยังไม่แก้ (จาก review)
 
+> 22 ธ.ค.: ทุกข้อด้านล่างยืนยันด้วยเทสแล้ว และอยู่ในรายงาน `docs/RECHECK-2026-12.md` (นัดที่ยกเลิกแล้วเปิดใหม่ = BUG-15, เลื่อนนัดช่าง Manager/ลาออก = BUG-16, ชื่อโต๊ะหน้าสรุป = BUG-03, 99:99/id ไม่ใช่ตัวเลข = BUG-10/BUG-11, SHOP_HOURS = BUG-17) — ใช้รายงานเป็นรายการหลักแทนหัวข้อนี้
+
 - พนักงานเปิดนัดที่ยกเลิกแล้วกลับมา ไม่ตรวจเวลาเปิดร้านและนัดซ้อนของลูกค้า (`server/src/modules/booking.js:280`)
 - ลูกค้าเลื่อนนัดไม่ได้ถ้านัดนั้นพนักงานใส่ช่างที่เป็น Manager/ช่างที่ออกแล้ว (`server/src/modules/customers.js:274`)
 - หน้าสรุปหลังร้านเลือกโต๊ะให้ แสดงรหัสโต๊ะ (T03) แทนชื่อที่ลูกค้าเห็น
@@ -46,7 +55,7 @@
 
 - commit ในเครื่องได้ **ห้าม `git push`** จนกว่าเจ้าของร้านทดสอบในเครื่องแล้วสั่ง
 - ก่อนแก้งานใหญ่: tag + zip + dump ข้อมูล Neon เป็น JSON แล้วจดใน `docs/BACKUPS.md` (โฟลเดอร์ `C:\D_Drive\salon-crm-backups\`)
-- Neon เป็นข้อมูลทดลอง: migration แบบเพิ่มอย่างเดียว/เทสต์ได้ **ห้ามล้าง** · ห้ามรัน `server/test/core.test.js` กับ Neon (มันล้างฐานข้อมูล)
+- Neon เป็นข้อมูลทดลอง: **ล้าง/รีเซ็ต/seed ใหม่ได้แล้ว (เจ้าของร้านอนุญาต 22 ธ.ค.) จนกว่าข้อมูลจริงของร้านจะเข้ามา — ต้อง dump ก่อนทุกครั้ง** (`cd e2e && npm run dump` แล้วจดใน `docs/BACKUPS.md`) · `server/test/core.test.js` ล้างฐานข้อมูล รันกับ Neon ได้เฉพาะช่วงนี้และหลัง dump · พอมีข้อมูลจริงแล้ว กลับไปใช้กฎเดิม: เพิ่มอย่างเดียว ห้ามล้าง และถามเจ้าของร้านก่อน
 - ห้ามเปลี่ยน: เบอร์ 099-239-9535, LINE `https://lin.ee/8wBuZTO`, Google Maps, ข้อความ About, ชื่อ MY88 SALON
 - ห้าม commit `.env` และ `neon-data-*.json` (มีรหัสผ่าน hash)
 - commit message ลงท้าย `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
@@ -70,6 +79,20 @@ node --test web/src/lib/*.test.js                                               
 node --test mobile/src/lib/*.test.mjs                                                        # 6/6
 npm --prefix web run build
 ```
+
+**ชุดเทสจำลองผู้ใช้ (Playwright, `e2e/`)** — เปิด API + เว็บพนักงาน + เว็บลูกค้าเองบนพอร์ต 4000/5173/5174 (ปิด dev server ที่เปิดค้างไว้ก่อน ไม่งั้นรันไม่ขึ้น) · LINE/Cloudinary ถูกปิดอัตโนมัติ · บล็อกเว็บจริงทุก request · ใช้ Neon ฐานเดียวกับเว็บจริง (สร้างข้อมูลทดสอบเพิ่มทุกรอบ)
+
+```bash
+cd e2e && npm install && npx playwright install chromium     # ครั้งแรกครั้งเดียว
+cd e2e && npx playwright test                                 # ทั้งชุด 633 เทส ~35 นาที ข้อที่ตกต้องเป็นเทสที่ติดป้าย @BUG-xx / @UX-xx เท่านั้น
+cd e2e && npx playwright test --project=api                   # เฉพาะ API (เร็ว)
+cd e2e && npx playwright test -g "@BUG-06"                    # เทสของบั๊กข้อเดียว (ใช้ยืนยันหลังแก้)
+cd e2e && npx playwright show-report                          # ดูผลรอบล่าสุด (ภาพ/trace ของข้อที่ตก)
+node e2e/scripts/check-report-tags.mjs                        # รหัสในรายงาน = ป้ายในเทส = e2e/results/bugs.md
+cd e2e && npx playwright test -c playwright.ux.config.mjs     # เดินงานที่ทำบ่อย 6 งาน + ถ่ายภาพไว้ที่ e2e/results/ux/
+```
+ชุด e2e ไม่ลบข้อมูลที่สร้าง แต่ก่อนเริ่มทุกครั้ง `e2e/global-setup.mjs` จะยกเลิกนัดที่ยังรออยู่ (วันนี้ขึ้นไป) ของลูกค้าทดสอบ (อีเมล `@example.test`) ผ่าน API พนักงาน เพื่อให้มีคิวว่างพอ — ลูกค้าจริง/ลูกค้า seed ไม่โดน · ถ้าวันหนึ่งใช้อีเมล `@example.test` กับลูกค้าจริง ต้องแก้ตรงนี้ก่อน
+แก้บั๊กข้อไหนแล้ว เทสที่ติดป้ายข้อนั้นจะผ่าน → ลบข้อนั้นออกจากรายงาน/`bugs.md` และเอาป้ายออกจากชื่อเทส (สคริปต์ check-report-tags ช่วยเช็ค)
 
 ## 7. แผนที่ไฟล์ (ส่วนที่แก้รอบนี้)
 
