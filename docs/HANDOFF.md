@@ -9,7 +9,7 @@
   - ผลเทส: e2e `e2e/results/run-8.txt` ผ่านทุกข้อ `@BUG` (ที่ตกคือ `@UX` ตามคาด) · เซิร์ฟเวอร์ 222/222 · customer-web 93/93 · web 68/68
   - **ตั้งค่า Render:** `SHOP_NAME=MY88 SALON` · Neon รัน migration 3 ไฟล์ไปแล้ว (package-sale-link, preset-item-fk, open-session-per-customer) — แพ็กเกจที่ขายก่อน push ไม่ผูกบัตร
   - **เทสเซิร์ฟเวอร์ต้องมีฐานทดสอบ:** `node C:/D_Drive/salon-crm-testdb/start.mjs` (port 5433, รอคำว่า READY) แล้ว `cd server && TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/salon_test LINE_CHANNEL_ACCESS_TOKEN= CLOUDINARY_URL= npm test` · ห้ามชี้ไป Neon · ก่อนมีข้อมูลจริง ต้องย้ายเทสเก่าที่ยังใช้ Neon (photos, health-records, history-notes ฯลฯ) ไป `TEST_DATABASE_URL` ด้วย
-  - tag `release/bugfix-recheck` + zip/bundle ดู `docs/BACKUPS.md` ข้อ 31 · รายการ minor ที่เลื่อนไว้ของแต่ละ task อยู่ใน `.superpowers/sdd/2026-12-22-bugfix-recheck/progress.md` (ไม่อยู่ใน git)
+  - tag `release/bugfix-recheck` + zip/bundle ดู `docs/BACKUPS.md` ข้อ 31 · รายการ minor ที่เลื่อนไว้ + ผลคัดของหัวหน้างาน อยู่ที่ `C:\D_Drive\salon-crm-backups\final-review-bugfix-recheck-c7acc91.md` (ไม่อยู่ใน git) · การตัดสินใจ R1–R10 อยู่ในหัวข้อสถานะของ `docs/RECHECK-2026-12.md`
 - (รอบก่อน) 22 ธ.ค. 2026 — ตรวจใหญ่รอบสุดท้าย (ก่อนทำแอปมือถือสแกนรับของ) แบรนช์ `test/final-recheck` แตกจาก `main` `33c9df0` — commit ในเครื่องแล้ว ยังไม่ push
   - รอบนี้หาและจดอย่างเดียว ไม่แก้โค้ดแอป (`server/`, `web/`, `customer-web/`, `mobile/` ไม่ถูกแตะ) — เพิ่มแค่ `e2e/` (ชุดเทส Playwright ที่รันซ้ำได้) และ `docs/`
   - **รายงานบั๊ก + รีวิว UX (ภาษาไทย อ่านอันนี้ก่อน):** `docs/RECHECK-2026-12.md` — BUG-01..BUG-18, UX-01..UX-21, 5 ข้อที่ควรแก้ก่อน, รายการก่อนใช้งานจริง, คำถามถึงเจ้าของร้าน · รายการดิบ (มีขั้นตอนทำซ้ำ/ไฟล์ต้นเหตุ) `e2e/results/bugs.md`
