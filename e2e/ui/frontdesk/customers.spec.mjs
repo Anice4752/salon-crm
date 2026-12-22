@@ -127,7 +127,9 @@ test.describe('front desk: customers @staff', () => {
     const hist = page.locator('section', { hasText: 'ประวัติทำผม' });
     await expect(hist).toContainText('ทรีทเม้นท์บำรุง');
     await expect(hist).toContainText('สภาพผม / โน้ต: ผมแห้ง ปลายแตก');
-    await expect(hist).toContainText(`เคมีที่ใช้: ${tItems.map((i) => `${i.product_name} ${i.q.toLocaleString('th-TH')} ${i.unit}`).join(', ')}`);
+    // the API returns the chemicals without ORDER BY (json_agg), so check each one, not their order
+    await expect(hist).toContainText('เคมีที่ใช้: ');
+    for (const i of tItems) await expect(hist).toContainText(`${i.product_name} ${i.q.toLocaleString('th-TH')} ${i.unit}`);
     const { rows: [nanRow] } = await db.query("SELECT s.staff_name FROM staff s JOIN staff_credentials c USING (staff_id) WHERE c.username='nan'");
     await expect(hist).toContainText(nanRow.staff_name); // who did the service
     for (const [label, fig] of [['รูปก่อนทำ', 'Before'], ['รูปหลังทำ', 'After']]) {

@@ -141,12 +141,29 @@ export async function ensurePreset(adminApi, db, { name, serviceId, items }) {
 }
 
 /**
+ * Cancel today's still-waiting appointments of customers the suites registered (email @example.test, see apiRegister).
+ * The trial data is kept between runs on purpose, so after a few full runs today's capacity is used up by earlier
+ * runs' bookings and the shop rightly answers FULLY_BOOKED; the rows stay, only their status changes (staff API).
+ */
+export async function reapTestAppointmentsToday(staffApi, db, today = bangkokToday()) {
+  const { rows } = await db.query(
+    `SELECT a.appointment_id FROM appointments a JOIN customers c USING (customer_id)
+      WHERE a.status IN ('PENDING','CONFIRMED') AND c.email LIKE '%@example.test'
+        AND a.appointment_time::date = $1::date`, [today]); // stored as shop-local time
+  for (const r of rows) {
+    const res = await staffApi.patch(`/api/appointments/${r.appointment_id}`, { data: { status: 'CANCELLED' } });
+    expect(res.status(), await res.text()).toBe(200);
+  }
+}
+
+/**
  * An appointment for `customer` today. Normally the customer books it themselves (so it starts PENDING, as on
  * the real customer web); when the shop has no bookable time left today (late evening) the front desk books it
  * instead (staff have no "1 hour ahead" rule). Returns { appointmentId, via, time }.
  */
 export async function bookToday({ db, cust, staff, customer, serviceId, minutes, table }) {
   const today = bangkokToday();
+  await reapTestAppointmentsToday(staff, db, today);
   const slot = await freeSlot(db, { minutes, tables: [table] });
   if (slot.date === today) {
     const res = await cust.post('/api/me/appointments', {

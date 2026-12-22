@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { STAFF, CUSTOMER } from './lib/accounts.mjs';
 import { API_ENV, API_URL, STAFF_URL, CUSTOMER_URL } from './playwright.config.mjs';
+import { query, close } from './lib/db.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const AUTH_DIR = path.join(here, '.auth');
@@ -76,7 +77,30 @@ function assertIntegrationsBlank() {
   }
 }
 
+/**
+ * 3. frees the calendar: earlier runs' bookings by suite-registered customers (email @example.test, see apiRegister)
+ * that are still waiting (today or later) are cancelled through the staff API. The trial data is kept between runs on
+ * purpose, so without this the near days fill up after a few full runs and booking tests get FULLY_BOOKED / no free
+ * slot. Rows stay (status CANCELLED); seed customers and anything in service are not touched.
+ */
+async function releaseOldTestBookings(managerToken) {
+  const { rows } = await query(
+    `SELECT a.appointment_id FROM appointments a JOIN customers c USING (customer_id)
+      WHERE a.status IN ('PENDING','CONFIRMED') AND c.email LIKE '%@example.test'
+        AND a.appointment_time::date >= (NOW() AT TIME ZONE 'Asia/Bangkok')::date`); // stored as shop-local time
+  for (const r of rows) {
+    const res = await fetch(`${API_URL}/api/appointments/${r.appointment_id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${managerToken}` },
+      body: JSON.stringify({ status: 'CANCELLED' }),
+    });
+    if (!res.ok) throw new Error(`releaseOldTestBookings: appointment ${r.appointment_id} HTTP ${res.status} ${await res.text()}`);
+  }
+  if (rows.length) console.log(`global-setup: cancelled ${rows.length} leftover test bookings`);
+}
+
 export default async function globalSetup() {
   assertIntegrationsBlank();
   for (const role of ROLES) await authFor(role, { force: true });
+  try { await releaseOldTestBookings((await authFor('manager')).session.accessToken); } finally { await close(); }
 }
