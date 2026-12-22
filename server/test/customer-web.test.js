@@ -297,8 +297,10 @@ async function refs() {
 
 test('customer books several services with stylist and note', async () => {
   const { a, b, stylistId } = await refs();
+  // วันไกลล่วงหน้า (ไม่ใช่วันอาทิตย์) เพื่อไม่ชนคิวช่างที่ชุด e2e สร้างไว้ใน Neon สำหรับ "พรุ่งนี้"
+  const farDay = weekday(Date.UTC(new Date().getUTCFullYear() + 5, 5, 10));
   const c = await makeCustomer({ phone: '0990000501' });
-  const r = await bookMe(c.customer_id, { service_ids: [a.service_id, b.service_id], staff_id: stylistId, note: 'ขอช่างคนนี้ค่ะ', appointment_time: at('11:00') });
+  const r = await bookMe(c.customer_id, { service_ids: [a.service_id, b.service_id], staff_id: stylistId, note: 'ขอช่างคนนี้ค่ะ', appointment_time: `${farDay}T11:00:00` });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const row = (await myAppointments(c.customer_id)).find((x) => x.appointment_id === r.body.appointment_id);
   assert.deepEqual(row.services, [a.service_name, b.service_name]);

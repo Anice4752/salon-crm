@@ -220,7 +220,7 @@ test('Manager ยกเลิกรายการที่เลือกผิ
 });
 
 test('GET /appointments supports from/to range and keeps ?date= behaviour', async () => {
-  for (const t of ['2031-12-05T10:00:00', '2031-12-20T14:00:00', '2032-01-03T09:00:00']) {
+  for (const t of ['2031-12-05T10:00:00', '2031-12-20T14:00:00', '2032-01-03T11:00:00']) {
     const r = await request(app).post('/api/appointments').set(as('staff')).send({ customer_id: 2, appointment_time: t });
     assert.equal(r.status, 201, JSON.stringify(r.body));
   }
