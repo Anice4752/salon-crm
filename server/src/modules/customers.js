@@ -83,13 +83,14 @@ export async function sellPackage(db, { customerId, voucherId, paymentMethod, st
   if (v.service_id == null) throw badRequest('แพ็กเกจนี้ขายไม่ได้ (Voucher แบบเก่า)');
   const { rows: [c] } = await db.query('SELECT customer_id FROM customers WHERE customer_id=$1', [customerId]);
   if (!c) throw notFound('ไม่พบลูกค้า');
-  const { rows: [row] } = await db.query(
-    `INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, total_uses, service_id, expired_at)
-     VALUES ($1,$2,'C',0,$3,$4,$5, NOW() + make_interval(months => $6::int)) RETURNING *`,
-    [c.customer_id, v.voucher_id, v.uses, v.uses, v.service_id, v.validity_months]);
-  await db.query(
+  const { rows: [sale] } = await db.query(
     `INSERT INTO orders (customer_id, total_amount, net_amount, payment_method, status, paid_confirmed_by)
-     VALUES ($1,$2,$2,$3,'COMPLETED',$4)`, [c.customer_id, v.price, paymentMethod, staffId]);
+     VALUES ($1,$2,$2,$3,'COMPLETED',$4) RETURNING order_id`, [c.customer_id, v.price, paymentMethod, staffId]);
+  // sold_order_id: ถอยบิลขายแล้วยกเลิกบัตรใบนี้ได้ (BUG-06)
+  const { rows: [row] } = await db.query(
+    `INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, total_uses, service_id, expired_at, sold_order_id)
+     VALUES ($1,$2,'C',0,$3,$4,$5, NOW() + make_interval(months => $6::int), $7) RETURNING *`,
+    [c.customer_id, v.voucher_id, v.uses, v.uses, v.service_id, v.validity_months, sale.order_id]);
   await audit(db, { staffId, action: 'SELL_VOUCHER', targetType: 'customer_vouchers', targetId: row.customer_voucher_id,
     newValue: { voucher_id: v.voucher_id, payment_method: paymentMethod }, ip });
   return row;

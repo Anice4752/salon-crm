@@ -151,3 +151,43 @@ test('a promotion that already covers the bill refuses the package instead of sp
   const left = await one(db, 'SELECT remaining_treatments FROM customer_vouchers WHERE customer_voucher_id=$1', [f.card.customer_voucher_id]);
   assert.equal(Number(left.remaining_treatments), 3);
 }));
+
+// BUG-06: ถอยบิลขายแพ็กเกจ → บัตรถูกยกเลิกพร้อมบิล ถ้ายังไม่เคยใช้ · ถ้าใช้แล้วห้ามถอย
+const saleOrder = (db, f) => one(db, `SELECT * FROM orders WHERE customer_id=$1 AND session_id IS NULL ORDER BY order_id DESC LIMIT 1`, [f.customer]);
+const cardRow = (db, id) => one(db, 'SELECT is_active, remaining_treatments FROM customer_vouchers WHERE customer_voucher_id=$1', [id]);
+
+test('voiding the sale of an unused package cancels the card with the bill', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const sale = await saleOrder(db, f);
+  await voidOrder(db, { orderId: sale.order_id, reason: 'ลูกค้าขอคืนแพ็กเกจ', staffId: 1, ip: '127.0.0.1' });
+  assert.equal((await one(db, 'SELECT status FROM orders WHERE order_id=$1', [sale.order_id])).status, 'VOIDED');
+  const card = await cardRow(db, f.card.customer_voucher_id);
+  assert.equal(card.is_active, false);
+  assert.equal(Number(card.remaining_treatments), 0);
+  const log = await one(db, `SELECT 1 AS ok FROM audit_logs WHERE action='VOID_PACKAGE_SALE' AND target_type='customer_vouchers' AND target_id=$1`, [f.card.customer_voucher_id]);
+  assert.ok(log, 'audit entry for the card');
+}));
+
+test('voiding the sale of a used package is refused with PACKAGE_USED', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const bill = await openBill(db, f.customer, [f.A]);
+  await checkoutSession(db, { sessionId: bill.session, customerVoucherId: f.card.customer_voucher_id, paymentMethod: 'CASH', staffId: 1, ip: '127.0.0.1' });
+  const sale = await saleOrder(db, f);
+  const before = await cardRow(db, f.card.customer_voucher_id);
+  await assert.rejects(
+    voidOrder(db, { orderId: sale.order_id, reason: 'ลูกค้าขอคืนแพ็กเกจ', staffId: 1, ip: '127.0.0.1' }),
+    (e) => e.status === 409 && e.code === 'PACKAGE_USED' && e.message.includes('1 ครั้ง'));
+  assert.equal((await one(db, 'SELECT status FROM orders WHERE order_id=$1', [sale.order_id])).status, 'COMPLETED');
+  assert.deepEqual(await cardRow(db, f.card.customer_voucher_id), before);
+}));
+
+test('voiding a legacy package sale with no linked card still works and changes no card', () => inTx(async (db) => {
+  const f = await fixture(db);
+  const sale = await saleOrder(db, f);
+  await db.query('UPDATE customer_vouchers SET sold_order_id=NULL WHERE customer_voucher_id=$1', [f.card.customer_voucher_id]);
+  await voidOrder(db, { orderId: sale.order_id, reason: 'บิลเก่าไม่มีลิงก์', staffId: 1, ip: '127.0.0.1' });
+  assert.equal((await one(db, 'SELECT status FROM orders WHERE order_id=$1', [sale.order_id])).status, 'VOIDED');
+  const card = await cardRow(db, f.card.customer_voucher_id);
+  assert.equal(card.is_active, true);
+  assert.equal(Number(card.remaining_treatments), 3);
+}));

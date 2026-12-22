@@ -231,6 +231,26 @@ test.describe('manager: void and correct bills @staff', () => {
       await db.query('UPDATE customer_vouchers SET is_active=FALSE WHERE customer_voucher_id=$1', [cvId]);
     }
   });
+
+  test('voiding the sale bill of a package the customer already used is refused with the use count (BUG-06 owner decision)', async ({ db, api }) => {
+    const manager = await api('manager');
+    const preset = await presetByName(db, PRESET_TREAT);
+    await stockUpPreset(manager, db, preset);
+    const customer = await newCustomer(api, { label: 'ถอยบิลขายแพ็กเกจที่ใช้แล้ว' });
+    const cvId = await sellPackage(manager, db, customer.customerId);
+    const { rows: [sale] } = await db.query(`SELECT order_id FROM orders WHERE customer_id=$1 AND session_id IS NULL`, [customer.customerId]);
+    try {
+      await makeBill(manager, db, { customerId: customer.customerId, lines: [{ preset: preset.preset_id }, { service: SVC_HAIRCUT }], voucherId: cvId });
+      const res = await manager.post(`/api/orders/${sale.order_id}/void`, { data: { reason: 'ทดสอบถอยบิลขายหลังใช้แล้ว' } });
+      expect(res.status()).toBe(409);
+      const body = await res.json();
+      expect(body.error?.message ?? body.message ?? JSON.stringify(body)).toContain('ลูกค้าใช้แพ็กเกจนี้ไปแล้ว 1 ครั้ง ถอยบิลขายไม่ได้');
+      expect((await order(db, sale.order_id)).status).toBe('COMPLETED');
+      expect(await uses(db, cvId)).toBe(4);
+    } finally {
+      await db.query('UPDATE customer_vouchers SET is_active=FALSE WHERE customer_voucher_id=$1', [cvId]);
+    }
+  });
 });
 
 test.describe('plain staff cannot void or correct bills @staff', () => {

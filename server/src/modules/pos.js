@@ -197,6 +197,16 @@ export async function voidOrder(db, { orderId, reason, staffId, ip }) {
         WHERE customer_voucher_id=$3`,
       [o.voucher_treatments > 0 ? 0 : o.voucher_amount, o.voucher_treatments, o.customer_voucher_id]);
   }
+  // บิลขายแพ็กเกจ: ถ้าลูกค้าใช้บัตรไปแล้วห้ามถอย ไม่งั้นยกเลิกบัตรพร้อมบิล (BUG-06)
+  const { rows: sold } = await db.query('SELECT * FROM customer_vouchers WHERE sold_order_id=$1 FOR UPDATE', [o.order_id]);
+  for (const cv of sold) {
+    const { rows: [{ n }] } = await db.query(
+      `SELECT count(*)::int AS n FROM orders WHERE customer_voucher_id=$1 AND status='COMPLETED'`, [cv.customer_voucher_id]);
+    if (n > 0) throw conflict(`ลูกค้าใช้แพ็กเกจนี้ไปแล้ว ${n} ครั้ง ถอยบิลขายไม่ได้`, 'PACKAGE_USED');
+    await db.query('UPDATE customer_vouchers SET is_active=FALSE, remaining_treatments=0 WHERE customer_voucher_id=$1', [cv.customer_voucher_id]);
+    await audit(db, { staffId, action: 'VOID_PACKAGE_SALE', targetType: 'customer_vouchers', targetId: cv.customer_voucher_id,
+      oldValue: { is_active: cv.is_active, remaining_treatments: cv.remaining_treatments }, newValue: { is_active: false, remaining_treatments: 0, order_id: o.order_id }, ip });
+  }
   await db.query(`UPDATE orders SET status='VOIDED', voided_at=NOW(), voided_by=$1, void_reason=$2 WHERE order_id=$3`,
     [staffId, reason, o.order_id]);
   await audit(db, { staffId, action: 'VOID_ORDER', targetType: 'orders', targetId: o.order_id,

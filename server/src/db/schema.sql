@@ -420,3 +420,7 @@ UPDATE vouchers SET is_active = FALSE WHERE service_id IS NULL AND is_active;
 ALTER TABLE orders ADD COLUMN corrects_order_id INT REFERENCES orders(order_id);
 CREATE UNIQUE INDEX uq_orders_corrects ON orders(corrects_order_id) WHERE corrects_order_id IS NOT NULL;
 ALTER TABLE service_sessions ALTER COLUMN table_number DROP NOT NULL;
+
+-- [EXT] 2026-12-22 BUG-06 บัตรแพ็กเกจผูกกับบิลที่ขาย — ตรงกับ migrations/2026-12-22-package-sale-link.sql
+ALTER TABLE customer_vouchers ADD COLUMN sold_order_id INT REFERENCES orders(order_id);
+CREATE INDEX idx_customer_vouchers_sold_order ON customer_vouchers(sold_order_id) WHERE sold_order_id IS NOT NULL;
