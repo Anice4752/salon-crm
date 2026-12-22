@@ -4,10 +4,9 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPool } from '../src/db/pool.js';
 
-// จำลอง backend ที่ยังเป็น UTC (เหมือนกรณี pooler เก่า) ด้วย startup option
-const url = new URL(process.env.DATABASE_URL);
-url.searchParams.set('options', '-c TimeZone=UTC');
-const pool = createPool(url.toString());
+// จำลอง backend ที่ยังเป็น UTC (เหมือนกรณี pooler เก่า) ด้วย PGOPTIONS — pool ต้องใช้ startup option ของตัวเองทับ
+process.env.PGOPTIONS = '-c TimeZone=UTC';
+const pool = createPool(process.env.DATABASE_URL);
 after(() => pool.end());
 
 test('every pooled connection runs in Asia/Bangkok even if the server default is UTC', async () => {

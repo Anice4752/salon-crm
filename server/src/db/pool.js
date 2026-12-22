@@ -13,9 +13,9 @@ export function createPool(connectionString) {
     connectionString,
     ssl: /sslmode=require|neon\.tech/.test(connectionString) ? { rejectUnauthorized: false } : undefined,
     max: 10,
+    // ตั้งเวลาไทยตั้งแต่เริ่ม connection (startup option) ไม่ต้องยิง SET TIME ZONE ซ้อนกับ query แรก
+    options: `-c TimeZone=${config.timezone}`,
   });
-  // ตั้งเวลาไทยทุก connection เอง ไม่พึ่งค่า ALTER DATABASE ที่ connection เก่าใน pooler อาจยังไม่ได้รับ
-  pool.on('connect', (client) => { client.query(`SET TIME ZONE '${config.timezone}'`).catch((e) => console.error('SET TIME ZONE failed:', e.message)); });
   return pool;
 }
 

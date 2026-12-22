@@ -51,3 +51,24 @@ test('localTimestamp turns any accepted input into Bangkok wall time for storage
   assert.equal(localTimestamp('2026-12-14T10:00:00+07:00'), '2026-12-14 10:00:00');
   assert.equal(localTimestamp('2026-12-14T10:30:00'), '2026-12-14 10:30:00');
 });
+
+// BUG-17: ค่า SHOP_HOURS ผิด -> เตือนแล้วใช้ค่าเริ่มต้น ไม่ throw
+const DEFAULT_HOURS = parseShopHours('0=13:00-20:00;1-6=10:00-20:00');
+for (const bad of ['1-6=25:00-99:00', '1-6=20:00-10:00', '7=10:00-20:00', '1-6=10:60-20:00', '0=13:00-20:00;1-6=10:00-2000']) {
+  test(`invalid SHOP_HOURS "${bad}" warns and falls back to the default`, () => {
+    const warnings = [];
+    const orig = console.warn;
+    console.warn = (...a) => warnings.push(a.join(' '));
+    let got;
+    try { got = parseShopHours(bad); } finally { console.warn = orig; }
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /SHOP_HOURS/);
+    assert.deepEqual(got, DEFAULT_HOURS);
+  });
+}
+
+test('valid SHOP_HOURS does not warn', () => {
+  const orig = console.warn; let n = 0; console.warn = () => { n++; };
+  try { parseShopHours('1-5=09:00-18:00'); } finally { console.warn = orig; }
+  assert.equal(n, 0);
+});

@@ -1,4 +1,5 @@
 // ข้อมูลตัวอย่างสำหรับสาธิต (ตามตัวอย่าง Preset A/B/C ใน URD ข้อ 5.1)
+import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { pool } from './pool.js';
 
@@ -72,7 +73,7 @@ export async function seed(db = pool) {
     (2, 2, 3, CURRENT_DATE + time '18:00', 'CONFIRMED')`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   await seed();
   console.log('Seed data inserted. Logins: admin/admin1234, manager/manager1234, nan/staff1234 | customer 0812345678/customer1234');
   await pool.end();
