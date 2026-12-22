@@ -195,10 +195,12 @@ window.MY88Logout = function () {
     document.addEventListener('my88-languagechange', () => { shortcuts.querySelectorAll('a').forEach(link => { link.textContent = document.documentElement.lang === 'en' ? link.dataset.labelEn : link.dataset.labelTh; }); });
   }
   const pages = [
-    { title: 'หน้าแรก', description: 'MY88 Salon และข้อมูลติดต่อ', url: 'index.html', keywords: 'home บ้าน ติดต่อ ที่อยู่ แผนที่ เวลา ร้าน เบอร์ โทร' },
+    { title: 'หน้าแรก', description: 'MY88 Salon และข้อมูลติดต่อ', url: 'index.html', keywords: 'home บ้าน ติดต่อ ที่อยู่ แผนที่ เวลาเปิด เวลาทำการ ร้าน เบอร์โทร' },
     { title: 'เกี่ยวกับเรา', description: 'เรื่องราวและผลงานของร้าน', url: 'about.html', keywords: 'about เกี่ยวกับ ร้าน ผลงาน สถานที่' },
     { title: 'ทำสีผม', description: 'ค้นหาบริการทำสีผม', url: 'services.html?search=ทำสีผม#services', keywords: 'ทำสีผม สีผม hair color colouring coloring dye' },
-    { title: 'ทาสีเจล', description: 'ค้นหาบริการทาสีเจล', url: 'services.html?search=ทาสีเจล#services', keywords: 'ทาสีเจล สีเจล เล็บ gel polish nails' },
+    { title: 'ยืดผม', description: 'ค้นหาบริการยืดผม', url: 'services.html?search=ยืดผม#services', keywords: 'ยืดผม เคราติน straightening keratin' },
+    { title: 'ดัดผม', description: 'ค้นหาบริการดัดผม', url: 'services.html?search=ดัดผม#services', keywords: 'ดัดผม perm' },
+    { title: 'การจองของฉัน', description: 'ดูนัด เลื่อนนัด หรือยกเลิกนัด', url: 'account.html#bookings', keywords: 'เลื่อนนัด ยกเลิกนัด นัดของฉัน ประวัติ reschedule cancel my bookings' },
     { title: 'บริการของเรา', description: 'ทำผม ทำสี สปา และดูแลหนังศีรษะ', url: 'services.html', keywords: 'services hair color haircut spa scalp nails brows lashes wax บริการ ตัดผม ทำสี ย้อม ผม สปา หนังศีรษะ ราคา' },
     { title: 'จองคิวรับบริการ', description: 'เลือกบริการ ช่าง และเวลาที่ต้องการ', url: 'booking.html', keywords: 'booking จอง นัดหมาย คิว ช่าง เวลา' },
     { title: 'เลือกแพ็กเกจบัตรของขวัญ', description: 'เลือกแพ็กเกจและมูลค่าบัตรของขวัญ', url: 'gift-packages.html', keywords: 'gift voucher package แพ็กเกจ ของขวัญ บัตร ซื้อ' },
@@ -222,7 +224,7 @@ window.MY88Logout = function () {
     results.replaceChildren();
     if (!query) {
       const heading = document.createElement('p'); heading.className = 'nav-search-group'; heading.textContent = 'คำค้นยอดนิยม'; results.append(heading);
-      [['ทำสีผม', 'services.html?search=ทำสีผม#services'], ['ทาสีเจล', 'services.html?search=ทาสีเจล#services'], ['จองคิว', 'booking.html']].forEach(([label, url]) => { const link = document.createElement('a'); link.href = url; const title = document.createElement('strong'); title.textContent = label; link.append(title); results.append(link); });
+      [['ทำสีผม', 'services.html?search=ทำสีผม#services'], ['ยืดผม', 'services.html?search=ยืดผม#services'], ['จองคิว', 'booking.html']].forEach(([label, url]) => { const link = document.createElement('a'); link.href = url; const title = document.createElement('strong'); title.textContent = label; link.append(title); results.append(link); });
       return;
     }
     const matches = pages.filter(page => (page.title + ' ' + page.description + ' ' + page.keywords).toLocaleLowerCase('th').includes(query));

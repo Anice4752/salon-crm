@@ -13,7 +13,7 @@ import { requireCustomer, requireStaff } from '../middleware/auth.js';
 import { deletePhotos, savePhoto } from '../lib/photos.js';
 import { normalizeAllergies } from '../lib/allergy.js';
 import { birthdaysThisMonth, withBirthday } from '../lib/birthday.js';
-import { PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
+import { dobSchema, PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
 import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-services.js';
 import { assertBookable, bookingMinutes, lockBookings } from '../lib/availability.js';
 import { listStylists } from '../lib/stylists.js';
@@ -113,7 +113,7 @@ router.get('/', requireStaff(), ah(async (req, res) => {
 const customerSchema = z.object({
   customer_name: z.string().trim().min(1).max(100),
   phone: z.string().trim().regex(/^0\d{8,9}$/, 'เบอร์โทรไม่ถูกต้อง'),
-  dob: z.string().date().optional().nullable().or(z.literal('').transform(() => null)),
+  dob: z.preprocess((v) => (v === '' ? null : v), dobSchema.optional().nullable()),
   address: z.string().max(500).optional().nullable(),
   allergies: z.string().max(1000).optional().nullable(),
   notes: z.string().max(2000).optional().nullable(),
@@ -221,7 +221,7 @@ meRouter.get('/', ah(async (req, res) => {
 meRouter.put('/', ah(async (req, res) => {
   const d = parse(z.object({
     customer_name: z.string().trim().min(1).max(100),
-    dob: z.string().date().optional().nullable(),
+    dob: dobSchema.optional().nullable(),
     address: z.string().max(500).optional().nullable(),
   }).extend(profileFieldsSchema.shape), req.body);
   await assertEmailFree({ query }, d.email, req.user.sub);

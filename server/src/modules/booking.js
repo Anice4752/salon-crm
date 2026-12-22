@@ -249,6 +249,7 @@ router.post('/appointments', requireStaff(), ah(async (req, res) => {
   }), req.body);
   const start = localTimestamp(d.appointment_time);
   if (!start) throw badRequest('เวลานัดไม่ถูกต้อง');
+  if (start.slice(0, 10) < todayInBangkok()) throw badRequest('วันที่เลือกผ่านไปแล้ว กรุณาเลือกวันนี้หรือวันถัดไป');
   const a = await withTransaction(async (db) => {
     await lockBookings(db);
     const serviceIds = [d.service_id].filter((x) => x != null);

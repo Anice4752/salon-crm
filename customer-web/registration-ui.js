@@ -3,7 +3,7 @@
  * - ขั้นสุดท้ายต้องติ๊ก 2 ช่อง: ยอมรับข้อกำหนด/นโยบาย (pdpa_consent) และยินยอมเก็บข้อมูลสุขภาพ (health_consent)
  * - คำตอบสุขภาพอ่านด้วย health-form.js (ชุดคำถามเดียวกับหน้าบัญชี) — ข้ามได้ = ส่งคำตอบว่าง แต่ยังต้องยินยอม
  * - ปุ่ม Back ของเครื่อง = ย้อนทีละขั้น (คำตอบยังอยู่) · ไม่เก็บคำตอบสุขภาพลงเครื่อง เพราะเป็นข้อมูลอ่อนไหว จึงเตือนก่อน Refresh/ออกจากหน้าแทน
- * - วันเกิด: ระบบเก็บเป็นวันที่เต็ม => กรอกช่องใดแล้วต้องครบ วัน เดือน ปี ค.ศ.
+ * - วันเกิด: ระบบเก็บเป็นวันที่เต็ม => กรอกช่องใดแล้วต้องครบ วัน เดือน ปี (พ.ศ. หรือ ค.ศ.)
  */
 (() => {
   const form = document.getElementById('registration-form');
@@ -39,7 +39,7 @@
     back.hidden = index === 0; next.hidden = index === steps.length - 1; submit.hidden = index !== steps.length - 1;
     if (index === steps.length - 1) renderReview();
     status.textContent = '';
-    if (focus) steps[index].querySelector('h2').focus();
+    if (focus) { const h = steps[index].querySelector('h2'); h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start' }); }
   }
   // ไปขั้นอื่นพร้อมบันทึกในประวัติเบราว์เซอร์: ไปหน้า = เพิ่มชั้น, ย้อน = ถอยประวัติกลับ (popstate เป็นคนแสดงขั้น)
   function goStep(index) {
@@ -72,10 +72,12 @@
     (input.closest('.auth-field, fieldset, .consent-note') || input.parentElement).append(error);
     input.setAttribute('aria-describedby', error.id);
   }
+  /** ปีเกิดกรอกได้ทั้ง พ.ศ. และ ค.ศ. (2400 ขึ้นไป = พ.ศ.) */
+  const birthYear = () => { const y = Number(val('birthdayYear')); return !y ? '' : String(y >= 2400 ? y - 543 : y); };
   function birthdayError() {
-    const d = val('birthdayDay'), m = val('birthdayMonth'), y = val('birthdayYear');
+    const d = val('birthdayDay'), m = val('birthdayMonth'), y = birthYear();
     if (!d && !m && !y) return '';
-    if (!d || !m || !y) return 'กรุณากรอกวันเกิดให้ครบ วัน เดือน ปี ค.ศ.';
+    if (!d || !m || !y) return 'กรุณากรอกวันเกิดให้ครบ วัน เดือน ปี';
     const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
     if (date.getUTCFullYear() !== Number(y) || date.getUTCMonth() !== Number(m) - 1 || date.getUTCDate() !== Number(d) || date > new Date()) return 'กรุณาตรวจสอบวันเดือนปีเกิดให้ถูกต้อง';
     return '';
@@ -122,7 +124,7 @@
       customer_name: `${val('firstName')} ${val('lastName')}`.trim(),
       phone: val('phone'),
       password: String(new FormData(form).get('password') || ''),
-      dob: val('birthdayYear') ? `${val('birthdayYear')}-${pad(val('birthdayMonth'))}-${pad(val('birthdayDay'))}` : null,
+      dob: birthYear() ? `${birthYear()}-${pad(val('birthdayMonth'))}-${pad(val('birthdayDay'))}` : null,
       email: opt(val('email')), nickname: opt(val('nickname')), line_id: opt(val('lineId')), facebook: opt(val('facebook')),
       discovery_source: opt(val('discovery')), referrer_name: val('discovery') === 'มีคนแนะนำ' ? opt(val('referrer')) : null,
       occupation: opt(occupation), workplace: opt(val('workplace')),
@@ -172,6 +174,7 @@
       submit.disabled = false;
     }
   });
+  history.scrollRestoration = 'manual'; // เบราว์เซอร์คืนตำแหน่งเลื่อนเดิมหลัง Back ทำให้ไปโผล่ท้ายฟอร์ม
   history.replaceState({ regStep: 0 }, '');
   updateConditional(); showStep(0, false);
 })();

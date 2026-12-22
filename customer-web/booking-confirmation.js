@@ -11,7 +11,19 @@
   const hasDraft = Boolean(draft.serviceIds.length && draft.date && draft.time);
   $('booking-empty').hidden = hasDraft;
   $('booking-preview').hidden = !hasDraft;
-  if (!hasDraft) return;
+  // แถบขั้นตอนเลื่อนข้างได้บนมือถือ: ให้เห็นขั้นปัจจุบันเต็ม ๆ
+  const stepsBar = document.querySelector('.booking-steps');
+  if (stepsBar) stepsBar.scrollLeft = stepsBar.scrollWidth;
+  if (!hasDraft) {
+    // รีเฟรชหลังส่งคำขอ (ร่างถูกลบไปแล้ว): ต้องไม่ดูเหมือนจองไม่ติด
+    const sent = new URLSearchParams(location.search).get('booked');
+    if (/^\d+$/.test(sent || '')) {
+      $('booking-empty').querySelector('h2').textContent = 'ส่งคำขอจองแล้ว';
+      $('booking-empty').querySelector('p').textContent = 'เลขนัด #' + sent + ' · ดูสถานะ เลื่อน หรือยกเลิกได้ที่ "การจองของฉัน"';
+      const link = $('booking-empty').querySelector('a'); link.href = 'account.html#bookings'; link.textContent = 'ดูนัดของฉัน';
+    }
+    return;
+  }
 
   const confirmButton = $('confirm-booking'), cancelButton = $('cancel-booking'), dialog = $('cancel-dialog'), error = $('confirmation-error');
   const result = $('confirmation-result'), resultTitle = $('confirmation-result-title'), resultMessage = $('confirmation-result-message'), reference = $('confirmation-reference');
@@ -60,6 +72,18 @@
   render();
   document.addEventListener('my88-languagechange', render);
 
+  /** หลังส่งหรือยกเลิกแล้ว: หัวข้อบอกผล และไม่มีลิงก์ให้แก้รายการที่ส่งไปแล้ว */
+  function finish(title, description, query) {
+    document.querySelector('.summary-heading .section-copy').textContent = description;
+    $('confirmation-title').textContent = title;
+    $('confirmation-description').textContent = description;
+    document.querySelectorAll('.booking-steps a, .summary-lines > a').forEach((a) => { a.hidden = true; });
+    document.querySelectorAll('.booking-steps .step-separator').forEach((s) => { s.hidden = true; });
+    history.replaceState(history.state, '', 'booking-summary.html' + query);
+    history.scrollRestoration = 'manual'; // รีเฟรชแล้วหน้าสั้นลงมาก ตำแหน่งเดิมจะไปตกที่ท้ายเว็บ
+    $('confirmation-title').tabIndex = -1; $('confirmation-title').focus({ preventScroll: true });
+    $('confirmation-title').scrollIntoView({ block: 'center' });
+  }
   function backToBooking(message) {
     error.replaceChildren(message + ' ');
     const link = document.createElement('a'); link.href = 'booking.html?edit=1#booking-seats'; link.textContent = 'กลับไปเลือกเวลาหรือโต๊ะใหม่';
@@ -81,10 +105,10 @@
       try { sessionStorage.removeItem(DRAFT_KEY); } catch (_) { /* ignore */ }
       render();
       result.hidden = false;
-      resultTitle.textContent = 'ส่งคำขอจองแล้ว รอร้านยืนยัน';
-      resultMessage.replaceChildren();
-      const link = document.createElement('a'); link.href = 'account.html#account-bookings'; link.textContent = 'ดูนัดของฉัน';
-      resultMessage.append(link);
+      resultTitle.textContent = 'รอร้านยืนยัน';
+      const link = document.createElement('a'); link.href = 'account.html#bookings'; link.textContent = 'ดูนัดของฉัน'; link.className = 'confirmation-primary confirmation-new';
+      result.after(link);
+      finish('ส่งคำขอจองแล้ว', 'ร้านจะยืนยันวันและเวลาให้อีกครั้ง ดูสถานะได้ที่ "การจองของฉัน"', '?booked=' + booked.appointment_id);
       reference.hidden = false;
       reference.textContent = 'เลขนัด #' + booked.appointment_id;
       $('confirmation-actions').hidden = true;
@@ -115,9 +139,9 @@
       dialog.close();
       $('confirmation-actions').hidden = true;
       cancelButton.hidden = true;
-      result.hidden = false;
-      resultTitle.textContent = booked ? 'ยกเลิกนัดแล้ว' : 'ยกเลิกรายการแล้ว';
-      resultMessage.textContent = booked ? 'ร้านได้รับแจ้งการยกเลิกแล้ว' : 'ยังไม่ได้ส่งคำขอจองถึงร้าน';
+      result.hidden = true;
+      $('booking-preview').querySelector('a.confirmation-primary')?.remove();
+      finish(booked ? 'ยกเลิกนัดแล้ว' : 'ยกเลิกรายการแล้ว', booked ? 'ร้านได้รับแจ้งการยกเลิกแล้ว' : 'ยังไม่ได้ส่งคำขอจองถึงร้าน', '');
       reference.hidden = true;
       $('start-new-booking').hidden = false;
     } catch (e) {

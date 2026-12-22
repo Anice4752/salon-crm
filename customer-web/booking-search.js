@@ -6,16 +6,21 @@
 (() => {
   const OTHER = { key: 'other', name: 'อื่น ๆ' };
   const norm = (s) => String(s || '').toLocaleLowerCase('th');
-  function groupServices(services, categories, query) {
+  // "ทำสีผม" ต้องเจอ "ทำสีแฟชั่น": เทียบแบบไม่นับคำว่า "ผม" และช่องว่างด้วย
+  const loose = (s) => norm(s).replace(/ผม|\s+/g, '');
+  function matches(text, query) {
     const q = norm(String(query || '').trim());
+    return norm(text).includes(q) || (loose(q) !== '' && loose(text).includes(loose(q)));
+  }
+  function groupServices(services, categories, query) {
     const groups = new Map((categories || []).map((c) => [String(c.category_id), { key: String(c.category_id), name: c.category_name, services: [] }]));
     const other = { ...OTHER, services: [] };
     (services || []).forEach((s) => {
       const g = groups.get(String(s.category_id)) || other;
-      if (q && !norm(`${s.service_name} ${g === other ? '' : g.name}`).includes(q)) return;
+      if (!matches(`${s.service_name} ${g === other ? '' : g.name}`, query)) return;
       g.services.push(s);
     });
     return [...groups.values(), other].filter((g) => g.services.length);
   }
-  window.SalonBookingSearch = Object.freeze({ groupServices });
+  window.SalonBookingSearch = Object.freeze({ groupServices, matches });
 })();

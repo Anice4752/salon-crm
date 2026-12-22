@@ -107,6 +107,7 @@ const ROUTES = [
   ['put', `/api/promotions/${N}`, 'manager', {}],
   ['get', '/api/vouchers', 'public'],
   ['get', '/api/vouchers/all', 'admin'],
+  ['get', `/api/vouchers/${N}/promptpay`, 'staff'],
   ['post', '/api/vouchers', 'admin', {}],
   ['put', `/api/vouchers/${N}`, 'admin', {}],
   ['patch', `/api/vouchers/${N}`, 'admin', {}],

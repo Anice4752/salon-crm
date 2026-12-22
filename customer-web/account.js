@@ -195,9 +195,14 @@
   // ================= การจองของฉัน =================
   const bookings = $('account-appointment');
   const dialog = $('cancel-dialog');
-  // ข้อความแจ้งผล (เลื่อน/ยกเลิก) สำหรับโปรแกรมอ่านหน้าจอ
-  const bookingsStatus = node('p', '', 'visually-hidden'); bookingsStatus.id = 'bookings-status'; bookingsStatus.setAttribute('role', 'status');
+  // ข้อความแจ้งผล (เลื่อน/ยกเลิก): เห็นบนจอเหนือรายการนัด และโปรแกรมอ่านหน้าจออ่านให้
+  const bookingsStatus = node('p', '', 'account-bookings-status'); bookingsStatus.id = 'bookings-status'; bookingsStatus.setAttribute('role', 'status');
   bookings.before(bookingsStatus);
+  function announce(text) {
+    bookingsStatus.textContent = text;
+    // รายการนัดโหลดใหม่แล้วหน้าสั้นลง จอจึงค้างอยู่ท้ายเว็บ ต้องพากลับมาที่ผลลัพธ์
+    bookingsStatus.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
   let cancelTarget = null, cancelTrigger = null, catalogPromise = null;
   const catalog = () => (catalogPromise ||= C.load());
 
@@ -340,7 +345,7 @@
       try {
         await A.api(`/me/appointments/${n}`, { method: 'PATCH', body: { appointment_time: `${date.value}T${time.value}:00`, table_mode: t.tableMode, table_number: t.tableMode === 'manual' ? t.tableNumber : null } });
         await loadBookings(n);
-        bookingsStatus.textContent = 'เลื่อนนัดแล้ว รอร้านยืนยันนัดใหม่';
+        announce('เลื่อนนัดแล้ว รอร้านยืนยันนัดใหม่');
       } catch (e) { error.textContent = e.message || 'เลื่อนนัดไม่สำเร็จ กรุณาลองอีกครั้ง'; save.disabled = false; }
     });
     renderTimes();
@@ -359,7 +364,7 @@
       await A.api(`/me/appointments/${cancelTarget.appointment_id}/cancel`, { method: 'POST' });
       cancelTarget = null; dialog.close();
       await loadBookings();
-      bookingsStatus.textContent = 'ยกเลิกนัดแล้ว';
+      announce('ยกเลิกนัดแล้ว');
     } catch (e) { $('cancel-dialog-error').textContent = e.message || 'ยกเลิกไม่สำเร็จ'; $('cancel-dialog-error').hidden = false; }
     finally { button.disabled = false; }
   });

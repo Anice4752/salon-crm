@@ -70,10 +70,29 @@ export function useLeaveGuard(active, onBack, dirty = false) {
   useEffect(() => (active ? leaveGuard().add(() => cb.current?.()) : undefined), [active]);
   useEffect(() => {
     if (!active || !dirty) return undefined;
-    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    const warn = (e) => { if (leaveGuard().released()) return; e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [active, dirty]);
+}
+
+let leaving = false; // ผู้ใช้ตอบ "ออก" แล้ว: กดปุ่มเดิมซ้ำโดยไม่ถามอีก (มีหลายฟอร์มค้างก็ถามครั้งเดียว)
+/** ระหว่าง dirty: กดลิงก์ไปหน้าอื่น (เมนู, ← กลับ) หรือปุ่มที่มี data-leave → เรียก onLeave(go) แทน; go() = ไปต่อตามที่กด */
+export function useLinkGuard(dirty, onLeave) {
+  const cb = useRef(onLeave);
+  cb.current = onLeave;
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const click = (e) => {
+      if (leaving || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const el = e.target.closest?.('a[href], [data-leave]');
+      if (!el || el.target === '_blank' || el.hasAttribute('download') || el.closest('[role="dialog"]')) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      cb.current(() => { leaving = true; try { el.click(); } finally { leaving = false; } });
+    };
+    document.addEventListener('click', click, true);
+    return () => document.removeEventListener('click', click, true);
+  }, [dirty]);
 }
 
 /** const [f, setF, dirty] = useDraft(); — ใช้แทน useState(null) ของฟอร์มในกล่อง

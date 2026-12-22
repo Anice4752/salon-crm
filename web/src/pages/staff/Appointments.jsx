@@ -25,7 +25,7 @@ export default function Appointments() {
     const [y, m] = day.split('-').map(Number);
     if (y !== ym.year || m - 1 !== ym.month) setYm({ year: y, month: m - 1 });
   };
-  const tables = useApi('/tables');
+  const [, runTables] = useBusy();
   const [add, setAdd] = useState(false);
   const toast = useToast();
   const { ask, confirm } = useDialog();
@@ -39,8 +39,12 @@ export default function Appointments() {
       reload();
     } catch (e) { toast(e.message, 'error'); }
   };
+  // ถามสถานะโต๊ะสดทุกครั้งที่กด: หน้านี้เปิดค้างไว้นาน และกดก่อนโหลดเสร็จต้องไม่กลายเป็น "ไม่มีโต๊ะ"
+  const loadTables = () => runTables(() => api('/tables').catch((e) => { toast(e.message, 'error'); }));
   const start = async (a) => {
-    const free = (tables.data || []).filter((t) => t.status !== 'BUSY');
+    const tables = await loadTables();
+    if (!tables) return;
+    const free = tables.filter((t) => t.status !== 'BUSY');
     if (!free.length) { toast('ไม่มีโต๊ะว่างตอนนี้', 'warning'); return; }
     const table = await ask({ title: `เริ่มบริการ: ${a.customer_name}`, label: 'เปิด Session ที่โต๊ะ', ...startTableChoice(a, free), okText: 'เปิด Session' });
     if (!table) return;
@@ -53,7 +57,9 @@ export default function Appointments() {
   /** จัด/ย้าย/ล้างโต๊ะของนัด: โต๊ะต้องว่าง (ไม่ว่าง = ข้อความจากระบบ), หมวดไม่ตรง = บันทึกได้แต่เตือน */
   const NO_TABLE = '__none';
   const setTable = async (a) => {
-    const options = [{ value: NO_TABLE, label: 'ยังไม่จัดโต๊ะ' }, ...(tables.data || []).map((t) => ({ value: t.table_number, label: t.display_name ? `${t.table_number} — ${t.display_name}` : t.table_number }))];
+    const tables = await loadTables();
+    if (!tables) return;
+    const options = [{ value: NO_TABLE, label: 'ยังไม่จัดโต๊ะ' }, ...tables.map((t) => ({ value: t.table_number, label: t.display_name ? `${t.table_number} — ${t.display_name}` : t.table_number }))];
     const v = await ask({ title: `โต๊ะของนัด ${time(a.appointment_time)} ${a.customer_name}`, label: 'โต๊ะ', defaultValue: a.table_number || NO_TABLE, okText: 'บันทึก', options });
     if (!v) return;
     try {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApi } from '../../lib/hooks.js';
 import { baht, date, PAYMENT_LABEL, qty, today } from '../../lib/format.js';
 import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
+import { rangeError } from '../../lib/date-range.js';
 
 const firstOfMonth = () => `${today().slice(0, 8)}01`;
 
@@ -28,7 +29,8 @@ export default function Reports() {
   const [to, setTo] = useState(today());
   const [tab, setTab] = useState('usage');
   const [groupBy, setGroupBy] = useState('staff');
-  const sales = useApi(tab === 'sales' ? `/reports/sales?from=${from}&to=${to}` : null);
+  const bad = rangeError(from, to);
+  const sales = useApi(tab === 'sales' && !bad ? `/reports/sales?from=${from}&to=${to}` : null);
 
   return (
     <>
@@ -36,7 +38,8 @@ export default function Reports() {
       <div className="mb-4 flex gap-2">
         {[['usage', 'การเบิกสินค้า (FR-07)'], ['sales', 'ยอดขาย']].map(([k, l]) => <button key={k} aria-pressed={tab === k} className={tab === k ? 'btn-primary' : 'btn-secondary'} onClick={() => setTab(k)}>{l}</button>)}
       </div>
-      {tab === 'sales' && !sales.data && <Spinner error={sales.error} onRetry={sales.reload} />}
+      {bad && <section className="card"><Empty>{bad}</Empty></section>}
+      {tab === 'sales' && !bad && !sales.data && <Spinner error={sales.error} onRetry={sales.reload} />}
 
       {tab === 'usage' && (
         <>
@@ -45,12 +48,12 @@ export default function Reports() {
               <button key={k} aria-pressed={groupBy === k} className={`min-h-8 rounded-full px-3 text-sm font-medium ${groupBy === k ? 'bg-brand-600 text-white' : 'bg-stone-200 text-ink hover:bg-stone-300'}`} onClick={() => setGroupBy(k)}>{l}</button>
             ))}
           </div>
-          <UsageTable key={groupBy} from={from} to={to} groupBy={groupBy} />
+          {!bad && <UsageTable key={groupBy} from={from} to={to} groupBy={groupBy} />}
         </>
       )}
 
-      {tab === 'sales' && sales.data?.by_day.length === 0 && <section className="card"><Empty>ไม่มีข้อมูล</Empty></section>}
-      {tab === 'sales' && sales.data?.by_day.length > 0 && (
+      {tab === 'sales' && !bad && sales.data?.by_day.length === 0 && <section className="card"><Empty>ไม่มีข้อมูล</Empty></section>}
+      {tab === 'sales' && !bad && sales.data?.by_day.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="card overflow-x-auto p-0 lg:col-span-2">
             <table className="table"><thead><tr><th scope="col">วันที่</th><th scope="col" className="text-right">บิล</th><th scope="col" className="text-right">ยอดสุทธิ</th></tr></thead>

@@ -6,12 +6,15 @@ import { useAuth } from '../../lib/auth.jsx';
 import { baht, dateTime, PAYMENT_LABEL, today } from '../../lib/format.js';
 import { Empty, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 import { receiptNo, voidLine } from '../../lib/bills.js';
+import { rangeError } from '../../lib/date-range.js';
 
 export default function Orders() {
   const { can } = useAuth();
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
-  const { data, error, reload } = useApi(can('manager') ? `/orders?from=${from}&to=${to}` : '/orders');
+  const bad = can('manager') ? rangeError(from, to) : '';
+  const { data: loaded, error, reload } = useApi(bad ? null : can('manager') ? `/orders?from=${from}&to=${to}` : '/orders');
+  const data = bad ? [] : loaded; // ช่วงวันที่ใช้ไม่ได้: ไม่แสดงบิลและยอดของช่วงเก่า
   const toast = useToast();
   const { ask } = useDialog();
   const nav = useNavigate();
@@ -33,9 +36,9 @@ export default function Orders() {
         actions={can('manager') && <><input type="date" aria-label="ตั้งแต่วันที่" className="input w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /><input type="date" aria-label="ถึงวันที่" className="input w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="card overflow-x-auto p-0">
-        {data?.length === 0 && <Empty>ยังไม่มีบิล</Empty>}
+        {data?.length === 0 && <Empty>{bad || 'ยังไม่มีบิล'}</Empty>}
         {data?.length > 0 && (
-          <table className="table table-actions">
+          <table className={`table ${can('manager') ? 'table-actions' : ''}`}>
             <thead><tr><th scope="col">เลขที่</th><th scope="col">เวลา</th><th scope="col">ลูกค้า</th><th scope="col">โต๊ะ</th><th scope="col" className="text-right">สุทธิ</th><th scope="col">ชำระ</th><th scope="col">ผู้รับเงิน</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
             <tbody>
               {data.map((o) => (

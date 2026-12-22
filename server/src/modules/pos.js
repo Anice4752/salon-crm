@@ -309,6 +309,13 @@ router.get('/vouchers', ah(async (_req, res) => res.json((await query(
   `SELECT v.*, s.service_name, s.price AS service_price, (s.price * v.uses) AS regular_price
      FROM vouchers v JOIN services s USING (service_id) WHERE v.is_active ORDER BY v.price, v.voucher_id`)).rows)));
 
+// QR พร้อมเพย์ตามราคาแพ็กเกจ (กล่องขายแพ็กเกจ)
+router.get('/vouchers/:id/promptpay', requireStaff(), ah(async (req, res) => {
+  const { rows: [v] } = await query('SELECT price FROM vouchers WHERE voucher_id=$1 AND is_active', [req.params.id]);
+  if (!v) throw notFound('ไม่พบแพ็กเกจ');
+  res.json(Number(v.price) > 0 ? await promptpayQr(v.price) : null);
+}));
+
 // ---------------- จัดการ Voucher (admin) ----------------
 const who = (req) => ({ staffId: req.user.sub, ip: req.ip });
 router.get('/vouchers/all', requireStaff('admin'), ah(async (_req, res) => res.json(await listVouchersAdmin({ query }))));

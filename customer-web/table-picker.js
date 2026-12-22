@@ -57,7 +57,7 @@ window.MY88TablePicker = function ({ root, initial = {}, onChange = () => {}, lo
         mode = 'auto'; tableNumber = null;
         status.textContent = 'โต๊ะที่เลือกไว้ไม่ว่างหรือไม่รับบริการนี้แล้ว ร้านจะจัดโต๊ะให้ หรือเลือกโต๊ะใหม่';
         onChange();
-      } else status.textContent = fullMessage();
+      } else { status.textContent = fullMessage(); if (mode === 'manual') onChange(); } // ได้ชื่อโต๊ะแล้ว ให้สรุปแสดงชื่อแทนรหัส
       paint();
     } catch (error) {
       if (current !== version) return;

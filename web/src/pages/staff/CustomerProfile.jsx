@@ -135,6 +135,18 @@ function EditCustomer({ open, c, onClose, onSaved }) {
 
 const EMPTY_SALE = { voucher_id: '', payment_method: 'CASH' };
 
+/** QR พร้อมเพย์ตามราคาแพ็กเกจ — key ตามแพ็กเกจ เพื่อไม่ให้ QR ของราคาเก่าค้างอยู่ */
+function PackageQr({ voucher }) {
+  const { data, error, reload } = useApi(`/vouchers/${voucher.voucher_id}/promptpay`);
+  if (!data) return <Spinner error={error} onRetry={reload} />;
+  return (
+    <div className="text-center">
+      <img alt="PromptPay QR" src={data.dataUrl} className="mx-auto w-56" />
+      <div className="text-sm text-stone-600">สแกนจ่าย {baht(voucher.price)} · PromptPay {data.promptpayId}</div>
+    </div>
+  );
+}
+
 function SellVoucher({ open, customerId, onClose, onSaved }) {
   const vouchers = useApi(open ? '/vouchers' : null);
   const [f, setF] = useState(EMPTY_SALE);
@@ -172,6 +184,7 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
             {['CASH', 'TRANSFER', 'PROMPTPAY'].map((m) => <option key={m} value={m}>{PAYMENT_LABEL[m]}</option>)}
           </select>
         </Field>
+        {v && Number(v.price) > 0 && f.payment_method === 'PROMPTPAY' && <PackageQr key={v.voucher_id} voucher={v} />}
         <ErrorText error={err} />
         <div>
           <button type="submit" className="btn-primary w-full" disabled={busy || !v}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}{!busy && v && <span className="font-normal"> · {baht(v.price)} {PAYMENT_LABEL[f.payment_method]}</span>}</button>

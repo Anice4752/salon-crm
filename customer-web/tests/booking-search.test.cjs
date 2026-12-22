@@ -22,3 +22,10 @@ test('search matches name or category, trims and ignores case', () => {
   assert.deepEqual(ids(groupServices(svc, cats, 'hair SPA')), [3]);
   assert.deepEqual(groupServices(svc, cats, 'ไม่มีจริง'), []);
 });
+test('everyday words with "ผม" find services named without it; unrelated words still find nothing', () => {
+  const groupServices = load();
+  assert.deepEqual(ids(groupServices(svc, cats, 'ทำสีผม')), [2, 4]);
+  assert.deepEqual(ids(groupServices(svc, cats, 'ดัดผม')), [5]);
+  assert.deepEqual(ids(groupServices(svc, cats, 'ผม')), [4, 1]); // the word itself: only real matches
+  assert.deepEqual(groupServices(svc, cats, 'ทาสีเจล'), []);
+});

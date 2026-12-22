@@ -37,7 +37,7 @@ export default function Promotions() {
           ))}</tbody>
         </table>
       </div>
-      <Modal open={Boolean(f)} title={f?.promo_id ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชัน'} onClose={() => setF(null)} dirty={dirty}>
+      <Modal open={Boolean(f)} title={f?.promo_id ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชัน'} onClose={() => { setErr(null); setF(null); }} dirty={dirty}>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <Field label="ชื่อโปรโมชัน"><input className="input" value={f.promo_name} onChange={(e) => setF({ ...f, promo_name: e.target.value })} /></Field>

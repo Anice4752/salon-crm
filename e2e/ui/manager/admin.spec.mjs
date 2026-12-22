@@ -400,7 +400,8 @@ test.describe('admin: staff accounts @staff', () => {
     const me = await anon.get('/api/auth/me', { headers: { Authorization: `Bearer ${tokens.accessToken}` } });
     expect((await me.json()).user.role).toBe('staff');
     const u = test.info().project.use;
-    const ctx = await browser.newContext({ baseURL: u.baseURL, viewport: u.viewport, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+    // signed out on purpose: /login sends a signed-in person straight to /tables
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] }, baseURL: u.baseURL, viewport: u.viewport, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
     await installGuard(ctx, _guardStore);
     const p2 = await ctx.newPage();
     await p2.goto('/login');

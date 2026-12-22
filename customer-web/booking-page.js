@@ -218,7 +218,10 @@
       if ([...stylist.options].some((o) => o.value === wantStylist)) stylist.value = wantStylist;
       // บริการ: จากร่างเดิม + ?service=1,4 (ลิงก์จากหน้าบริการ)
       const requested = params.getAll('service').flatMap((v) => v.split(',')).map(Number).filter(Boolean);
-      selectedOrder = [...new Set([...draft.serviceIds, ...requested])].filter((id) => services.has(id));
+      // + ที่เลือกค้างไว้ในตะกร้าหน้าบริการ (มาทางเมนูโดยไม่กดปุ่มในตะกร้า) — รับมาครั้งเดียวแล้วล้างตะกร้า
+      let basket = [];
+      try { basket = (JSON.parse(sessionStorage.getItem('salon.services.selection') || '[]') || []).map(Number); sessionStorage.removeItem('salon.services.selection'); } catch (_) { basket = []; }
+      selectedOrder = [...new Set([...draft.serviceIds, ...requested, ...basket])].filter((id) => services.has(id));
       inputs().forEach((i) => { i.checked = selectedOrder.includes(Number(i.value)); });
       if (requested.length || params.has('stylist')) {
         try { const url = new URL(location.href); url.searchParams.delete('service'); url.searchParams.delete('stylist'); history.replaceState(history.state, '', url.pathname + url.search + url.hash); } catch (_) { /* ignore */ }

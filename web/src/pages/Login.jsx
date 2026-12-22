@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../lib/auth.jsx';
 import { ErrorText, Field } from '../components/ui.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 
 export default function Login() {
-  const { loginStaff } = useAuth();
+  const { loginStaff, user } = useAuth();
   const nav = useNavigate();
   const [f, setF] = useState({ username: '', password: '' });
   const [err, setErr] = useState(null);
@@ -15,9 +15,10 @@ export default function Login() {
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setErr(null);
-    try { await loginStaff(f.username, f.password); nav('/tables'); } catch (x) { setErr(x); } finally { setBusy(false); }
+    try { await loginStaff(f.username, f.password); nav('/tables', { replace: true }); } catch (x) { setErr(x); } finally { setBusy(false); }
   };
 
+  if (user?.kind === 'staff') return <Navigate to="/tables" replace />; // ล็อกอินอยู่แล้ว (เช่นกด Back มา)
   return (
     <AuthShell badge="สำหรับผู้ดูแลและทีมงานร้าน" title="เข้าสู่ระบบ Dashboard" subtitle="ยินดีต้อนรับกลับ เข้าสู่ระบบเพื่อจัดการร้านของคุณ">
       <form onSubmit={submit} className="space-y-4">

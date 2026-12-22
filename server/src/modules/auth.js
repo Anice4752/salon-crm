@@ -10,7 +10,7 @@ import { audit } from '../lib/audit.js';
 import { authenticate, signAccessToken } from '../middleware/auth.js';
 import { healthSchema } from '../lib/health-answers.js';
 import { addHealthRecord, assertHealthConsent } from '../lib/health-records.js';
-import { PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
+import { dobSchema, PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
 
 export const router = Router();
 
@@ -64,7 +64,7 @@ const registerSchema = z.object({
   customer_name: z.string().trim().min(1).max(100),
   phone: z.string().trim().regex(/^0\d{8,9}$/, 'เบอร์โทรไม่ถูกต้อง'),
   password: z.string().min(6, 'รหัสผ่านอย่างน้อย 6 ตัวอักษร'),
-  dob: z.string().date().optional().nullable(),
+  dob: dobSchema.optional().nullable(),
   address: z.string().max(500).optional().nullable(),
   pdpa_consent: z.literal(true, { error: 'ต้องยินยอมการเก็บข้อมูลส่วนบุคคล' }),
   health: healthSchema.optional().nullable(),   // คำตอบส่วนข้อมูลสุขภาพของฟอร์มสมัคร (เว็บลูกค้า)

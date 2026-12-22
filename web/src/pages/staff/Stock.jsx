@@ -54,6 +54,7 @@ function AdjustModal({ product, onClose, onSaved }) {
   const toast = useToast();
   const [busy, run] = useBusy();
   const { usePack, base } = adjustAmount(product, f);
+  const negative = f.type !== 'ADJUST' && f.quantity !== '' && Number(f.quantity) <= 0;
   const save = async () => {
     setErr(null);
     try {
@@ -81,8 +82,8 @@ function AdjustModal({ product, onClose, onSaved }) {
         <Field label="เหตุผล (บังคับ)"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="เช่น รับของจากซัพพลายเออร์ / ขวดแตก" /></Field>
         <ErrorText error={err} />
         <div>
-          <button type="submit" className="btn-primary w-full" disabled={busy || !f.quantity || !f.reason}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
-          <WhyDisabled reason={firstMissing([[f.quantity, 'ใส่จำนวนก่อน'], [f.reason, 'ใส่เหตุผลก่อน']])} />
+          <button type="submit" className="btn-primary w-full" disabled={busy || !f.quantity || negative || !f.reason}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+          <WhyDisabled reason={firstMissing([[f.quantity, 'ใส่จำนวนก่อน'], [!negative, 'จำนวนต้องมากกว่า 0'], [f.reason, 'ใส่เหตุผลก่อน']])} />
         </div>
       </form>
     </Modal>

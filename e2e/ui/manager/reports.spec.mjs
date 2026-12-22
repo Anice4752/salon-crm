@@ -168,13 +168,13 @@ test.describe('manager: dashboard and reports @staff', () => {
     await expect(page.getByText('ไม่มีข้อมูล')).toBeVisible();
   });
 
-  test('a range whose end is before its start does not break the page (and says there is no data)', async ({ page, db, api }) => {
+  test('a range whose end is before its start does not break the page (and says what is wrong)', async ({ page, db, api }) => {
     await ensureSalesToday(api, db);
     const today = bangkokToday();
     await page.goto('/reports');
     await page.getByLabel('ตั้งแต่วันที่').fill(today);
     await page.getByLabel('ถึงวันที่').fill('2020-01-01'); // end before start
+    await expect(page.getByText('วันที่เริ่มอยู่หลังวันที่สิ้นสุด')).toBeVisible();
     await expect(page.locator('body')).not.toContainText(/NaN|undefined|Invalid Date/);
-    await expect(page.getByText('ไม่มีข้อมูล')).toBeVisible();
   });
 });

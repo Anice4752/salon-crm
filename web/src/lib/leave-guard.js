@@ -3,6 +3,7 @@
 const MARK = 'leaveGuard';
 
 export function createLeaveGuard(win) {
+  let released = false; // เลิกกันทั้งหมด (กำลังเปิดหน้าใหม่ทั้งหน้า)
   const guards = []; // กล่องที่ซ้อนกัน: เฉพาะอันบนสุดรับปุ่ม Back
   let timer = null;
   const marked = () => Boolean(win.history.state?.[MARK]);
@@ -11,12 +12,14 @@ export function createLeaveGuard(win) {
   // รอจบจังหวะปัจจุบันก่อน: ปิดกล่องแล้วไปหน้าอื่นทันที (nav) ต้องไม่ถูกดึงกลับ
   const sync = () => {
     timer = null;
+    if (released) return;
     if (guards.length && !marked()) push();
     else if (!guards.length && marked()) win.history.back();
   };
   const schedule = () => { if (timer === null) timer = win.setTimeout(sync, 0); };
 
   win.addEventListener('popstate', () => {
+    if (released) return;
     if (guards.length) {
       if (marked()) return;
       push(); // กันไว้ต่อ จนกว่ากล่องจะปิดจริง
@@ -25,6 +28,9 @@ export function createLeaveGuard(win) {
   });
 
   return {
+    /** ทิ้งทุกอย่างที่ค้างในหน้านี้โดยไม่ถาม (คนอื่นล็อกอินแทน) — ต้องโหลดหน้าใหม่ทันทีหลังเรียก */
+    release() { released = true; },
+    released: () => released,
     /** เริ่มกัน; คืนฟังก์ชันเลิกกัน */
     add(onBack) {
       const g = { onBack };

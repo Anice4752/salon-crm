@@ -3,8 +3,20 @@
   const pairs = `
 รหัสผ่าน *	Password *
 สมัครสมาชิก	Sign up
-ปี ค.ศ.	Year (A.D.)
-กรุณากรอกวันเกิดให้ครบ วัน เดือน ปี ค.ศ.	Please enter your full birthday: day, month and year (A.D.).
+ปี (พ.ศ. หรือ ค.ศ.)	Year (B.E. or A.D.)
+กรุณากรอกวันเกิดให้ครบ วัน เดือน ปี	Please enter your full birthday: day, month and year.
+ค้นหา เช่น ทำสีผม ยืดผม หรือทรีทเม้นท์	Search for hair color, straightening or a treatment
+ดัดผม	Perm
+ค้นหาบริการยืดผม	Find straightening services
+ค้นหาบริการดัดผม	Find perm services
+ดูนัด เลื่อนนัด หรือยกเลิกนัด	View, reschedule or cancel a booking
+ส่งคำขอจองแล้ว	Booking request sent
+รอร้านยืนยัน	Waiting for the salon to confirm
+ร้านจะยืนยันวันและเวลาให้อีกครั้ง ดูสถานะได้ที่ "การจองของฉัน"	The salon will confirm your date and time. Check the status under "My bookings".
+ดูนัดของฉัน	View my bookings
+ยกเลิกนัดแล้ว	Booking cancelled
+ร้านได้รับแจ้งการยกเลิกแล้ว	The salon has been told about the cancellation.
+เลื่อนนัดแล้ว รอร้านยืนยันนัดใหม่	Rescheduled. Waiting for the salon to confirm.
 รหัสผ่านทั้งสองช่องไม่ตรงกัน	The two passwords do not match.
 ร้านเก็บข้อมูลนี้ไว้เพื่อความปลอดภัยของคุณระหว่างรับบริการ ตามนโยบายคุ้มครองข้อมูลส่วนบุคคล	The salon keeps this information for your safety during services, under our personal data protection policy.
 ข้อมูลจะถูกส่งถึงร้านเมื่อกดสมัครสมาชิก และใช้เพื่อการนัดหมายและการดูแลระหว่างรับบริการเท่านั้น	Your information is sent to the salon when you sign up and is used only for appointments and care during services.

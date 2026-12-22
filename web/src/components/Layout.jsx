@@ -89,10 +89,10 @@ export default function Layout() {
             <div className="hidden text-sm sm:block"><span className="text-stone-500">{current?.group || 'งานหน้าร้าน'}</span><span className="mx-2 text-stone-500" aria-hidden="true">›</span><span className="font-medium">{current?.label.replace(/^\S+\s/, '') || (loc.pathname.startsWith('/sessions') ? 'Session บริการ' : loc.pathname.startsWith('/receipt') ? 'ใบเสร็จ' : 'รายละเอียด')}</span></div>
           </div>
           <div className="flex items-center gap-2">
-            <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-line hover:bg-brand-50" onClick={() => nav('/alerts')} aria-label={unread ? `แจ้งเตือน ${unread} รายการ` : 'แจ้งเตือน'}>
+            <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-line hover:bg-brand-50" data-leave="" onClick={() => nav('/alerts')} aria-label={unread ? `แจ้งเตือน ${unread} รายการ` : 'แจ้งเตือน'}>
               🔔{unread > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-red-700 px-1.5 text-[10px] font-bold text-white">{unread}</span>}
             </button>
-            <button className="rounded-full bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-600 hover:bg-brand-100" onClick={async () => { await logout(); nav('/login'); }}>ออกจากระบบ</button>
+            <button className="rounded-full bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-600 hover:bg-brand-100" data-leave="" onClick={async () => { await logout(); nav('/login'); }}>ออกจากระบบ</button>
           </div>
         </header>
         <main ref={mainRef} id="main" tabIndex={-1} className="mx-auto max-w-7xl p-4 lg:p-8"><Outlet /></main>

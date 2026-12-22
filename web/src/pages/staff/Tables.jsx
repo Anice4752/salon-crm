@@ -85,6 +85,7 @@ function OpenSessionModal({ table, onClose, onChanged }) {
     <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close} dirty={Boolean(customer || note.trim() || pickerDirty)}>
       <div className="space-y-4">
         {table?.next_appointment && <p role="note" className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">โต๊ะนี้มีนัด {table.next_appointment.time} {table.next_appointment.customer_name}</p>}
+        {table?.status === 'RESERVED' && <p role="note" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">โต๊ะนี้จองไว้: <b>{table.reserved_note || 'ไม่ได้ระบุชื่อ'}</b> — ถ้าเปิดโต๊ะ การจองนี้จะถูกลบ</p>}
         <FieldGroup label="ลูกค้า"><CustomerPicker value={customer} onChange={setCustomer} onDirtyChange={setPickerDirty} /></FieldGroup>
         <Field label="ช่างผู้รับผิดชอบ">
           <select className="input" value={staffId || user.sub} onChange={(e) => setStaffId(e.target.value)}>

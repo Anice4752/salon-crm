@@ -133,6 +133,11 @@ router.post('/tables', requireStaff('admin'), ah(async (req, res) => {
 router.put('/tables/:no', requireStaff('admin'), ah(async (req, res) => {
   const d = parse(z.object({ is_active: z.boolean().optional(), display_name: displayName, category_ids: categoryIds }), req.body);
   const result = await withTransaction(async (db) => {
+    if (d.is_active === false) { // ปิดโต๊ะที่มีลูกค้านั่งอยู่ = บิลที่ยังไม่จ่ายหายไปจากหน้าโต๊ะ
+      await db.query('SELECT 1 FROM salon_tables WHERE table_number=$1 FOR UPDATE', [req.params.no]);
+      const { rows: [s] } = await db.query(`SELECT c.customer_name FROM service_sessions s JOIN customers c USING (customer_id) WHERE s.table_number=$1 AND s.status='OPEN'`, [req.params.no]);
+      if (s) throw conflict(`โต๊ะนี้มีลูกค้าอยู่ (${s.customer_name}) เช็คบิลก่อนแล้วจึงปิดใช้งาน`);
+    }
     const { rows: [t] } = await db.query(
       `UPDATE salon_tables SET is_active = COALESCE($1, is_active),
               display_name = CASE WHEN $2 THEN $3 ELSE display_name END,

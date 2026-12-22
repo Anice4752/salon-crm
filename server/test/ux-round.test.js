@@ -65,3 +65,54 @@ test('receipt of a package sale carries the package; other receipts carry null',
     await pool.query('DELETE FROM orders WHERE order_id=$1', [sale.body.sold_order_id]);
   }
 });
+
+test('receiving stock: a negative amount is refused (it used to be turned into +), adjusting down still works', async () => {
+  const p = (await request(app).post('/api/products').set(auth).send({ product_name: 'UX รับติดลบ', unit: 'ชิ้น', price: 10 })).body;
+  const adjust = (body) => request(app).post(`/api/products/${p.product_id}/adjust`).set(auth).send({ reason: 'ทดสอบ', ...body });
+  const stock = async () => Number((await pool.query('SELECT current_stock FROM products WHERE product_id=$1', [p.product_id])).rows[0].current_stock);
+  assert.equal((await adjust({ type: 'PURCHASE', quantity: 5 })).status, 200);
+  for (const type of ['PURCHASE', 'DAMAGE']) {
+    const r = await adjust({ type, quantity: -1 });
+    assert.equal(r.status, 400); assert.match(r.body.error.message, /มากกว่า 0/);
+  }
+  assert.equal(await stock(), 5);
+  assert.equal((await adjust({ type: 'ADJUST', quantity: -2 })).status, 200);
+  assert.equal((await adjust({ type: 'DAMAGE', quantity: 1 })).status, 200);
+  assert.equal(await stock(), 2);
+  // สินค้าคงอยู่ในฐานทดสอบ: inventory_logs ลบไม่ได้
+});
+
+test('staff cannot add an appointment on a day that has passed; today is not "passed"', async () => {
+  const day = (offset) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date(Date.now() + offset * 864e5));
+  const before = (await pool.query('SELECT count(*)::int AS n FROM appointments')).rows[0].n;
+  const r = await request(app).post('/api/appointments').set(auth).send({ customer_id: 1, appointment_time: `${day(-1)}T14:00:00` });
+  assert.equal(r.status, 400); assert.match(r.body.error.message, /ผ่านไปแล้ว/);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM appointments')).rows[0].n, before);
+  const today = await request(app).post('/api/appointments').set(auth).send({ customer_id: 1, appointment_time: `${day(0)}T03:00:00` }); // before opening: refused for the hours, not the day
+  assert.equal(today.status, 400); assert.doesNotMatch(today.body.error.message, /ผ่านไปแล้ว/);
+});
+
+test('a birthday in the future is refused with the Thai field name; today and empty are fine', async () => {
+  const phone = '0990000771';
+  const add = (dob) => request(app).post('/api/customers').set(auth).send({ customer_name: 'UX วันเกิด', phone, dob });
+  try {
+    const bad = await add('2574-01-01');
+    assert.equal(bad.status, 400); assert.match(JSON.stringify(bad.body.error), /อนาคต/);
+    const ok = await add('');
+    assert.equal(ok.status, 201); assert.equal(ok.body.dob, null);
+  } finally { await pool.query('DELETE FROM customers WHERE phone=$1', [phone]); }
+});
+
+test('PromptPay QR for a package: staff only, for its price; unknown package is 404', async () => {
+  const { rows: [v] } = await pool.query('SELECT voucher_id FROM vouchers WHERE is_active AND service_id IS NOT NULL AND price > 0 LIMIT 1');
+  const r = await request(app).get(`/api/vouchers/${v.voucher_id}/promptpay`).set(auth);
+  assert.equal(r.status, 200); assert.match(r.body.dataUrl, /^data:image\/png/);
+  assert.equal((await request(app).get(`/api/vouchers/${v.voucher_id}/promptpay`)).status, 401);
+  assert.equal((await request(app).get('/api/vouchers/99999999/promptpay').set(auth)).status, 404);
+});
+
+test('number errors read as Thai, and a line in a list is counted from 1', async () => {
+  const r = await request(app).post('/api/presets').set(auth).send({ preset_name: 'x', service_id: 1, items: [{ product_id: 1, quantity_used: 0 }] });
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body.error.details[0], { path: 'รายการสินค้า › รายการที่ 1 › ปริมาณที่ใช้', message: 'ต้องมากกว่า 0' });
+});

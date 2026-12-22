@@ -10,6 +10,8 @@ z.config({
     if (iss.code === 'too_small' && iss.origin === 'string') return iss.minimum <= 1 ? 'กรุณากรอกข้อมูล' : `ต้องมีอย่างน้อย ${iss.minimum} ตัวอักษร`;
     if (iss.code === 'too_big' && iss.origin === 'string') return `ยาวได้ไม่เกิน ${iss.maximum} ตัวอักษร`;
     if (iss.code === 'invalid_type' && iss.expected === 'number') return 'ต้องเป็นตัวเลข';
+    if (iss.code === 'too_small' && ['number', 'int'].includes(iss.origin)) return `${iss.inclusive ? 'ต้องไม่น้อยกว่า' : 'ต้องมากกว่า'} ${iss.minimum}`;
+    if (iss.code === 'too_big' && ['number', 'int'].includes(iss.origin)) return `${iss.inclusive ? 'ต้องไม่เกิน' : 'ต้องน้อยกว่า'} ${iss.maximum}`;
     return undefined;
   },
 });
@@ -29,7 +31,7 @@ const LABEL = {
   service_ids: 'บริการ', table_mode: 'การเลือกโต๊ะ', display_name: 'ชื่อที่แสดง', category_ids: 'หมวดบริการ', is_active: 'สถานะใช้งาน', email: 'อีเมล', date: 'วันที่', time: 'เวลา', note: 'หมายเหตุ',
   hair_condition: 'สภาพเส้นผม', health_consent: 'ความยินยอมข้อมูลสุขภาพ', nickname: 'ชื่อเล่น', line_id: 'LINE ID', identifier: 'เบอร์โทรหรืออีเมล', action: 'การกระทำ', reserved_note: 'หมายเหตุการจอง',
 };
-const label = (path) => path.map((p) => LABEL[p] ?? p).join(' › ');
+const label = (path) => path.map((p) => (typeof p === 'number' ? `รายการที่ ${p + 1}` : LABEL[p] ?? p)).join(' › ');
 
 export const parse = (schema, data) => {
   const r = schema.safeParse(data);

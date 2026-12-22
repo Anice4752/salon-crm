@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { firstMissing } from '../../lib/missing.js';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
-import { useApi, useBusy, useLeaveGuard } from '../../lib/hooks.js';
+import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { orderPresetsForBooking } from '../../lib/presets.js';
 import { formulaChanges, formulaError } from '../../lib/formula.js';
 import { autoVoucher, cardSummary } from '../../lib/packages.js';
 import { voidLine } from '../../lib/bills.js';
+import { useUnsavedGuard } from '../../components/useUnsavedGuard.js';
 import { AllergyBanner, BirthdayTag, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 const AVAIL = {
@@ -26,6 +27,8 @@ export default function SessionPage() {
   const [productOpen, setProductOpen] = useState(false);
   const [serviceOpen, setServiceOpen] = useState(false);
   const [formulaLine, setFormulaLine] = useState(null);
+  const unsaved = useRef(new Map()); // history_id → ฟังก์ชันบันทึกโน้ต/รูปที่ค้าง
+  const [saving, runCheckout] = useBusy();
   const { can } = useAuth();
   const toast = useToast();
   const { ask } = useDialog();
@@ -33,11 +36,17 @@ export default function SessionPage() {
 
   if (!s) return <Spinner error={error} onRetry={reload} backTo="/tables" backLabel="← กลับหน้าโต๊ะ" />;
   const open = s.status === 'OPEN';
+  // โน้ต/รูปที่ยังไม่บันทึก: กดเช็คบิล = บันทึกให้ก่อน (จ่ายเสร็จแล้วออกจากหน้านี้ ข้อมูลจะหาย) บันทึกไม่ได้ = ไม่ไปต่อ
+  const openCheckout = () => runCheckout(async () => {
+    for (const save of [...unsaved.current.values()]) if (!(await save())) return;
+    setCheckout(true);
+  });
 
   const removeLine = async (line) => {
-    const reason = await ask({ title: `ยกเลิกรายการ ${line.preset_name || line.service_name || line.product_name}`, message: 'สต๊อกที่ตัดไปจะถูกคืน', label: 'เหตุผล', okText: 'ยกเลิกรายการ', danger: true });
+    const isProduct = line.item_type !== 'SERVICE';
+    const reason = await ask({ title: `ยกเลิกรายการ ${line.preset_name || line.service_name || line.product_name}`, message: isProduct ? 'ระบบไม่คืนสินค้าหน้าร้านเข้าสต๊อกให้เอง ถ้าของยังอยู่ที่ร้าน ให้ปรับยอดที่หน้าสต๊อก' : 'สต๊อกที่ตัดไปจะถูกคืน', label: 'เหตุผล', okText: 'ยกเลิกรายการ', danger: true });
     if (!reason) return;
-    try { await api(`/sessions/${id}/lines/${line.order_detail_id}`, { method: 'DELETE', body: { reason } }); toast('ยกเลิกรายการและคืนสต๊อกแล้ว'); reload(); presets.reload(); } catch (e) { toast(e.message, 'error'); }
+    try { await api(`/sessions/${id}/lines/${line.order_detail_id}`, { method: 'DELETE', body: { reason } }); toast(isProduct ? 'ยกเลิกรายการแล้ว — สินค้านี้ยังไม่ถูกคืนเข้าสต๊อก' : 'ยกเลิกรายการและคืนสต๊อกแล้ว', isProduct ? 'warning' : undefined); reload(); presets.reload(); } catch (e) { toast(e.message, 'error'); }
   };
   const cancelSession = async () => {
     const reason = await ask({ title: 'ยกเลิก Session นี้?', label: 'เหตุผล', okText: 'ยกเลิก Session', danger: true });
@@ -56,7 +65,7 @@ export default function SessionPage() {
         {open && (
           <div className="flex gap-2">
             {s.lines.length === 0 && <button className="btn-secondary" onClick={cancelSession}>ยกเลิก Session</button>}
-            <button className="btn-primary btn-lg" disabled={s.lines.length === 0} onClick={() => setCheckout(true)}>เช็คบิล {baht(s.total_amount)}</button>
+            <button className="btn-primary btn-lg" disabled={s.lines.length === 0 || saving} onClick={openCheckout}>เช็คบิล {baht(s.total_amount)}</button>
           </div>
         )}
       </div>
@@ -102,7 +111,7 @@ export default function SessionPage() {
           <section className="card">
             <h2 className="mb-3 font-semibold">ประวัติบริการใน Session นี้ (บันทึกโน้ต + รูป Before/After)</h2>
             {s.history.length === 0 && <div className="text-sm text-stone-600">ยังไม่มีรายการ</div>}
-            <div className="space-y-3">{s.history.map((h) => <HistoryEditor key={h.history_id} h={h} onSaved={reload} />)}</div>
+            <div className="space-y-3">{s.history.map((h) => <HistoryEditor key={h.history_id} h={h} onSaved={reload} unsaved={unsaved.current} />)}</div>
           </section>
         </div>
 
@@ -350,7 +359,7 @@ function FormulaEditor({ line, sessionId, onClose, onSaved }) {
   );
 }
 
-function HistoryEditor({ h, onSaved }) {
+function HistoryEditor({ h, onSaved, unsaved }) {
   const [cond, setCond] = useState(h.hair_condition || '');
   const [before, setBefore] = useState(null);
   const [after, setAfter] = useState(null);
@@ -361,19 +370,20 @@ function HistoryEditor({ h, onSaved }) {
   const toast = useToast();
   // เตือนเมื่อเลือกรูป/แก้โน้ตแล้วยังไม่กดบันทึก (กันรูป Before/After หาย)
   const dirty = Boolean(before || after) || cond !== (h.hair_condition || '');
-  const { confirm } = useDialog();
-  const nav = useNavigate();
-  useLeaveGuard(dirty, async () => {
-    if (await confirm({ title: 'ออกโดยไม่บันทึก?', message: 'รูปหรือโน้ตที่ยังไม่ได้กด "บันทึกประวัติ" จะหาย', okText: 'ออกและทิ้งข้อมูล', cancelText: 'กลับไปบันทึก', danger: true })) nav('/tables');
-  }, dirty);
+  useUnsavedGuard(dirty, 'รูปหรือโน้ตที่ยังไม่ได้กด "บันทึกประวัติ" จะหาย');
   const save = async () => {
     setBusy(true);
     const form = new FormData();
     form.append('hair_condition', cond);
     if (before) form.append('before', before);
     if (after) form.append('after', after);
-    try { await api(`/customers/history/${h.history_id}`, { method: 'PUT', form }); toast('บันทึกประวัติแล้ว'); setBefore(null); setAfter(null); onSaved(); } catch (e) { toast(e.message, 'error'); } finally { setBusy(false); }
+    try { await api(`/customers/history/${h.history_id}`, { method: 'PUT', form }); toast('บันทึกประวัติแล้ว'); setBefore(null); setAfter(null); onSaved(); return true; } catch (e) { toast(e.message, 'error'); return false; } finally { setBusy(false); }
   };
+  useEffect(() => {
+    if (!dirty) return undefined;
+    unsaved.set(h.history_id, save);
+    return () => { unsaved.delete(h.history_id); };
+  });
   return (
     <div className="rounded-lg border border-stone-200 p-3">
       {/* สูตรอ่านอย่างเดียว: เปลี่ยนผ่าน "แก้ไขสูตร" เท่านั้น เพื่อให้ตรงกับสต๊อกที่ตัดจริง */}
@@ -409,8 +419,12 @@ function Checkout({ open, session, onClose }) {
   const vouchers = useApi(open ? `/customers/${session.customer_id}/vouchers` : null);
   const promos = useApi(open ? '/promotions?active=1' : null);
   const [voucherId, setVoucherId] = useState('');
-  const [promoId, setPromoId] = useState('');
-  const [method, setMethod] = useState('CASH');
+  // บิลแก้ไข: เริ่มจากโปรโมชันและวิธีจ่ายของบิลเดิม (เดิมหายเงียบ ๆ เสี่ยงเก็บเงินเกิน)
+  const before = session.corrects;
+  const [promoId, setPromoId] = useState(before?.promo_id ? String(before.promo_id) : '');
+  const [method, setMethod] = useState(before?.payment_method && before.payment_method !== 'VOUCHER' ? before.payment_method : 'CASH');
+  const promoGone = Boolean(before?.promo_id && promos.data && !promos.data.some((p) => p.promo_id === before.promo_id));
+  useEffect(() => { if (promoGone) setPromoId((cur) => (cur === String(before.promo_id) ? '' : cur)); }, [promoGone]); // eslint-disable-line react-hooks/exhaustive-deps
   const [quote, setQuote] = useState(null);
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -463,6 +477,7 @@ function Checkout({ open, session, onClose }) {
               {promos.data?.map((p) => <option key={p.promo_id} value={p.promo_id}>{p.promo_name}</option>)}
             </select>
           </Field>
+          {promoGone && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" role="note">บิลเดิมใช้โปรโมชัน “{before.promo_name}” ซึ่งตอนนี้ใช้ไม่ได้แล้ว — ตรวจยอดก่อนรับเงิน</p>}
           {quote && (
             <dl className="space-y-1 rounded-lg bg-stone-50 p-3 text-sm">
               <div className="flex justify-between"><dt>ราคารวม</dt><dd>{baht(quote.total)}</dd></div>

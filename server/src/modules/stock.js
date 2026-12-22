@@ -90,9 +90,9 @@ router.post('/products/:id/adjust', requireStaff(), ah(async (req, res) => {
     quantity: num.max(MAX_NUMERIC_10_2, big).min(-MAX_NUMERIC_10_2, big).refine((v) => v !== 0, 'จำนวนต้องไม่เป็น 0'),
     reason: z.string().trim().min(1, 'ต้องระบุเหตุผล').max(500),
   }), req.body);
-  let delta = d.quantity;
-  if (d.type === 'PURCHASE') delta = Math.abs(d.quantity);
-  if (d.type === 'DAMAGE') delta = -Math.abs(d.quantity);
+  // ติดลบได้เฉพาะ "ปรับยอด" — เดิม -1 ถูกกลับเป็น +1 เงียบ ๆ
+  if (d.type !== 'ADJUST' && d.quantity < 0) throw badRequest('จำนวนต้องมากกว่า 0');
+  const delta = d.type === 'DAMAGE' ? -d.quantity : d.quantity;
   if (delta < 0 && !['manager', 'admin'].includes(req.user.role)) throw badRequest('การลดสต๊อกต้องเป็น Manager ขึ้นไป');
 
   const r = await withTransaction(async (db) => {

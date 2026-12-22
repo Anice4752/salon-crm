@@ -17,10 +17,12 @@
     event.preventDefault();
     button.disabled = true;
     status.textContent = 'กำลังเข้าสู่ระบบ…';
+    const typed = document.getElementById('login-identifier').value.trim();
+    const identifier = typed.includes('@') ? typed : typed.replace(/[\s-]/g, ''); // 081-234-5678 ใช้ได้
     try {
       const session = await window.SalonApi.api('/auth/customer/login', {
         method: 'POST', auth: false,
-        body: { identifier: document.getElementById('login-identifier').value.trim(), password: document.getElementById('login-password').value },
+        body: { identifier, password: document.getElementById('login-password').value },
       });
       window.SalonApi.saveSession(session);
       location.href = next;

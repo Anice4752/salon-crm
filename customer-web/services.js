@@ -61,10 +61,9 @@
   }
 
   function updateFilters() {
-    const query = search.value.trim().toLocaleLowerCase('th');
     let visible = 0;
     grid.querySelectorAll('[data-service-category]').forEach((card) => {
-      card.hidden = !(category === 'all' || card.dataset.serviceCategory === category) || !card.dataset.serviceSearch.toLocaleLowerCase('th').includes(query);
+      card.hidden = !(category === 'all' || card.dataset.serviceCategory === category) || !window.SalonBookingSearch.matches(card.dataset.serviceSearch, search.value);
       if (!card.hidden) visible++;
     });
     filterBox.querySelectorAll('[data-service-filter]').forEach((b) => { const on = b.dataset.serviceFilter === category; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, authStore, isSessionExpired, netStatus } from '../lib/api.js';
 import { useBusy } from '../lib/hooks.js';
+import { leaveGuard } from '../lib/leave-guard.js';
 import { ErrorText, Field, Modal } from './ui.jsx';
 
 /** ล็อกอินหมดอายุ: ถามรหัสใหม่ทับหน้าเดิม ฟอร์มที่กรอกค้างไว้ยังอยู่ — ล็อกอินเป็นคนอื่น = เริ่มที่หน้าโต๊ะ (ไม่ส่งฟอร์มของคนเดิม) */
@@ -22,8 +23,10 @@ export default function ReLogin() {
     try {
       const before = authStore.get()?.user?.sub;
       const next = await api('/auth/staff/login', { method: 'POST', body: f });
+      const other = next.user.sub !== before;
+      if (other) leaveGuard().release(); // ไม่ให้คำถาม "ออกโดยไม่บันทึก" ของคนเดิมขวางการไปหน้าโต๊ะ
       authStore.set(next);
-      if (next.user.sub !== before) { window.location.assign('/tables'); return; }
+      if (other) { window.location.assign('/tables'); return; }
       netStatus.dispatchEvent(new CustomEvent('change', { detail: { online: true } })); // ให้หน้าที่เปิดอยู่โหลดข้อมูลใหม่
     } catch (e) { setErr(e); }
   };

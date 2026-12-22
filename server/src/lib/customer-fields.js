@@ -1,6 +1,10 @@
 // ช่องข้อมูลลูกค้าที่เพิ่มมากับเว็บลูกค้า (customer-web) — ใช้ร่วมกันตอนสมัครและตอนแก้ข้อมูลตัวเอง
 import { z } from 'zod';
 import { conflict } from './errors.js';
+import { todayInBangkok } from './birthday.js';
+
+/** วันเกิด: วันที่จริง และไม่ใช่วันในอนาคต */
+export const dobSchema = z.string().date().refine((v) => v <= todayInBangkok(), 'วันเกิดต้องไม่เป็นวันในอนาคต');
 
 export const PROFILE_FIELDS = [
   'email', 'nickname', 'line_id', 'facebook', 'discovery_source', 'referrer_name',
