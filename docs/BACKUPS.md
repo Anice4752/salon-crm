@@ -43,6 +43,8 @@
 | 29 | 22 ธ.ค. 2026 | `backup/before-final-recheck` | `33c9df0` | `salon-crm-before-final-recheck-33c9df0.zip` + `neon-data-before-final-recheck-2026-12-22.json` + `neon-schema-before-final-recheck-2026-12-22.json` | ก่อนล้าง Neon เพื่อตรวจใหญ่รอบสุดท้าย — ไฟล์ JSON คือข้อมูลทั้งหมดก่อนล้าง (31 ตาราง ~2.6 MB) และไฟล์ schema คือโครงสร้างตาราง/คอนสเตรนต์/ดัชนี |
 | 30 | 22 ธ.ค. 2026 | `backup/before-bugfix-recheck` | `5e2db30` | `salon-crm-before-bugfix-recheck-5e2db30.zip` + `neon-data-before-bugfix-recheck.json` + `neon-schema-before-bugfix-recheck.json` | ก่อนแก้บั๊ก BUG-01..18 จากรายงาน RECHECK-2026-12 (แก้โค้ดแอป) — Neon ตอนนี้เป็นข้อมูลทดสอบที่เทสทิ้งไว้ |
 | 31 | 22 ธ.ค. 2026 | `release/bugfix-recheck` | (commit ที่ tag ชี้ = commit เอกสารล่าสุดของแบรนช์ `fix/recheck-bugs`) | `salon-crm-release-bugfix-recheck-<sha7>.zip` (sha7 = commit ที่ tag ชี้) | แก้ BUG-01..18 ครบ (ยังไม่ push) · เซิร์ฟเวอร์ 222/222 · e2e `run-8` ตกเฉพาะ @UX · Neon มี migration 3 ไฟล์ของรอบนี้แล้ว (ดูตารางด้านล่าง) · UX-01..21 ยังไม่แก้ |
+| 32 | 22 ธ.ค. 2026 | `backup/before-ux-round` | `7b1cdd8` | `salon-crm-before-ux-round.zip` + `neon-data-before-ux-round.json` + `neon-schema-before-ux-round.json` | ก่อนแก้ UX-01..21 |
+| 33 | 22 ธ.ค. 2026 | `release/ux-round` | (commit ที่ tag ชี้) | `salon-crm-release-ux-round-<sha7>.zip` | UX-01..21 + บั๊กจากรีวิวรอบ 2 (ยังไม่ push) — ดู `CHANGES-2026-12.md` ข้อ 27 |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
@@ -96,9 +98,12 @@
 ### ปรับสต๊อกนับเป็นขวด — `release/stock-adjust-packs` (= จุดสำรองที่ 19)
 - กล่อง "รับเข้า/ปรับ" นับเป็นขวด/แพ็กได้ทุกประเภท และปิดกล่องแล้วค่าที่กรอกหาย (`CHANGES-2026-12.md` ข้อ 18)
 
-### แก้บั๊กรอบตรวจใหญ่ — `release/bugfix-recheck` (= จุดสำรองที่ 31, ปัจจุบัน)
+### แก้บั๊กรอบตรวจใหญ่ — `release/bugfix-recheck` (= จุดสำรองที่ 31)
 - แก้ BUG-01..18 จาก `docs/RECHECK-2026-12.md` (ถอยบิลขายแพ็กเกจ, แก้ Preset ที่ใช้แล้ว, ตรวจบัญชีพนักงานทุก request, วันที่โปรโมชัน, error 500 → 400 ภาษาไทย, ลูกค้านั่งสองโต๊ะ, เปิดนัดที่ยกเลิก/เลื่อนนัด, ตรวจ `SHOP_HOURS` ฯลฯ) — รายละเอียด commit ต่อบั๊กอยู่ในหัวไฟล์รายงาน
 - ฐานข้อมูล: migration 3 ไฟล์ `2026-12-22-*.sql` รันบน Neon แล้ว (ดูตารางด้านล่าง) · UX-01..21 ยังไม่แก้
+
+### ใช้งานง่ายขึ้นรอบใหญ่ — `release/ux-round` (= จุดสำรองที่ 33, ปัจจุบัน, ยังไม่ push)
+- UX-01..21 + บั๊กจากรีวิวรอบ 2 (`CHANGES-2026-12.md` ข้อ 27) · ไม่มี migration
 
 ---
 
@@ -121,6 +126,7 @@ git ย้อนได้แค่โค้ด ฐานข้อมูลบน
 | 22 ธ.ค. 2026 | เพิ่ม `customer_vouchers.sold_order_id` + index (`server/src/db/migrations/2026-12-22-package-sale-link.sql`, BUG-06 ถอยบิลขายแพ็กเกจ) — เพิ่มอย่างเดียว บัตรเดิมเป็น NULL (ไม่ผูกบิล) โค้ดเวอร์ชันเก่าบน Render ยังใช้ได้ | โค้ดเวอร์ชันเก่าไม่ใช้ช่องนี้ ปล่อยไว้ได้; ลบจริง: `DROP INDEX idx_customer_vouchers_sold_order; ALTER TABLE customer_vouchers DROP COLUMN sold_order_id;` ข้อมูลก่อนเปลี่ยนอยู่ในจุดสำรองแถวที่ 30 |
 | 22 ธ.ค. 2026 | เปลี่ยน FK `service_chemical_usages.preset_item_id` เป็น `ON DELETE SET NULL` (`server/src/db/migrations/2026-12-22-preset-item-fk.sql`, BUG-18 แก้/ลบรายการใน Preset ที่เคยใช้แล้ว) — ผ่อนเงื่อนไขอย่างเดียว ไม่ลบข้อมูล รันซ้ำได้ โค้ดเวอร์ชันเก่าบน Render ยังใช้ได้ | ย้อน: `ALTER TABLE service_chemical_usages DROP CONSTRAINT service_chemical_usages_preset_item_id_fkey; ALTER TABLE service_chemical_usages ADD CONSTRAINT service_chemical_usages_preset_item_id_fkey FOREIGN KEY (preset_item_id) REFERENCES preset_items(preset_item_id);` ข้อมูลก่อนเปลี่ยนอยู่ในจุดสำรองแถวที่ 30 |
 | 22 ธ.ค. 2026 | เพิ่ม unique index บางส่วน `uq_open_session_per_customer` บน `service_sessions(customer_id)` เฉพาะ Session ที่ OPEN มีโต๊ะ (`server/src/db/migrations/2026-12-22-open-session-per-customer.sql`, BUG-09 ลูกค้าคนเดียวนั่งสองโต๊ะ) — เพิ่มข้อบังคับอย่างเดียว ตรวจแล้วว่าไม่มีแถวซ้ำใน Neon (SELECT อ่านอย่างเดียว) โค้ดเวอร์ชันเก่าบน Render ยังใช้ได้ | ย้อน: `DROP INDEX uq_open_session_per_customer;` ข้อมูลก่อนเปลี่ยนอยู่ในจุดสำรองแถวที่ 30 |
+| 22 ธ.ค. 2026 | ล้าง Neon ทั้งหมดและใส่ข้อมูลทดสอบชุดใหม่ (เจ้าของร้านสั่ง) — ลูกค้า 63 บิล 155 นัด 43 รูป 24 · รอบแรก `db:demo` หยุดกลางทางเพราะเน็ตช้า จึงคัดลอกจากฐานในเครื่องด้วย `e2e/scripts/copy-seed-to-neon.mjs` (ทรานแซกชันเดียว เทียบทุกตารางก่อน commit) | ข้อมูลก่อนล้างอยู่ใน `neon-data-before-ux-reseed-final.json` (มี PO-20261222-NYDF) · ข้อมูลชุดใหม่ `neon-data-after-ux-reseed.json` |
 
 ถ้าต้องการย้อนฐานข้อมูลทั้งก้อน ใช้ฟีเจอร์ Restore (point-in-time) ในหน้า Neon Console ได้ภายในช่วงเวลาที่แผนของคุณเก็บประวัติไว้
 

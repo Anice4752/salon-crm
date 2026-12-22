@@ -4,9 +4,16 @@
 
 ## 1. ตอนนี้อยู่ตรงไหน
 
-- **22 ธ.ค. 2026 (ล่าสุด) — แก้บั๊ก BUG-01..18 ครบแล้ว แบรนช์ `fix/recheck-bugs` (จาก `5e2db30`) รวมเข้า `main` ในเครื่องแล้ว (fast-forward, ลบแบรนช์แล้ว) — push แล้ว 22 ธ.ค. (d22fd0e..7b9b52e) ตามคำสั่งเจ้าของร้าน · API บน Render เป็นโค้ดใหม่แล้ว**
+- **22 ธ.ค. 2026 (ล่าสุด) — แบรนช์ `feat/ux-round`: แก้ UX-01..21 + บั๊กจากรีวิวรอบ 2 เสร็จ commit ในเครื่อง ยังไม่ push รอเจ้าของร้านทดสอบ** (รายการทดสอบ: `docs/CHANGES-2026-12.md` ข้อ 27)
+  - ข้อเสนอปรับการออกแบบ D1–D15 และคำถาม 3 ข้อ รอเจ้าของร้านเลือก: `docs/UX-REVIEW-2026-12.md`
+  - รันเทสหน้าจอทั้งชุดในเครื่อง ไม่แตะ Neon: เปิด `node C:/D_Drive/salon-crm-testdb/start.mjs` แล้ว `bash e2e/scripts/run-local.sh` (แบ่ง 5 ส่วนพร้อมกัน ผลอยู่ `e2e/test-results-logs/`)
+  - ใส่ข้อมูลทดสอบใหม่บน Neon ให้ใช้ `e2e/scripts/copy-seed-to-neon.mjs` (ราว 15 วินาที ล้มเหลว = ข้อมูลเดิมอยู่ครบ) แทน `db:demo` ตรง ๆ ที่ใช้เวลานานและหยุดกลางทางได้ · dump ก่อนทุกครั้ง
+  - เทสเซิร์ฟเวอร์ใน `tables-staff.test.js` ข้ามเอง 4 ข้อถ้ารันหลัง 22:30 — ต้องรันซ้ำตอนอื่น
+  - เทส customer-web ต้องรันจากในโฟลเดอร์: `cd customer-web && node --test tests/*.cjs`
+
+- **22 ธ.ค. 2026 — แก้บั๊ก BUG-01..18 ครบแล้ว แบรนช์ `fix/recheck-bugs` (จาก `5e2db30`) รวมเข้า `main` ในเครื่องแล้ว (fast-forward, ลบแบรนช์แล้ว) — push แล้ว 22 ธ.ค. (d22fd0e..7b9b52e) ตามคำสั่งเจ้าของร้าน · API บน Render เป็นโค้ดใหม่แล้ว**
   - **ฐานทดสอบ `salon_test` (port 5433) เข้ารหัส WIN874** ทำให้ `formula.test.js` ตก 5 ข้อถ้าชี้ `DATABASE_URL` มาที่นี่ (เก็บ `→` ไม่ได้) — สร้างฐานด้วย `TEMPLATE template0 ENCODING 'UTF8'` แล้วผ่าน 222/222
-  - ตาราง "บั๊ก → commit → เทส" และรายการที่ต้องทำก่อน push/ใช้งานจริง อยู่ที่หัวไฟล์ `docs/RECHECK-2026-12.md` หัวข้อ "สถานะการแก้" · **UX-01..21 ยังเปิดอยู่ = งานรอบถัดไป**
+  - ตาราง "บั๊ก → commit → เทส" และรายการที่ต้องทำก่อน push/ใช้งานจริง อยู่ที่หัวไฟล์ `docs/RECHECK-2026-12.md` หัวข้อ "สถานะการแก้" 
   - ผลเทส: e2e `e2e/results/run-8.txt` ผ่านทุกข้อ `@BUG` (ที่ตกคือ `@UX` ตามคาด) · เซิร์ฟเวอร์ 222/222 · customer-web 93/93 · web 68/68
   - **ตั้งค่า Render:** `SHOP_NAME=MY88 SALON` · Neon รัน migration 3 ไฟล์ไปแล้ว (package-sale-link, preset-item-fk, open-session-per-customer) — แพ็กเกจที่ขายก่อน push ไม่ผูกบัตร
   - **เทสเซิร์ฟเวอร์ต้องมีฐานทดสอบ:** `node C:/D_Drive/salon-crm-testdb/start.mjs` (port 5433, รอคำว่า READY) แล้ว `cd server && TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/salon_test LINE_CHANNEL_ACCESS_TOKEN= CLOUDINARY_URL= npm test` · ห้ามชี้ไป Neon · ก่อนมีข้อมูลจริง ต้องย้ายเทสเก่าที่ยังใช้ Neon (photos, health-records, history-notes ฯลฯ) ไป `TEST_DATABASE_URL` ด้วย
@@ -47,7 +54,7 @@
 
 ## 3. งานเล็กที่ยังไม่แก้ (จาก review)
 
-> 22 ธ.ค.: BUG-01..18 แก้ครบและรวมเข้า main แล้ว (ดูหัวข้อสถานะใน `docs/RECHECK-2026-12.md`) · UX-01..21 ยังไม่ทำ (รอเจ้าของร้านเลือก) · ผลตรวจทั้งแบรนช์ของหัวหน้างาน (คัดเรื่องเล็ก 39 ข้อ) เก็บที่ `C:\D_Drive\salon-crm-backups\final-review-bugfix-recheck-c7acc91.md`
+> 22 ธ.ค.: BUG-01..18 แก้ครบและรวมเข้า main แล้ว (ดูหัวข้อสถานะใน `docs/RECHECK-2026-12.md`) · UX-01..21 แก้แล้วใน `feat/ux-round` · ผลตรวจทั้งแบรนช์ของหัวหน้างาน (คัดเรื่องเล็ก 39 ข้อ) เก็บที่ `C:\D_Drive\salon-crm-backups\final-review-bugfix-recheck-c7acc91.md`
 
 - เปิดนัดสถานะ DONE กลับมา ไม่ตรวจเวลาเปิดร้าน/นัดซ้อน (ตรวจเฉพาะนัด CANCELLED) (`server/src/modules/booking.js:296`)
 - BUG-16 ยังไม่มีเทสกรณีลูกค้าเปลี่ยนไปเลือกคนที่ไม่ใช่ช่าง (ฐานทดสอบมี Manager คนเดียว)
