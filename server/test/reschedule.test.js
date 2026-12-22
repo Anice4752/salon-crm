@@ -136,3 +136,23 @@ test('my appointments list carries the booking length so the reschedule form can
   const mine = r.body.find((x) => x.appointment_id === a.appointment_id);
   assert.equal(mine.total_minutes, two.reduce((s, x) => s + Number(x.m), 0));
 });
+
+test('rescheduling keeps a booked stylist who is not on the stylist list, e.g. a manager (BUG-16)', async () => {
+  const svc = await short();
+  const { rows: [mgr] } = await pool.query(`SELECT s.staff_id FROM staff s JOIN roles r USING (role_id) WHERE r.role_name='manager' AND s.is_active ORDER BY s.staff_id LIMIT 1`);
+  const id = await customer();
+  const { rows: [a] } = await pool.query(
+    `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, status) VALUES ($1,$2,$3,$4::timestamp,'CONFIRMED') RETURNING appointment_id`,
+    [id, svc.service_id, mgr.staff_id, `${MON} 11:00:00`]);
+  const r = await move(id, a.appointment_id, { appointment_time: at('13:00') });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.staff_id, mgr.staff_id);
+  // เลือกช่างใหม่ที่ไม่อยู่ในรายชื่อช่าง ยังถูกปฏิเสธ
+  const bad = await move(id, a.appointment_id, { appointment_time: at('14:00'), staff_id: mgr.staff_id });
+  assert.equal(bad.status, 200, 'sending the same stylist back is not a change');
+  const { rows: [other] } = await pool.query(`SELECT s.staff_id FROM staff s JOIN roles r USING (role_id) WHERE r.role_name='manager' AND s.is_active AND s.staff_id<>$1 ORDER BY s.staff_id LIMIT 1`, [mgr.staff_id]);
+  if (other) {
+    const r2 = await move(id, a.appointment_id, { appointment_time: at('15:00'), staff_id: other.staff_id });
+    assert.equal(r2.status, 400, JSON.stringify(r2.body));
+  }
+});

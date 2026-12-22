@@ -293,7 +293,13 @@ router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
     const minutes = await bookingMinutes(db, serviceIds);
     // ตรวจเฉพาะตอนย้ายช่าง หรือเปิดนัดที่ยกเลิก/เสร็จแล้วกลับมา — ยืนยันนัดเดิมไม่ต้องตรวจ
     if (active(status) && (staffId !== old.staff_id || !active(old.status))) {
-      await assertBookable(db, { start: old.appointment_time, minutes, staffId, excludeId: old.appointment_id });
+      // เปิดนัดที่ยกเลิกกลับมา = เหมือนจองใหม่: ตรวจเวลาเปิดร้านและนัดอื่นของลูกค้าคนเดียวกันด้วย
+      const reopening = old.status === 'CANCELLED';
+      if (reopening) {
+        const { rows: [{ local }] } = await db.query(`SELECT to_char(appointment_time, 'YYYY-MM-DD HH24:MI:SS') AS local FROM appointments WHERE appointment_id=$1`, [old.appointment_id]);
+        assertWithinHours(local, minutes);
+      }
+      await assertBookable(db, { start: old.appointment_time, minutes, staffId, excludeId: old.appointment_id, customerId: reopening ? old.customer_id : null });
     }
     // ย้ายโต๊ะ หรือเปิดนัดที่มีโต๊ะกลับมา → โต๊ะต้องว่าง; หมวดไม่ตรง = เตือน
     let warning = null;

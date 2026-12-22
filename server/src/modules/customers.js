@@ -292,7 +292,7 @@ meRouter.patch('/appointments/:id', ah(async (req, res) => {
     const old = await myAppointment(db, Number(req.params.id), req.user.sub, true);
     if (!['PENDING', 'CONFIRMED'].includes(old.status) || new Date(old.appointment_time) < new Date()) throw badRequest('เลื่อนนัดนี้ไม่ได้');
     const staffId = d.staff_id !== undefined ? d.staff_id : old.staff_id;
-    if (staffId != null && !(await listStylists(db)).some((s) => s.staff_id === staffId)) throw badRequest('เลือกช่างไม่ถูกต้อง');
+    if (staffId != null && staffId !== old.staff_id && !(await listStylists(db)).some((s) => s.staff_id === staffId)) throw badRequest('เลือกช่างไม่ถูกต้อง');
     const serviceIds = await myServiceIds(db, old);
     const minutes = await bookingMinutes(db, serviceIds);
     assertWithinHours(start, minutes);

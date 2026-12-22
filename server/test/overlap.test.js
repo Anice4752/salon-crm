@@ -200,3 +200,25 @@ test('staff cannot create an appointment that overlaps the same customer', async
   assert.equal(r.status, 409, JSON.stringify(r.body));
   assert.equal(r.body.error.code, 'DUPLICATE_APPOINTMENT');
 });
+
+test('reopening a cancelled booking re-checks the customer\'s other bookings and the shop hours (BUG-15)', async () => {
+  const { short } = await services();
+  const id = await customer();
+  const post = (body) => request(app).post('/api/me/appointments').set(auth(id)).send(body);
+  // คนละโต๊ะ เพื่อให้เหลือแค่กฎ "ลูกค้าคนเดียวกันจองเวลาซ้อน" ที่จับได้
+  const first = await post({ service_ids: [short.service_id], appointment_time: at('11:00'), table_mode: 'manual', table_number: 'ZO1' });
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  await request(app).post(`/api/me/appointments/${first.body.appointment_id}/cancel`).set(auth(id));
+  assert.equal((await post({ service_ids: [short.service_id], appointment_time: at('11:00'), table_mode: 'manual', table_number: 'ZO2' })).status, 201);
+  const staff = await staffAuth();
+  const reopen = await request(app).patch(`/api/appointments/${first.body.appointment_id}`).set(staff).send({ status: 'CONFIRMED' });
+  assert.equal(reopen.status, 409, JSON.stringify(reopen.body));
+  assert.equal(reopen.body.error.code, 'DUPLICATE_APPOINTMENT');
+  // นอกเวลาเปิดร้าน: นัดที่ยกเลิกไว้ตอน 03:00
+  const { rows: [night] } = await pool.query(
+    `INSERT INTO appointments (customer_id, service_id, appointment_time, status) VALUES ($1,$2,$3::timestamp,'CANCELLED') RETURNING appointment_id`,
+    [id, short.service_id, `${DAY} 03:00:00`]);
+  const closed = await request(app).patch(`/api/appointments/${night.appointment_id}`).set(staff).send({ status: 'CONFIRMED' });
+  assert.equal(closed.status, 400, JSON.stringify(closed.body));
+  assert.equal(closed.body.error.code, 'OUTSIDE_HOURS');
+});
