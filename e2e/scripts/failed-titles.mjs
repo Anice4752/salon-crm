@@ -11,7 +11,8 @@ let passed = 0;
 let flaky = 0;
 function walk(suite, file, chain) {
   const here = suite.file ? suite.file : file;
-  const names = suite.title && suite.title !== here ? [...chain, suite.title] : chain;
+  const isFile = !suite.title || suite.title.replaceAll('\\', '/') === String(here).replaceAll('\\', '/') || /\.spec\.mjs$/.test(suite.title);
+  const names = isFile ? chain : [...chain, suite.title];
   for (const spec of suite.specs ?? []) {
     for (const t of spec.tests) {
       total += 1;

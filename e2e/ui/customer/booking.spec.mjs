@@ -112,6 +112,8 @@ test.describe('customer booking @customer', () => {
     await expect(page.locator('#duration-hint')).toContainText('เสร็จก่อนร้านปิด');
 
     // tampered draft (hand-edited sessionStorage / stale tab) -> summary -> confirm: refused with a Thai message + link back
+    // leave booking.html first: its own late table/time refresh calls saveDraft() and would overwrite the tampered draft
+    await page.goto('/about.html');
     await page.evaluate(([k, d]) => sessionStorage.setItem(k, JSON.stringify(d)), [DRAFT, {
       serviceIds: CLOSE_SVCS, staffId: null, date: late.date, time: late.time, tableMode: 'auto', tableNumber: null, note: '' }]);
     await page.goto('/booking-summary.html');

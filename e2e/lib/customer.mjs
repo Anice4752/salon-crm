@@ -59,13 +59,14 @@ export async function customerApi(playwright, apiUrl, session) {
 /**
  * First bookable slot (>= from) where `minutes` fits the shop hours AND the stylist (optional) and at
  * `tables` (optional list of table numbers) are free right now in the DB, using the same rules as the server.
- * Looks at up to 60 candidate slots, so repeated runs / other tests' bookings never make it flaky.
+ * Looks at up to 240 candidate slots (~12 opening days): the suite keeps its bookings in the DB (trial data is
+ * kept on purpose), so after many runs the first days are full - especially for one fixed stylist.
  */
 export async function freeSlot(db, { minutes, staffId = null, tables = [], from, skip = 0 }) {
   const stylists = new Set((await db.query(`SELECT s.staff_id FROM staff s JOIN roles r USING (role_id) WHERE s.is_active AND r.role_name IN ('staff','admin')`)).rows.map((r) => r.staff_id));
   let cursor = from;
   let seen = 0;
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     const slot = nextOpenSlot({ minutes, from: cursor });
     const start = `${slot.date} ${slot.time}:00`;
     const { rows } = await db.query(

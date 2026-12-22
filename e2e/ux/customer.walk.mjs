@@ -90,7 +90,7 @@ test.describe.serial('UX walk: customer @customer', () => {
   test('job 2: reschedule the booking from the account page (phone)', async ({ page, db, api, guard }) => {
     test.setTimeout(180_000);
     guard.allow(/401/);
-    test.skip(!apptId, 'job 1 did not book');
+    expect(apptId, 'job 1 must have booked first (serial walk)').toBeTruthy();
     const slot2 = await freeSlot(db, { minutes: 75, skip: 3 });
     const w = walker(page, 'job2-customer-reschedule');
     // the customer comes back later: open the home page, still logged in (localStorage kept from job 1? no:

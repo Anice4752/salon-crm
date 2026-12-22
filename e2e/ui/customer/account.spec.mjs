@@ -102,22 +102,28 @@ test.describe('customer account @customer', () => {
     const otherApi = await customerApi(playwright, API_URL, other.session);
     await book(otherApi, busy, { staff_id: STYLIST });                      // stylist taken at `busy`
     const id = await book(own, mine, { staff_id: STYLIST });
+    const otherId = (await db.query('SELECT appointment_id FROM appointments WHERE customer_id=$1', [other.customerId])).rows[0].appointment_id;
+    try {
+      await page.goto('/account.html#bookings');
+      const item = page.locator(`.account-request-item[data-appointment-id="${id}"]`);
+      await item.getByRole('button', { name: 'เลื่อนนัด' }).click();
+      await page.fill(`#reschedule-date-${id}`, busy.date);
+      await page.locator(`#reschedule-date-${id}`).dispatchEvent('change');
+      const option = page.locator(`#reschedule-time-${id} option[value="${busy.time}"]`);
+      await expect(option).toHaveText(`${busy.time} (ไม่ว่าง)`);
+      await expect(option).toBeDisabled();
 
-    await page.goto('/account.html#bookings');
-    const item = page.locator(`.account-request-item[data-appointment-id="${id}"]`);
-    await item.getByRole('button', { name: 'เลื่อนนัด' }).click();
-    await page.fill(`#reschedule-date-${id}`, busy.date);
-    await page.locator(`#reschedule-date-${id}`).dispatchEvent('change');
-    const option = page.locator(`#reschedule-time-${id} option[value="${busy.time}"]`);
-    await expect(option).toHaveText(`${busy.time} (ไม่ว่าง)`);
-    await expect(option).toBeDisabled();
-
-    // a stale page / hand-made request: the server must still refuse and say why
-    const res = await own.patch(`/api/me/appointments/${id}`, { data: { appointment_time: local(busy) } });
-    expect(res.status()).toBe(409);
-    expect((await res.json()).error.message).toMatch(/ช่าง/);
-    expect((await stamp(id, db)).at).toBe(`${mine.date} ${mine.time}`);
-    await own.dispose(); await otherApi.dispose();
+      // a stale page / hand-made request: the server must still refuse and say why
+      const res = await own.patch(`/api/me/appointments/${id}`, { data: { appointment_time: local(busy) } });
+      expect(res.status()).toBe(409);
+      expect((await res.json()).error.message).toMatch(/ช่าง/);
+      expect((await stamp(id, db)).at).toBe(`${mine.date} ${mine.time}`);
+    } finally {
+      // give the fixed stylist's slots back: every run books two of them and the suite keeps its data
+      await own.post(`/api/me/appointments/${id}/cancel`);
+      await otherApi.post(`/api/me/appointments/${otherId}/cancel`);
+      await own.dispose(); await otherApi.dispose();
+    }
   });
 
   test('cancelling an appointment sets CANCELLED and removes its actions from the list', async ({ page, db, api, playwright }) => {
