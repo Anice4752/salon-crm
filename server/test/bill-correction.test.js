@@ -139,7 +139,12 @@ test('a customer with a pending correction can still be seated at a table', () =
 
 test('only a manager can correct, and a reason is required', async () => {
   const app = createApp();
-  const as = (role) => ({ Authorization: `Bearer ${signAccessToken({ kind: 'staff', sub: 1, role, name: 'ทดสอบ' })}` });
+  // สิทธิ์อ่านจาก DB ทุกคำขอ (BUG-07) จึงต้องใช้พนักงานจริงของแต่ละ role
+  const ids = {};
+  for (const role of ['staff', 'manager']) {
+    ids[role] = (await pool.query("SELECT s.staff_id FROM staff s JOIN roles r USING (role_id) WHERE r.role_name=$1 AND s.is_active ORDER BY s.staff_id LIMIT 1", [role])).rows[0].staff_id;
+  }
+  const as = (role) => ({ Authorization: `Bearer ${signAccessToken({ kind: 'staff', sub: ids[role], role, name: 'ทดสอบ' })}` });
   assert.equal((await request(app).post('/api/orders/1/correct').set(as('staff')).send({ reason: 'คิดผิดนะ' })).status, 403);
   assert.equal((await request(app).post('/api/orders/1/correct').set(as('manager')).send({ reason: '' })).status, 400);
   assert.equal((await request(app).post('/api/orders/2147483000/correct').set(as('manager')).send({ reason: 'คิดผิดนะ' })).status, 404);
