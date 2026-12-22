@@ -230,6 +230,10 @@ test.describe('front desk: customers @staff', () => {
     await dialog.locator('select').nth(1).selectOption({ label: 'โอนเงิน' });
     await dialog.getByRole('button', { name: 'ยืนยันการขาย' }).click();
     await expect(page.getByText('ขายแพ็กเกจแล้ว')).toBeVisible();
+    // the receipt opens by itself; its back button returns to the customer
+    await expect(page).toHaveURL(/\/receipt\/\d+$/);
+    await page.getByRole('link', { name: '← กลับหน้าลูกค้า' }).click();
+    await expect(page).toHaveURL(new RegExp(`/customers/${c.customerId}$`));
 
     const today = bangkokToday();
     const { rows: [card] } = await db.query(

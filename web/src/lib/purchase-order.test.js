@@ -31,3 +31,17 @@ test('pressing the button twice adds nothing new', () => {
   const once = addLowStock([], [shampoo, color]);
   assert.deepEqual(addLowStock(once, [shampoo, color]), once);
 });
+
+test('picking a product by hand fills unit and cost like the ⚡ button and keeps the typed quantity', async () => {
+  const { lineForProduct, changeUnit, zeroCostLines } = await import('./purchase-order.js');
+  const blank = { product_id: '', unit_type: 'PACK', quantity_ordered: 3, unit_cost: 0 };
+  const single = { product_id: 9, pack_size: 1, cost_price: 40 };
+  const pack = { product_id: 1, pack_size: 100, cost_price: 250 };
+  assert.deepEqual(lineForProduct(blank, single), { product_id: '9', unit_type: 'BASE', quantity_ordered: 3, unit_cost: 40 });
+  const line = lineForProduct(blank, pack);
+  assert.equal(line.unit_cost, 250);
+  assert.equal(changeUnit(line, 'BASE', pack).unit_cost, 2.5);
+  assert.equal(changeUnit(changeUnit(line, 'BASE', pack), 'PACK', pack).unit_cost, 250);
+  assert.equal(changeUnit({ ...line, unit_cost: '199' }, 'BASE', pack).unit_cost, '199'); // พิมพ์เอง: ไม่ทับ
+  assert.deepEqual(zeroCostLines([blank, { ...line, unit_cost: '' }, line]), [2]);
+});

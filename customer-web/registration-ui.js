@@ -2,6 +2,7 @@
  * ส่งเข้าระบบร้านจริง POST /api/auth/customer/register (ช่องตาม server lib/customer-fields.js)
  * - ขั้นสุดท้ายต้องติ๊ก 2 ช่อง: ยอมรับข้อกำหนด/นโยบาย (pdpa_consent) และยินยอมเก็บข้อมูลสุขภาพ (health_consent)
  * - คำตอบสุขภาพอ่านด้วย health-form.js (ชุดคำถามเดียวกับหน้าบัญชี) — ข้ามได้ = ส่งคำตอบว่าง แต่ยังต้องยินยอม
+ * - ปุ่ม Back ของเครื่อง = ย้อนทีละขั้น (คำตอบยังอยู่) · ไม่เก็บคำตอบสุขภาพลงเครื่อง เพราะเป็นข้อมูลอ่อนไหว จึงเตือนก่อน Refresh/ออกจากหน้าแทน
  * - วันเกิด: ระบบเก็บเป็นวันที่เต็ม => กรอกช่องใดแล้วต้องครบ วัน เดือน ปี ค.ศ.
  */
 (() => {
@@ -40,6 +41,17 @@
     status.textContent = '';
     if (focus) steps[index].querySelector('h2').focus();
   }
+  // ไปขั้นอื่นพร้อมบันทึกในประวัติเบราว์เซอร์: ไปหน้า = เพิ่มชั้น, ย้อน = ถอยประวัติกลับ (popstate เป็นคนแสดงขั้น)
+  function goStep(index) {
+    if (index > step) { history.pushState({ regStep: index }, ''); showStep(index); }
+    else if (index < step) history.go(index - step);
+  }
+  window.addEventListener('popstate', () => {
+    const index = history.state?.regStep;
+    if (Number.isInteger(index) && steps[index] && index !== step) showStep(index);
+  });
+  let touched = false, done = false;
+  window.addEventListener('beforeunload', (event) => { if (touched && !done) { event.preventDefault(); event.returnValue = ''; } });
   function message(input) {
     if (input.validity.customError) return input.validationMessage;
     if (input.validity.valueMissing) return input.type === 'checkbox' ? 'กรุณาติ๊กเพื่อยืนยัน' : 'กรุณากรอกข้อมูลในช่องนี้';
@@ -88,7 +100,7 @@
   function addGroup(title, fields, editStep) {
     const section = document.createElement('section'), head = document.createElement('div'), h = document.createElement('h3'), edit = document.createElement('button'), dl = document.createElement('dl');
     head.className = 'review-heading'; h.textContent = title; edit.type = 'button'; edit.className = 'review-edit'; edit.textContent = 'แก้ไขข้อมูล';
-    edit.setAttribute('aria-label', 'แก้ไข' + title); edit.addEventListener('click', () => showStep(editStep));
+    edit.setAttribute('aria-label', 'แก้ไข' + title); edit.addEventListener('click', () => goStep(editStep));
     head.append(h, edit); section.append(head);
     fields.forEach(([label, value]) => { const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = label; dd.textContent = value || 'ไม่ได้ระบุ'; row.append(dt, dd); dl.append(row); });
     section.append(dl); review.append(section);
@@ -131,27 +143,35 @@
     updateConditional();
     if (input.name) clearError(input);
   });
-  form.addEventListener('input', (event) => { if (event.target.name) clearError(event.target); });
-  next.addEventListener('click', () => { if (validate(step)) showStep(step + 1); });
-  back.addEventListener('click', () => showStep(step - 1));
+  form.addEventListener('input', (event) => { touched = true; if (event.target.name) clearError(event.target); });
+  next.addEventListener('click', () => { if (validate(step)) goStep(step + 1); });
+  back.addEventListener('click', () => goStep(step - 1));
   document.getElementById('registration-skip-health').addEventListener('click', () => {
     steps[1].querySelectorAll('input,textarea').forEach((input) => { if (input.type === 'radio' || input.type === 'checkbox') input.checked = false; else input.value = ''; });
-    updateConditional(); showStep(2);
+    updateConditional(); goStep(2);
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     // ตรวจทุกขั้นอีกครั้ง (กัน Enter ข้ามขั้น) — ขั้นที่ผิดจะถูกเปิดขึ้นมา
-    for (let i = 0; i < steps.length; i++) { showStep(i, false); if (!validate(i)) return; }
-    showStep(steps.length - 1, false);
+    const last = steps.length - 1;
+    if (step !== last) { next.click(); return; } // Enter ก่อนถึงขั้นสุดท้าย = ปุ่ม "ถัดไป"
+    for (let i = 0; i < steps.length; i++) {
+      showStep(i, false);
+      if (validate(i)) continue;
+      if (i < last) { history.go(i - last); } // ให้ประวัติตรงกับขั้นที่เปิดอยู่
+      return;
+    }
     submit.disabled = true; status.textContent = 'กำลังสมัครสมาชิก…';
     try {
       const session = await window.SalonApi.api('/auth/customer/register', { method: 'POST', auth: false, body: payload() });
       window.SalonApi.saveSession(session);
+      done = true;
       location.href = nextUrl();
     } catch (error) {
       status.textContent = error.message || 'สมัครสมาชิกไม่สำเร็จ กรุณาลองอีกครั้ง';
       submit.disabled = false;
     }
   });
+  history.replaceState({ regStep: 0 }, '');
   updateConditional(); showStep(0, false);
 })();

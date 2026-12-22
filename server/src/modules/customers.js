@@ -104,8 +104,9 @@ router.get('/', requireStaff(), ah(async (req, res) => {
   const digits = q.replace(/\D/g, '');
   const { rows } = await query(
     `SELECT ${PUBLIC_COLS}, ${ALERT_COLS} FROM customers
-      WHERE ($1 <> '' AND phone LIKE $1 || '%') OR customer_name ILIKE '%' || $2 || '%' OR email ILIKE $2 || '%'
-      ORDER BY (phone = $1) DESC, customer_name LIMIT 20`, [digits, q]);
+      WHERE ($1 <> '' AND phone LIKE $1 || '%') OR ($3 AND phone LIKE '%' || $1) OR customer_name ILIKE '%' || $2 || '%' OR email ILIKE $2 || '%'
+      ORDER BY (phone = $1) DESC, customer_name LIMIT 20`,
+    [digits, q, digits.length >= 3 && /^[\d\s-]+$/.test(q)]); // เลขท้ายเบอร์ ("ลงท้าย 1234") เฉพาะเมื่อพิมพ์ตัวเลขล้วน
   res.json(rows.map(withAlertFlag));
 }));
 

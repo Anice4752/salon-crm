@@ -8,14 +8,26 @@ const setOnline = (v) => { if (v !== online) { online = v; netStatus.dispatchEve
 export const OFFLINE_MESSAGE = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';
 const KEY = 'salon-crm-auth';
 
+/** ล็อกอินของพนักงานหมดอายุ: ยังอยู่หน้าเดิม (ฟอร์มที่กรอกไว้ไม่หาย) แล้ว <ReLogin> ถามรหัสใหม่ — event 'session-expired' */
+let expired = false;
+export const isSessionExpired = () => expired;
+function markExpired() {
+  if (authStore.get()?.user?.kind !== 'staff') { authStore.set(null); return; }
+  if (expired) return;
+  expired = true;
+  window.dispatchEvent(new Event('session-expired'));
+}
+// ล็อกอินใหม่จากอีกแท็บแล้ว แท็บนี้ใช้ต่อได้เลย
+if (typeof window !== 'undefined') window.addEventListener?.('storage', (e) => { if (e.key === KEY) { expired = false; window.dispatchEvent(new Event('auth-changed')); } });
+
 export const authStore = {
   get() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } },
-  set(v) { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); window.dispatchEvent(new Event('auth-changed')); },
+  set(v) { expired = false; if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); window.dispatchEvent(new Event('auth-changed')); },
 };
 
 const STATUS_MESSAGE = {
   0: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้',
-  401: 'กรุณาเข้าสู่ระบบใหม่',
+  401: 'หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่',
   403: 'ไม่มีสิทธิ์ทำรายการนี้',
   404: 'ไม่พบข้อมูลที่ต้องการ',
   413: 'ไฟล์ใหญ่เกินไป',
@@ -43,7 +55,7 @@ async function refresh() {
   }).then(async (r) => {
     const body = await r.json().catch(() => ({}));
     // ออกจากระบบเฉพาะเมื่อ token ใช้ไม่ได้จริง — เซิร์ฟเวอร์ยุ่ง (429/5xx) ให้ลองใหม่ได้โดยไม่ต้อง login ใหม่
-    if (!r.ok) { if (r.status === 401 || r.status === 403) authStore.set(null); throw new ApiError(r.status, body); }
+    if (!r.ok) { if (r.status === 401 || r.status === 403) { markExpired(); throw new ApiError(401, {}); } throw new ApiError(r.status, body); }
     authStore.set(body);
     return body;
   }).finally(() => { refreshing = null; });
@@ -51,6 +63,8 @@ async function refresh() {
 }
 
 export async function api(path, { method = 'GET', body, form, retry = true } = {}) {
+  // หมดอายุแล้ว: ไม่ยิงซ้ำ (หน้าโต๊ะดึงข้อมูลทุก 5 วินาที) จนกว่าจะล็อกอินใหม่
+  if (expired && !path.startsWith('/auth/')) throw new ApiError(401, {});
   const auth = authStore.get();
   const headers = {};
   if (auth?.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;

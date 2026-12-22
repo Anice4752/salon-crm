@@ -2,6 +2,7 @@
 // cleanly — guard empty, a visible heading (h1 or [role=heading]), no "undefined"/"NaN"/"[object Object]".
 // Routes mirror web/src/App.jsx; customer pages mirror customer-web/*.html.
 import { test, expect } from '../fixtures.mjs';
+import { CUSTOMER_URL } from '../playwright.config.mjs';
 
 const LEVEL = { staff: 1, manager: 2, admin: 3 };
 const STAFF_ROUTES = [
@@ -103,7 +104,7 @@ test.describe('staff web @staff', () => {
         await expectPage(page);
       });
     }
-    for (const [route, lands] of [['/', /\/login$/], ['/login', /\/login$/], ['/register', /^http:\/\/localhost:5174\/register\.html$/], ['/c/login', /\/c\/login$/], ['/c', /\/c\/login$/]]) {
+    for (const [route, lands] of [['/', /\/login$/], ['/login', /\/login$/], ['/register', new RegExp(`^${CUSTOMER_URL}/register\\.html$`)], ['/c/login', /\/c\/login$/], ['/c', /\/c\/login$/]]) {
       test(title(`anon legacy ${route}`), async ({ page }) => {
         await page.goto(route);
         await expect(page).toHaveURL(lands);

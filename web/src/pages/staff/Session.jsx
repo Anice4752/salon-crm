@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { firstMissing } from '../../lib/missing.js';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
-import { useApi, useBusy } from '../../lib/hooks.js';
+import { useApi, useBusy, useLeaveGuard } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { baht, minutes, PAYMENT_LABEL, qty } from '../../lib/format.js';
 import { orderPresetsForBooking } from '../../lib/presets.js';
@@ -125,6 +125,7 @@ export default function SessionPage() {
               </li>
             ))}
           </ul>
+          {open && s.lines.length > 0 && !can('manager') && <p className="mt-2 rounded-lg bg-stone-50 p-2 text-xs text-stone-600">เลือกผิดรายการ? ให้ผู้จัดการ (Manager) เปิดหน้านี้แล้วเอารายการออกให้ สต๊อกจะคืนอัตโนมัติ</p>}
           <div className="mt-3 flex justify-between border-t border-stone-200 pt-3 font-semibold"><span>รวม</span><span>{baht(s.total_amount)}</span></div>
           {!open && s.order_id && <Link className="btn-secondary mt-3 w-full" to={`/receipt/${s.order_id}`}>ดูใบเสร็จ</Link>}
         </section>
@@ -239,10 +240,12 @@ function ProductSale({ open, sessionId, onClose, onDone }) {
   const [busy, run] = useBusy();
   const sale = async () => {
     setErr(null);
-    try { await api(`/sessions/${sessionId}/products`, { method: 'POST', body: { product_id: Number(pid), quantity: Number(n) } }); onDone(); onClose(); } catch (e) { setErr(e); }
+    try { await api(`/sessions/${sessionId}/products`, { method: 'POST', body: { product_id: Number(pid), quantity: Number(n) } }); onDone(); close(); } catch (e) { setErr(e); }
   };
+  // ปิดกล่อง = ล้างค่าที่เลือกไว้ ไม่ให้ค้างไปขายซ้ำตอนเปิดครั้งหน้า
+  const close = () => { setPid(''); setN(1); setErr(null); onClose(); };
   return (
-    <Modal open={open} title="ขายสินค้าหน้าร้าน" onClose={onClose}>
+    <Modal open={open} title="ขายสินค้าหน้าร้าน" onClose={close} dirty={Boolean(pid)}>
       <div className="space-y-3">
         <Field label="สินค้า">
           <select className="input" value={pid} onChange={(e) => setPid(e.target.value)}>
@@ -303,7 +306,7 @@ function FormulaEditor({ line, sessionId, onClose, onSaved }) {
   };
   const sign = (d, unit) => `${d > 0 ? '+' : '−'}${qty(Math.abs(d), unit)}`;
   return (
-    <Modal open title={`แก้ไขสูตร: ${line.preset_name || line.service_name}`} onClose={onClose} wide>
+    <Modal open title={`แก้ไขสูตร: ${line.preset_name || line.service_name}`} onClose={onClose} wide dirty={changes.length > 0 || Boolean(invalid)}>
       <p className="mb-3 rounded-lg bg-brand-50 p-2 text-sm text-stone-700">ปรับปริมาณที่ใช้จริง ระบบตัดหรือคืนสต๊อกตามส่วนต่าง <b>ยอดบิลไม่เปลี่ยน</b> (ถ้าลูกค้าเพิ่มบริการอื่น ให้เลือก Preset เพิ่ม)</p>
       <ul className="divide-y divide-stone-100">
         {rows.map((r) => {
@@ -358,12 +361,11 @@ function HistoryEditor({ h, onSaved }) {
   const toast = useToast();
   // เตือนเมื่อเลือกรูป/แก้โน้ตแล้วยังไม่กดบันทึก (กันรูป Before/After หาย)
   const dirty = Boolean(before || after) || cond !== (h.hair_condition || '');
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  const { confirm } = useDialog();
+  const nav = useNavigate();
+  useLeaveGuard(dirty, async () => {
+    if (await confirm({ title: 'ออกโดยไม่บันทึก?', message: 'รูปหรือโน้ตที่ยังไม่ได้กด "บันทึกประวัติ" จะหาย', okText: 'ออกและทิ้งข้อมูล', cancelText: 'กลับไปบันทึก', danger: true })) nav('/tables');
+  }, dirty);
   const save = async () => {
     setBusy(true);
     const form = new FormData();

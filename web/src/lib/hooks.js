@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, netStatus } from './api.js';
 import { formDirty, nextDraft } from './draft.js';
+import { leaveGuard } from './leave-guard.js';
 
 /** ชื่อ event ที่หน้าแจ้งเตือนส่งหลัง "อ่านทั้งหมดแล้ว" เพื่อให้กระดิ่งใน Layout โหลดใหม่ทันที */
 export const ALERTS_CHANGED = 'alerts-changed';
@@ -60,6 +61,19 @@ export function useBusy() {
     }
   }, []);
   return [busy, run];
+}
+
+/** ระหว่าง active: ปุ่ม Back เรียก onBack แทนการออกจากหน้า · dirty: Refresh/ปิดแท็บแล้วเบราว์เซอร์ถามก่อน */
+export function useLeaveGuard(active, onBack, dirty = false) {
+  const cb = useRef(onBack);
+  cb.current = onBack;
+  useEffect(() => (active ? leaveGuard().add(() => cb.current?.()) : undefined), [active]);
+  useEffect(() => {
+    if (!active || !dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [active, dirty]);
 }
 
 /** const [f, setF, dirty] = useDraft(); — ใช้แทน useState(null) ของฟอร์มในกล่อง

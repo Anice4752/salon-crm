@@ -151,7 +151,11 @@ export async function receipt(orderId, db = { query }) {
          LEFT JOIN presets p USING (preset_id) LEFT JOIN staff st ON st.staff_id = od.staff_id
         WHERE od.order_id=$1 ORDER BY od.order_detail_id`, [orderId]);
   const { rows: promos } = await db.query('SELECT op.*, p.promo_name FROM order_promotions op JOIN promotions p USING (promo_id) WHERE op.order_id=$1', [orderId]);
-  return { shop_name: config.shopName, receipt_no: `R${String(o.order_id).padStart(6, '0')}`, ...o, lines, promotions: promos };
+  // บิลขายแพ็กเกจ: บัตรที่ขายในบิลนี้ (บัตรที่ขายก่อน 22 ธ.ค. 2026 ไม่ได้ผูกบิล → null)
+  const { rows: [sold] } = await db.query(
+    `SELECT v.voucher_name, sv.service_name, cv.total_uses, cv.expired_at FROM customer_vouchers cv JOIN vouchers v USING (voucher_id)
+       LEFT JOIN services sv ON sv.service_id = cv.service_id WHERE cv.sold_order_id=$1`, [orderId]);
+  return { shop_name: config.shopName, receipt_no: `R${String(o.order_id).padStart(6, '0')}`, ...o, lines, promotions: promos, package_sale: sold ?? null };
 }
 
 router.get('/orders/:id/receipt', requireStaff(), ah(async (req, res) => res.json(await receipt(Number(req.params.id)))));

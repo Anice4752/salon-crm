@@ -182,6 +182,7 @@ test.describe('front desk: walk-ins and table rules @staff', () => {
     await expect(sale.getByRole('alert')).toContainText('คงเหลือ 0');
     expect(await stockOf(db, zeroId)).toBe(0);
     await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'ปิดและทิ้งข้อมูล' }).click(); // a product was chosen, so it asks first
 
     // 4) the same through the API for a normal product: asking for more than exists is refused, not clamped or negative
     const { rows: [few] } = await db.query(`SELECT product_id, current_stock::float AS s FROM products WHERE product_id=14`);

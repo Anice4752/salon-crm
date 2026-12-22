@@ -49,7 +49,8 @@ export default function Reports() {
         </>
       )}
 
-      {tab === 'sales' && sales.data && (
+      {tab === 'sales' && sales.data?.by_day.length === 0 && <section className="card"><Empty>ไม่มีข้อมูล</Empty></section>}
+      {tab === 'sales' && sales.data?.by_day.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="card overflow-x-auto p-0 lg:col-span-2">
             <table className="table"><thead><tr><th scope="col">วันที่</th><th scope="col" className="text-right">บิล</th><th scope="col" className="text-right">ยอดสุทธิ</th></tr></thead>

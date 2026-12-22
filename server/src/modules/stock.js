@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
-import { ah, badRequest, notFound } from '../lib/errors.js';
+import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse, money, requiredPrice, MAX_NUMERIC_10_2 } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
@@ -19,6 +19,13 @@ router.get('/products', requireStaff(), ah(async (req, res) => {
       ORDER BY p.product_name`);
   res.json(rows.map((p) => ({ ...p, stock_status: stockLevel(p.current_stock, p.min_stock_level) })));
 }));
+
+/** บาร์โค้ดซ้ำ: บอกว่าซ้ำกับสินค้าไหน (เดิมขึ้นแค่ "ข้อมูลซ้ำกับที่มีอยู่") */
+async function duplicateBarcode(e, barcode) {
+  if (e.code !== '23505' || !String(e.constraint).includes('barcode')) throw e;
+  const { rows: [p] } = await query('SELECT product_name FROM products WHERE barcode=$1', [barcode]);
+  throw conflict(`บาร์โค้ด ${barcode} ใช้กับสินค้า "${p?.product_name || 'อื่น'}" อยู่แล้ว`);
+}
 
 const productSchema = z.object({
   product_name: z.string().trim().min(1).max(100),
@@ -44,7 +51,7 @@ router.post('/products', requireStaff('admin'), ah(async (req, res) => {
     }
     await audit(db, { staffId: req.user.sub, action: 'CREATE_PRODUCT', targetType: 'products', targetId: p.product_id, newValue: d, ip: req.ip });
     return (await db.query('SELECT * FROM products WHERE product_id=$1', [p.product_id])).rows[0];
-  });
+  }).catch((e) => duplicateBarcode(e, d.barcode));
   res.status(201).json(row);
 }));
 
@@ -63,7 +70,7 @@ router.put('/products/:id', requireStaff('admin'), ah(async (req, res) => {
       [d.product_name, d.barcode, d.category_id ?? null, d.unit, d.pack_unit ?? null, d.pack_size, d.price, d.cost_price ?? null, d.min_stock_level, old.product_id]);
     await audit(db, { staffId: req.user.sub, action: 'UPDATE_PRODUCT', targetType: 'products', targetId: p.product_id, oldValue: old, newValue: p, ip: req.ip });
     return p;
-  });
+  }).catch((e) => duplicateBarcode(e, d.barcode));
   res.json(row);
 }));
 

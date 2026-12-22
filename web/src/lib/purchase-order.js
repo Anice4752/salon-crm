@@ -9,3 +9,25 @@ export function addLowStock(items, low) {
   const inList = new Set(items.map((x) => Number(x.product_id)).filter(Boolean));
   return [...items, ...low.filter((p) => !inList.has(Number(p.product_id))).map(lowStockLine)];
 }
+
+/** ราคาทุนต่อหน่วยที่สั่ง: cost_price เป็นราคาต่อแพ็ก → สั่งเป็นหน่วยย่อยหารด้วยจำนวนต่อแพ็ก */
+export function defaultCost(p, unitType) {
+  const cost = Number(p?.cost_price || 0);
+  if (unitType === 'PACK' || !(Number(p?.pack_size) > 1)) return cost;
+  return Math.round((cost / Number(p.pack_size)) * 100) / 100;
+}
+
+/** เลือกสินค้าในบรรทัด: เติมหน่วยและราคาทุนเหมือนปุ่ม ⚡ (คงจำนวนที่กรอกไว้) */
+export function lineForProduct(line, p) {
+  if (!p) return { ...line, product_id: '' };
+  return { ...lowStockLine(p), product_id: String(p.product_id), quantity_ordered: line.quantity_ordered };
+}
+
+/** เปลี่ยนหน่วย: ปรับราคาตาม เฉพาะเมื่อยังเป็นราคาที่ระบบเติมให้ (ราคาที่พิมพ์เองไม่ถูกทับ) */
+export function changeUnit(line, unitType, p) {
+  const untouched = p && Number(line.unit_cost) === defaultCost(p, line.unit_type);
+  return { ...line, unit_type: unitType, unit_cost: untouched ? defaultCost(p, unitType) : line.unit_cost };
+}
+
+/** ลำดับ (เริ่มที่ 1) ของบรรทัดที่เลือกสินค้าแล้วแต่ราคาเป็น 0 */
+export const zeroCostLines = (items) => items.flatMap((x, i) => (x.product_id && !(Number(x.unit_cost) > 0) ? [i + 1] : []));

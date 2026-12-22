@@ -69,7 +69,7 @@ export default function CustomerPicker({ value, onChange, onDirtyChange }) {
   return (
     <div className="space-y-2">
       {notice && <div className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800" role="status">{notice}</div>}
-      <input className="input" autoFocus aria-label="ค้นหาลูกค้า" placeholder="ค้นหาด้วยเบอร์โทรหรือชื่อ…" inputMode="search" value={q} onChange={(e) => { setQ(e.target.value); setNotice(''); }} />
+      <input className="input" autoFocus aria-label="ค้นหาลูกค้า" placeholder="เบอร์โทร (หรือ 4 ตัวท้าย) หรือชื่อ…" inputMode="search" value={q} onChange={(e) => { setQ(e.target.value); setNotice(''); }} />
       <div className="max-h-64 space-y-1 overflow-y-auto">
         {state === 'results' && <div className="px-1 text-xs text-stone-600">แตะชื่อเพื่อเลือกลูกค้า</div>}
         {state === 'results' && list.map((c) => (

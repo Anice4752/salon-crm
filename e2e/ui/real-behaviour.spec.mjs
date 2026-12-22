@@ -407,6 +407,7 @@ test.describe('real behaviour: two tabs on one bill @staff', () => {
 
     // tab B (stale): press checkout again -> no second bill
     await tabB.keyboard.press('Escape');
+    await tabB.getByRole('button', { name: 'ปิดและทิ้งข้อมูล' }).click(); // a product was chosen, so it asks first
     await tabB.getByRole('button', { name: /^เช็คบิล/ }).click();
     await tabB.getByRole('dialog', { name: 'เช็คบิล' }).getByRole('button', { name: /^ยืนยันรับเงิน/ }).click().catch(() => {});
     await tabB.waitForTimeout(800);

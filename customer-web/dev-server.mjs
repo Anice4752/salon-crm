@@ -21,7 +21,9 @@ http.createServer(async (req, res) => {
     const file = path.resolve(ROOT, rel);
     // กัน ../ ออกนอกโฟลเดอร์ และไม่เสิร์ฟไฟล์ที่ไม่ใช่ของเว็บ
     if (!file.startsWith(ROOT + path.sep) || HIDDEN.has(path.relative(ROOT, file).split(path.sep)[0])) throw Object.assign(new Error('forbidden'), { code: 'ENOENT' });
-    const data = await fs.readFile(file);
+    let data = await fs.readFile(file);
+    // ชุดเทสรันหลายชุดพร้อมกัน: ชี้ config.js ไปพอร์ต API ของชุดนั้น
+    if (rel === 'config.js' && process.env.DEV_API_PORT) data = data.toString('utf8').replace(':4000`', `:${process.env.DEV_API_PORT}\``);
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(data);
   } catch (e) {

@@ -127,6 +127,7 @@ const ROUTES = [
   ['get', '/api/reports/sales?from=2000-01-01&to=2000-01-01', 'manager'],
   ['get', '/api/my-work?from=2000-01-01&to=2000-01-01', 'staff'],
   ['get', '/api/audit-logs?from=2000-01-01&to=2000-01-01', 'admin'],
+  ['get', '/api/audit-logs/actions', 'admin'],
 ];
 
 /** expected answer for a role: 'allowed' | 401 | 403 */

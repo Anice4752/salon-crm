@@ -193,6 +193,9 @@ router.get('/my-work', requireStaff(), ah(async (req, res) => {
 }));
 
 // ---------------- Audit (Admin) ----------------
+router.get('/audit-logs/actions', requireStaff('admin'), ah(async (_req, res) => {
+  res.json((await query('SELECT DISTINCT action FROM audit_logs ORDER BY action')).rows.map((r) => r.action));
+}));
 router.get('/audit-logs', requireStaff('admin'), ah(async (req, res) => {
   const r = parse(range.extend({ action: z.string().optional() }), req.query);
   const { rows } = await query(

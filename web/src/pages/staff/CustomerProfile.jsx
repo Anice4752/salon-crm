@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { firstMissing } from '../../lib/missing.js';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
@@ -18,7 +18,7 @@ export default function CustomerProfile() {
   if (!c) return <Spinner error={error} onRetry={reload} backTo="/customers" backLabel="← กลับรายชื่อลูกค้า" />;
 
   const resetPassword = async () => {
-    const pw = await ask({ title: 'ตั้งรหัสผ่านใหม่ให้ลูกค้า', message: 'ใช้เมื่อลูกค้าลืมรหัสผ่าน ตรวจสอบตัวตน (ชื่อ/เบอร์) ก่อนตั้งรหัส แล้วแจ้งรหัสใหม่ให้ลูกค้า', label: 'รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)', okText: 'ตั้งรหัสใหม่' });
+    const pw = await ask({ title: 'ตั้งรหัสผ่านใหม่ให้ลูกค้า', message: 'ใช้เมื่อลูกค้าลืมรหัสผ่าน ตรวจสอบตัวตน (ชื่อ/เบอร์) ก่อนตั้งรหัส แล้วแจ้งรหัสใหม่ให้ลูกค้า', label: 'รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)', minLength: 6, okText: 'ตั้งรหัสใหม่' });
     if (!pw) return;
     try { await api(`/customers/${c.customer_id}/reset-password`, { method: 'POST', body: { password: pw } }); toast('ตั้งรหัสผ่านใหม่แล้ว แจ้งรหัสนี้ให้ลูกค้า'); } catch (e) { toast(e.message, 'error'); }
   };
@@ -133,18 +133,26 @@ function EditCustomer({ open, c, onClose, onSaved }) {
   );
 }
 
+const EMPTY_SALE = { voucher_id: '', payment_method: 'CASH' };
+
 function SellVoucher({ open, customerId, onClose, onSaved }) {
   const vouchers = useApi(open ? '/vouchers' : null);
-  const [f, setF] = useState({ voucher_id: '', payment_method: 'CASH' });
+  const [f, setF] = useState(EMPTY_SALE);
+  const nav = useNavigate();
   const [err, setErr] = useState(null);
   const toast = useToast();
   const v = vouchers.data?.find((x) => String(x.voucher_id) === f.voucher_id);
   const [busy, run] = useBusy();
   const save = async () => {
-    try { await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { ...f, voucher_id: Number(f.voucher_id) } }); toast('ขายแพ็กเกจแล้ว'); onSaved(); onClose(); } catch (e) { setErr(e); }
+    setErr(null);
+    try {
+      const card = await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { ...f, voucher_id: Number(f.voucher_id) } });
+      toast('ขายแพ็กเกจแล้ว'); onSaved(); close(); nav(`/receipt/${card.sold_order_id}`);
+    } catch (e) { setErr(e); }
   };
+  const close = () => { setF(EMPTY_SALE); setErr(null); onClose(); };
   return (
-    <Modal open={open} title="ขายแพ็กเกจ" onClose={onClose}>
+    <Modal open={open} title="ขายแพ็กเกจ" onClose={close} dirty={Boolean(f.voucher_id)}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
         <Field label="แพ็กเกจ">
           <select className="input" value={f.voucher_id} onChange={(e) => setF({ ...f, voucher_id: e.target.value })}>
@@ -166,7 +174,7 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
         </Field>
         <ErrorText error={err} />
         <div>
-          <button type="submit" className="btn-primary w-full" disabled={busy || !v}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}</button>
+          <button type="submit" className="btn-primary w-full" disabled={busy || !v}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}{!busy && v && <span className="font-normal"> · {baht(v.price)} {PAYMENT_LABEL[f.payment_method]}</span>}</button>
           <WhyDisabled reason={firstMissing([[v, 'เลือกแพ็กเกจ Voucher ก่อน']])} />
         </div>
       </form>

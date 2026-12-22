@@ -32,8 +32,8 @@
     if (typeof next !== 'string' || !next || next.includes('//') || next.includes(':') || next.includes('\\')) return 'account.html';
     return /^[\w-]+\.html([?#].*)?$/.test(next) ? next : 'account.html';
   }
-  function toLogin() {
-    location.href = 'login.html?next=' + encodeURIComponent(here());
+  function toLogin(expired) {
+    location.href = 'login.html?next=' + encodeURIComponent(here()) + (expired ? '&expired=1' : '');
   }
 
   function apiError(message, status, code) {
@@ -80,7 +80,7 @@
       if (e.status !== 401 || !token) throw e;
       if (await refresh()) return send(path, { method, body, token: read()?.accessToken });
       clearSession();
-      toLogin();
+      toLogin(true); // หน้าล็อกอินบอกเหตุผลว่าหมดเวลา
       throw apiError('กรุณาเข้าสู่ระบบอีกครั้ง', 401, 'UNAUTHORIZED');
     }
   }

@@ -8,11 +8,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { STAFF, CUSTOMER } from './lib/accounts.mjs';
-import { API_ENV, API_URL, STAFF_URL, CUSTOMER_URL } from './playwright.config.mjs';
+import { API_ENV, API_URL, STAFF_URL, CUSTOMER_URL, STACK_SUFFIX } from './playwright.config.mjs';
 import { query, close } from './lib/db.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const AUTH_DIR = path.join(here, '.auth');
+export const AUTH_DIR = path.join(here, `.auth${STACK_SUFFIX}`);
 export const ROLES = ['admin', 'manager', 'staff', 'staff2', 'customer'];
 // Same keys as web/src/lib/api.js (KEY) and customer-web/api-client.js (KEY)
 export const STAFF_KEY = 'salon-crm-auth';

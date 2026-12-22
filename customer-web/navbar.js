@@ -100,6 +100,17 @@ window.MY88Logout = function () {
       if (href === currentPage) { link.classList.add('active'); link.setAttribute('aria-current', 'page'); }
       return link;
     }));
+    // ทางเข้าที่มีตัวหนังสือ (เดิมต้องเดาไอคอนรูปคน): ล็อกอินแล้ว = การจองของฉัน, ยังไม่ล็อกอิน = เข้าสู่ระบบแล้วไปที่การจอง
+    const memberLink = document.createElement('a');
+    memberLink.className = 'nav-member-link';
+    const syncMemberLink = () => {
+      const member = Boolean(window.SalonApi?.isLoggedIn?.()), english = document.documentElement.lang === 'en';
+      memberLink.href = member ? 'account.html#bookings' : 'login.html?next=' + encodeURIComponent('account.html#bookings');
+      memberLink.textContent = member ? (english ? 'My bookings' : 'การจองของฉัน') : (english ? 'Sign in' : 'เข้าสู่ระบบ');
+    };
+    nav.append(memberLink); syncMemberLink();
+    ['my88-sessionchange', 'storage', 'pageshow'].forEach(type => window.addEventListener(type, syncMemberLink));
+    document.addEventListener('my88-languagechange', syncMemberLink);
     const mobileMenu = window.matchMedia('(max-width: 1180px), (max-width: 1366px) and (hover: none) and (pointer: coarse)');
     const toggle = document.createElement('button');
     toggle.className = 'mobile-menu-toggle';
@@ -279,13 +290,13 @@ window.MY88Logout = function () {
   let current=null;
   function readCurrent() {
     const user=window.SalonApi?.currentUser();if(!user)return null;
-    const [firstName,...rest]=String(user.name||'').trim().split(/s+/);
+    const [firstName,...rest]=String(user.name||'').trim().split(/\s+/);
     return {firstName,lastName:rest.join(' '),email:''};
   }
   function close(restore=false){if(accountPanel.hidden)return;accountPanel.hidden=true;toggle.setAttribute('aria-expanded','false');if(restore)toggle.focus();}
   function render() {
     const next=readCurrent(),english=document.documentElement.lang==='en';current=next;
-    accountLink.textContent=english?'My account':'บัญชีของฉัน';bookingLink.textContent=english?'Booking requests':'ประวัติการจอง';historyLink.textContent=english?'Service history':'ประวัติการใช้บริการ';vouchersLink.textContent=english?'My gift cards':'บัตรของขวัญของฉัน';logout.textContent=english?'Sign out':'ออกจากระบบ';links.setAttribute('aria-label',english?'Account navigation':'เมนูบัญชี');
+    accountLink.textContent=english?'My account':'บัญชีของฉัน';bookingLink.textContent=english?'My bookings':'การจองของฉัน';historyLink.textContent=english?'Service history':'ประวัติการใช้บริการ';vouchersLink.textContent=english?'My gift cards':'บัตรของขวัญของฉัน';logout.textContent=english?'Sign out':'ออกจากระบบ';links.setAttribute('aria-label',english?'Account navigation':'เมนูบัญชี');
     if(!current){close();account.hidden=false;toggle.hidden=true;const page=window.location.pathname.split('/').pop();const params=new URLSearchParams(window.location.search);account.href=page==='services.html'?'login.html?return=services'+(params.get('bookingEdit')==='1'?'&bookingEdit=1':''):(['booking.html','booking-summary.html'].includes(page)?'login.html?return=booking':'login.html');account.setAttribute('aria-label',english?'Sign in':'เข้าสู่ระบบ');document.documentElement.classList.remove('member-nav-init');return;}
     const initials=getUserInitials(current),full=[current.firstName,current.lastName].filter(value=>typeof value==='string' && value.trim()).map(value=>value.trim()).join(' ');
     [circle,large].forEach(el=>{el.replaceChildren();el.classList.toggle('is-icon',!initials);if(initials)el.textContent=initials;else if(icon)el.append(icon.cloneNode(true));});

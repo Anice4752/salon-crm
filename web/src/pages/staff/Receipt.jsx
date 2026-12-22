@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router';
 import { useApi } from '../../lib/hooks.js';
-import { baht, dateTime, PAYMENT_LABEL } from '../../lib/format.js';
+import { baht, date, dateTime, PAYMENT_LABEL } from '../../lib/format.js';
 import { Spinner } from '../../components/ui.jsx';
 import { voidLine } from '../../lib/bills.js';
 
@@ -8,10 +8,11 @@ export default function Receipt() {
   const { id } = useParams();
   const { data: r, error, reload } = useApi(`/orders/${id}/receipt`);
   if (!r) return <div className="p-4"><Spinner error={error} onRetry={reload} backTo="/orders" backLabel="← ไปหน้าบิลวันนี้" /></div>;
+  const isSale = !r.session_id && r.lines.length === 0; // บิลขายแพ็กเกจ
   return (
     <div className="min-h-screen bg-stone-100 p-4 print:bg-white print:p-0">
       <div className="mx-auto mb-3 flex max-w-sm justify-between print:hidden">
-        <Link to="/tables" className="btn-secondary">← กลับหน้าโต๊ะ</Link>
+        {isSale && r.customer_id ? <Link to={`/customers/${r.customer_id}`} className="btn-secondary">← กลับหน้าลูกค้า</Link> : <Link to="/tables" className="btn-secondary">← กลับหน้าโต๊ะ</Link>}
         <button className="btn-primary" onClick={() => window.print()}>พิมพ์ใบเสร็จ</button>
       </div>
       <div className="mx-auto max-w-sm bg-white p-5 font-mono text-sm shadow print:shadow-none">
@@ -41,7 +42,12 @@ export default function Receipt() {
             <span>{l.preset_name || l.service_name || l.product_name}{l.quantity > 1 && ` x${l.quantity}`}</span><span>{baht(l.subtotal)}</span>
           </div>
         ))}
-        {r.lines.length === 0 && r.voucher_amount === 0 && <div>ซื้อแพ็กเกจ</div>}
+        {isSale && (
+          <div>
+            <div>ซื้อแพ็กเกจ {r.package_sale?.voucher_name}</div>
+            {r.package_sale && <div className="text-xs">{r.package_sale.service_name} {r.package_sale.total_uses} ครั้ง · ใช้ได้ถึง {date(r.package_sale.expired_at)}</div>}
+          </div>
+        )}
         <div className="my-2 border-t border-dashed" />
         <div className="flex justify-between"><span>รวม</span><span>{baht(r.total_amount)}</span></div>
         {r.promotions.map((p) => <div key={p.order_promo_id} className="flex justify-between"><span>{p.promo_name}</span><span>-{baht(p.discount_amount)}</span></div>)}

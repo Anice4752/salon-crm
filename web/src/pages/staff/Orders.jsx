@@ -17,12 +17,12 @@ export default function Orders() {
   const nav = useNavigate();
   // แก้ไขบิล: ถอยบิลนี้แล้วเปิดบิลใหม่ที่มีรายการเดิม (ไม่ตัดสต๊อกซ้ำ) ให้แก้แล้วรับเงินใหม่
   const correctOrder = async (o) => {
-    const reason = await ask({ title: `แก้ไขบิล ${receiptNo(o.order_id)}`, message: 'บิลนี้จะถูกถอย แล้วระบบเปิดบิลใหม่ที่มีรายการเดิมให้แก้และรับเงินใหม่ (ไม่ตัดสต๊อกซ้ำ) แพ็กเกจที่ใช้ในบิลนี้จะถูกคืนก่อน', label: 'แก้เพราะอะไร', okText: 'แก้ไขบิล' });
+    const reason = await ask({ title: `แก้ไขบิล ${receiptNo(o.order_id)}`, message: 'บิลนี้จะถูกถอย แล้วระบบเปิดบิลใหม่ที่มีรายการเดิมให้แก้และรับเงินใหม่ (ไม่ตัดสต๊อกซ้ำ) แพ็กเกจที่ใช้ในบิลนี้จะถูกคืนก่อน', label: 'แก้เพราะอะไร', minLength: 3, okText: 'แก้ไขบิล' });
     if (!reason) return;
     try { const r = await api(`/orders/${o.order_id}/correct`, { method: 'POST', body: { reason } }); toast('เปิดบิลแก้ไขแล้ว'); nav(`/sessions/${r.session_id}`); } catch (e) { toast(e.message, 'error'); }
   };
   const voidOrder = async (o) => {
-    const reason = await ask({ title: `ถอยบิล (คืนเงิน) ${receiptNo(o.order_id)}`, message: 'ใช้เมื่อคืนเงินทั้งบิลโดยไม่คิดเงินใหม่ แพ็กเกจที่ใช้ในบิลนี้จะถูกคืน ถ้าแค่คิดเงินผิดให้ใช้ "แก้ไขบิล"', label: 'เหตุผลที่ถอยบิล', okText: 'ถอยบิล', danger: true });
+    const reason = await ask({ title: `ถอยบิล (คืนเงิน) ${receiptNo(o.order_id)}`, message: 'ใช้เมื่อคืนเงินทั้งบิลโดยไม่คิดเงินใหม่ แพ็กเกจที่ใช้ในบิลนี้จะถูกคืน ถ้าแค่คิดเงินผิดให้ใช้ "แก้ไขบิล"', label: 'เหตุผลที่ถอยบิล', minLength: 3, okText: 'ถอยบิล', danger: true });
     if (!reason) return;
     try { await api(`/orders/${o.order_id}/void`, { method: 'POST', body: { reason } }); toast('ถอยบิลแล้ว'); reload(); } catch (e) { toast(e.message, 'error'); }
   };
@@ -44,10 +44,10 @@ export default function Orders() {
                     {o.status === 'IN_SERVICE' ? <Link className="text-brand-600" to={`/sessions/${o.session_id}`}>{receiptNo(o.order_id)}</Link> : <Link className="text-brand-600" to={`/receipt/${o.order_id}`}>{receiptNo(o.order_id)}</Link>}
                     {o.corrects_order_id && <div className="text-xs text-stone-600">แก้ไขจาก <Link className="underline" to={`/receipt/${o.corrects_order_id}`}>{receiptNo(o.corrects_order_id)}</Link></div>}
                   </td>
-                  <td>{dateTime(o.order_date)}</td><td>{o.customer_name || '-'}</td><td>{o.table_number || (o.corrects_order_id ? 'บิลแก้ไข' : '-')}</td>
+                  <td>{dateTime(o.order_date)}</td><td>{o.customer_name || '-'}</td><td>{o.table_number || (o.corrects_order_id ? 'บิลแก้ไข' : !o.session_id ? 'ขายแพ็กเกจ' : '-')}</td>
                   <td className={`text-right ${o.status === 'VOIDED' ? 'line-through' : ''}`}>{baht(o.net_amount)}</td><td>{PAYMENT_LABEL[o.payment_method] || o.payment_method}</td><td>{o.cashier_name || '-'}</td>
                   <td className="text-right">
-                    {o.status === 'COMPLETED' && can('manager') && <span className="whitespace-nowrap"><button className="btn-link" onClick={() => correctOrder(o)}>แก้ไขบิล</button>{' '}<button className="btn-link-danger" onClick={() => voidOrder(o)}>ถอยบิล (คืนเงิน)</button></span>}
+                    {o.status === 'COMPLETED' && can('manager') && <span className="whitespace-nowrap">{o.session_id && <button className="btn-link" onClick={() => correctOrder(o)}>แก้ไขบิล</button>}{' '}<button className="btn-link-danger" onClick={() => voidOrder(o)}>ถอยบิล (คืนเงิน)</button></span>}
                     {o.status === 'IN_SERVICE' && <Link to={`/sessions/${o.session_id}`} className="badge bg-amber-100 text-amber-900">บิลแก้ไขค้างจ่าย</Link>}
                     {o.status === 'VOIDED' && (o.corrected_by_order_id
                       ? <Link to={`/receipt/${o.corrected_by_order_id}`} className="badge bg-amber-100 text-amber-900">แก้ไขเป็น {receiptNo(o.corrected_by_order_id)}</Link>

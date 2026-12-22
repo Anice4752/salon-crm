@@ -105,7 +105,7 @@ test.describe('customer registration @customer', () => {
     await expect(page.locator('#health')).toHaveValue('ไมเกรน');
   });
 
-  test('browser Back during step 2 then returning: typed values survive or the user is warned @UX-01', async ({ page }) => {
+  test('browser Back goes one step back inside the form (nothing lost), and only leaves from step 1 @UX-01', async ({ page }) => {
     await page.goto('/index.html');
     const phone = uniquePhone();
     await fillStep1(page, phone);
@@ -113,18 +113,22 @@ test.describe('customer registration @customer', () => {
     await page.check('input[name="chemicalAllergy"][value="yes"]');
     await page.fill('#chemical-details', 'แพ้น้ำยาดัด');
     await page.goBack();
-    await expect(page).toHaveURL(/index\.html/);
-    await page.goForward();
     await expect(page).toHaveURL(/register\.html/);
-    await page.waitForLoadState('load');
-    const kept = await page.evaluate(() => ({
-      first: document.getElementById('first-name').value,
-      phone: document.getElementById('phone').value,
-      chemical: document.getElementById('chemical-details').value,
-    }));
-    const warned = await page.evaluate(() => /ข้อมูลที่กรอกไว้|กรอกใหม่|ถูกล้าง/.test(document.body.innerText));
-    // Either everything typed is still there, or the page says it was lost. Silent loss = UX issue.
-    // Chrome restores step 1 inputs itself, but the health answers (autocomplete=off) are dropped and the form restarts at step 1.
-    expect(kept.chemical !== '' || warned, `step-2 answers lost silently after Back/Forward: ${JSON.stringify(kept)}`).toBe(true);
+    await expect(page.locator('#first-name')).toBeVisible();
+    await expect(page.locator('#phone')).toHaveValue(phone);
+    await page.goForward();
+    await expect(page.locator('#chemical-details')).toHaveValue('แพ้น้ำยาดัด');
+    // the in-form buttons and the browser history stay in step
+    await page.click('#registration-next');
+    await expect(page.locator('#registration-submit')).toBeVisible();
+    await page.click('#registration-back');
+    await expect(page.locator('#chemical-details')).toBeVisible();
+    await page.click('#registration-back');
+    await expect(page.locator('#first-name')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/index\.html/);
+    // health answers are sensitive: never written to the device
+    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+    expect(stored).not.toContain('แพ้น้ำยาดัด');
   });
 });

@@ -300,10 +300,11 @@
     const initial = a.table_mode === 'manual' && a.table_number ? { tableMode: 'manual', tableNumber: a.table_number } : { tableMode: 'auto' };
     const picker = window.MY88TablePicker({ root: seats, initial, load: (q) => A.api(`/me/appointments/${n}/tables?` + q) });
     let hours = [], stylistIds = [], busy = { date: '', list: [] };
+    let want = hhmm(a.appointment_time); // เริ่มจากเวลานัดเดิม จนกว่าลูกค้าจะเลือกเวลาเอง
     const now = thailandNow(); date.min = now.date;
     const oldDate = ymd(a.appointment_time), oldTime = hhmm(a.appointment_time);
     function renderTimes() {
-      const keep = time.value;
+      const keep = time.value || want;
       const day = date.value && date.value >= now.date ? date.value : '';
       const slots = R.slotsFor(day, hours, minutes);
       // ไม่นับนัดนี้เองตอนดูว่าช่างว่างไหม
@@ -314,8 +315,9 @@
       slots.forEach((s) => { const o = new Option(free.has(s) ? s : s + ' (ไม่ว่าง)', s); o.disabled = (day === now.date && s <= now.time) || !free.has(s); time.append(o); });
       time.value = [...time.options].some((o) => o.value === keep && !o.disabled) ? keep : '';
     }
+    if (oldDate >= now.date) date.value = oldDate; // เลื่อนแค่ชั่วโมงเดียวไม่ต้องเลือกวันเดิมใหม่
     const refreshTables = () => picker.refresh({ date: date.value, time: time.value, serviceIds: null });
-    date.addEventListener('change', async () => {
+    const loadDay = async () => {
       renderTimes(); refreshTables();
       const day = date.value; if (!day) return;
       try {
@@ -323,14 +325,17 @@
         if (date.value !== day) return;
         busy = { date: day, list: r.busy || [] }; renderTimes(); refreshTables();
       } catch (_) { /* server ตรวจซ้ำตอนบันทึก */ }
-    });
-    time.addEventListener('change', refreshTables);
+    };
+    date.addEventListener('change', loadDay);
+    time.addEventListener('change', () => { want = ''; refreshTables(); });
     close.addEventListener('click', () => { form.remove(); onClose(); });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
       if (!picker.valid()) { error.textContent = 'กรุณาเลือกโต๊ะที่ว่าง หรือให้ร้านเลือกโต๊ะให้'; picker.focus(); return; }
       const t = picker.selection();
+      const sameTable = t.tableMode === initial.tableMode && (t.tableMode !== 'manual' || t.tableNumber === initial.tableNumber);
+      if (date.value === oldDate && time.value === oldTime && sameTable) { error.textContent = 'ยังไม่ได้เปลี่ยนวัน เวลา หรือโต๊ะ'; time.focus(); return; }
       save.disabled = true; error.textContent = '';
       try {
         await A.api(`/me/appointments/${n}`, { method: 'PATCH', body: { appointment_time: `${date.value}T${time.value}:00`, table_mode: t.tableMode, table_number: t.tableMode === 'manual' ? t.tableNumber : null } });
@@ -339,7 +344,7 @@
       } catch (e) { error.textContent = e.message || 'เลื่อนนัดไม่สำเร็จ กรุณาลองอีกครั้ง'; save.disabled = false; }
     });
     renderTimes();
-    catalog().then((cat) => { hours = cat.shop?.hours || []; stylistIds = cat.stylists.map((s) => s.staff_id); renderTimes(); })
+    catalog().then((cat) => { hours = cat.shop?.hours || []; stylistIds = cat.stylists.map((s) => s.staff_id); return loadDay(); })
       .catch((e) => { error.textContent = 'โหลดเวลาเปิดร้านไม่ได้ (' + e.message + ')'; });
     requestAnimationFrame(() => date.focus());
     return form;

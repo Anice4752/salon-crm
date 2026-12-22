@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { netStatus } from '../lib/api.js';
+import { useLeaveGuard } from '../lib/hooks.js';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -57,13 +58,16 @@ function useVisibleViewport(active) {
  * กล่อง: ปิดด้วย Esc / ✕ / คลิกพื้นหลัง
  * - คลิกพื้นหลังต้องกดและปล่อยบนพื้นหลังจริง ๆ (ลากคลุมข้อความในช่องแล้วปล่อยเมาส์นอกกล่อง ไม่ปิด)
  * - dirty = มีข้อมูลที่ยังไม่บันทึก → ถามก่อนปิด ไม่ให้ต้องกรอกใหม่ทั้งหมดเพราะกดพลาด
+ * - ปุ่ม Back ของเครื่อง = ปิดกล่อง (ถามก่อนเหมือนกัน) ไม่ใช่ออกจากหน้า
+ * - required = ปิดเองไม่ได้ ต้องเลือกปุ่มในกล่อง (เช่น ล็อกอินหมดอายุ)
  */
-export function Modal({ open, title, onClose, children, wide, dirty = false }) {
+export function Modal({ open, title, onClose, children, wide, dirty = false, required = false }) {
   const ref = useRef(null);
   const titleId = useId();
   const pressedBackdrop = useRef(false);
   const openDialog = useContext(DialogCtx);
   const requestClose = async () => {
+    if (required) return;
     if (dirty) {
       const opts = { kind: 'confirm', title: 'ปิดโดยไม่บันทึก?', message: 'ข้อมูลที่กรอกไว้ในกล่องนี้จะหาย', okText: 'ปิดและทิ้งข้อมูล', cancelText: 'กลับไปกรอกต่อ', danger: true };
       const ok = openDialog ? await openDialog(opts) : window.confirm(opts.title);
@@ -72,6 +76,7 @@ export function Modal({ open, title, onClose, children, wide, dirty = false }) {
     onClose();
   };
   useDialogFocus(open, requestClose, ref);
+  useLeaveGuard(open, requestClose, dirty);
   const vv = useVisibleViewport(open);
   if (!open) return null;
   return (
@@ -84,7 +89,7 @@ export function Modal({ open, title, onClose, children, wide, dirty = false }) {
         onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-          <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-600 hover:bg-stone-100" onClick={requestClose} aria-label="ปิด">✕</button>
+          {!required && <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-600 hover:bg-stone-100" onClick={requestClose} aria-label="ปิด">✕</button>}
         </div>
         {children}
       </div>
@@ -266,12 +271,16 @@ const DialogCtx = createContext(null);
 export function DialogProvider({ children }) {
   const [d, setD] = useState(null);
   const [text, setText] = useState('');
-  const open = useCallback((opts) => new Promise((resolve) => { setText(opts.defaultValue ?? ''); setD({ ...opts, resolve }); }), []);
+  const [short, setShort] = useState(false);
+  const open = useCallback((opts) => new Promise((resolve) => { setText(opts.defaultValue ?? ''); setShort(false); setD({ ...opts, resolve }); }), []);
   const close = (v) => { d?.resolve(v); setD(null); };
   const isPrompt = d?.kind === 'prompt';
   const submit = (e) => {
     e.preventDefault();
-    if (isPrompt) { if (text.trim()) close(text.trim()); } else close(true);
+    if (!isPrompt) { close(true); return; }
+    // สั้นไป: บอกในกล่องเลย ไม่ปิดกล่อง (เดิมปิดแล้วขึ้นแค่ "ข้อมูลไม่ถูกต้อง" ต้องพิมพ์ใหม่)
+    if (text.trim().length < (d.minLength || 1)) { setShort(true); return; }
+    close(text.trim());
   };
   return (
     <DialogCtx.Provider value={open}>
@@ -283,9 +292,10 @@ export function DialogProvider({ children }) {
             <Field label={d.label || ''}>
               {d.options
                 ? <select className="input" autoFocus value={text} onChange={(e) => setText(e.target.value)}>{d.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-                : <input className="input" autoFocus value={text} placeholder={d.placeholder} onChange={(e) => setText(e.target.value)} />}
+                : <input className="input" autoFocus value={text} placeholder={d.placeholder} aria-invalid={short || undefined} onChange={(e) => { setText(e.target.value); setShort(false); }} />}
             </Field>
           )}
+          {short && <p role="alert" className="text-sm font-medium text-red-700">{d.label || 'ข้อความ'}สั้นไป — พิมพ์อย่างน้อย {d.minLength} ตัวอักษร (ตอนนี้ {text.trim().length})</p>}
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-secondary" onClick={() => close(isPrompt ? null : false)}>{d?.cancelText || 'ยกเลิก'}</button>
             <button type="submit" className={d?.danger ? 'btn-primary !bg-red-600 hover:!bg-red-700' : 'btn-primary'} disabled={isPrompt && !text.trim()}>{d?.okText || 'ตกลง'}</button>

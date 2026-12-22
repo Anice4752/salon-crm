@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router';
 import { pageTitle } from './lib/a11y.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { DialogProvider, OfflineBanner, ToastProvider } from './components/ui.jsx';
 import Layout from './components/Layout.jsx';
+import ReLogin from './components/ReLogin.jsx';
 import Login from './pages/Login.jsx';
 import Tables from './pages/staff/Tables.jsx';
 import SessionPage from './pages/staff/Session.jsx';
@@ -35,7 +36,15 @@ import CustomerHome from './pages/customer/CustomerHome.jsx';
 function RequireStaff({ role = 'staff', children }) {
   const { user, can } = useAuth();
   if (!user || user.kind !== 'staff') return <Navigate to="/login" replace />;
-  if (!can(role)) return <div className="card text-center text-stone-500">ไม่มีสิทธิ์เข้าหน้านี้</div>;
+  if (!can(role)) {
+    return (
+      <div className="card mx-auto max-w-md space-y-3 text-center">
+        <h2 className="text-lg font-semibold">ไม่มีสิทธิ์เข้าหน้านี้</h2>
+        <p className="text-sm text-stone-600">หน้านี้เปิดได้เฉพาะ{role === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : 'ผู้จัดการ (Manager) ขึ้นไป'} — ถ้าจำเป็นต้องใช้ ให้แจ้งผู้จัดการร้าน</p>
+        <Link to="/tables" className="btn-primary">← กลับหน้าโต๊ะ</Link>
+      </div>
+    );
+  }
   return children;
 }
 function RequireCustomer({ children }) {
@@ -101,6 +110,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
+        <ReLogin />
         </DialogProvider>
       </ToastProvider>
     </AuthProvider>

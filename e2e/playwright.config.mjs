@@ -3,27 +3,32 @@
 // projects (customer web, port 5174); files under api/ run in the browserless `api` project.
 import { defineConfig, devices } from '@playwright/test';
 
-export const STAFF_URL = 'http://localhost:5173';
-export const CUSTOMER_URL = 'http://localhost:5174';
-export const API_URL = 'http://localhost:4000';
+// E2E_STACK=1,2,…: run several copies of the suite side by side, each with its own ports, logins and result folder.
+// Give every copy its own DATABASE_URL (the tests share state); see e2e/scripts/run-local.sh.
+const STACK = Number(process.env.E2E_STACK || 0);
+const port = (base) => base + STACK * 10;
+export const STACK_SUFFIX = STACK ? `-${STACK}` : '';
+export const STAFF_URL = `http://localhost:${port(5173)}`;
+export const CUSTOMER_URL = `http://localhost:${port(5174)}`;
+export const API_URL = `http://localhost:${port(4000)}`;
 
 // Hard constraint: the API under test must never talk to LINE or Cloudinary.
 // dotenv (server/src/config.js -> 'dotenv/config') never overrides variables that already exist in
 // process.env, so these blanks win over server/.env. global-setup.mjs re-checks this every run.
-export const API_ENV = { LINE_CHANNEL_ACCESS_TOKEN: '', CLOUDINARY_URL: '', PORT: '4000' };
+export const API_ENV = { LINE_CHANNEL_ACCESS_TOKEN: '', CLOUDINARY_URL: '', PORT: String(port(4000)), CORS_ORIGINS: `${STAFF_URL},${CUSTOMER_URL}` };
 
 const ui = ['ui/**/*.spec.mjs'];
 
 export default defineConfig({
   testDir: '.',
-  outputDir: 'test-results',
+  outputDir: `test-results${STACK_SUFFIX}`,
   globalSetup: './global-setup.mjs',
   fullyParallel: false,
   workers: 1,
   retries: 0,
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  reporter: [['list'], ['html', { open: 'never', outputFolder: `playwright-report${STACK_SUFFIX}` }]],
   use: {
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -50,10 +55,10 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: 'npm --prefix web run dev -- --port 5173 --strictPort',
+      command: `npm --prefix web run dev -- --port ${port(5173)} --strictPort`,
       cwd: '..',
       // legacy /register forwards to the customer web; without this it defaults to the production Vercel site
-      env: { VITE_CUSTOMER_WEB_URL: CUSTOMER_URL },
+      env: { VITE_CUSTOMER_WEB_URL: CUSTOMER_URL, DEV_API_PORT: String(port(4000)), ...(STACK ? { DEV_CACHE_DIR: `node_modules/.vite${STACK_SUFFIX}` } : {}) },
       url: STAFF_URL,
       reuseExistingServer: false, // a dev server started by hand would lack VITE_CUSTOMER_WEB_URL
       timeout: 60_000,
@@ -61,7 +66,7 @@ export default defineConfig({
     {
       command: 'node customer-web/dev-server.mjs',
       cwd: '..',
-      env: { CUSTOMER_WEB_PORT: '5174' },
+      env: { CUSTOMER_WEB_PORT: String(port(5174)), DEV_API_PORT: String(port(4000)) },
       url: `${CUSTOMER_URL}/index.html`,
       reuseExistingServer: false,
       timeout: 30_000,

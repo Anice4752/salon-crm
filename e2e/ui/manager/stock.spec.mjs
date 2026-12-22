@@ -97,7 +97,7 @@ test.describe('manager: purchase orders and receiving @staff', () => {
     expect(Number(po.total_cost)).toBe(2 * 30 + 3 * 7);
     const { rows: details } = await db.query('SELECT product_id, unit_type, quantity_ordered, unit_cost::float AS unit_cost, subtotal::float AS subtotal FROM purchase_order_details WHERE po_id=$1 ORDER BY po_detail_id', [po.po_id]);
     expect(details).toEqual([
-      { product_id: S.plainId, unit_type: 'PACK', quantity_ordered: 3, unit_cost: 7, subtotal: 21 },
+      { product_id: S.plainId, unit_type: 'BASE', quantity_ordered: 3, unit_cost: 7, subtotal: 21 },
       { product_id: S.packId, unit_type: 'PACK', quantity_ordered: 2, unit_cost: 30, subtotal: 60 },
     ]);
     const card = poCard(page, po.po_number);

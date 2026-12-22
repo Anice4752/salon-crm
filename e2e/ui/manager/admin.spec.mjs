@@ -6,9 +6,9 @@ import { test, expect, installGuard } from '../../fixtures.mjs';
 import { uniquePhone } from '../../lib/accounts.mjs';
 import { apiRegister, freeSlot, signIn, PASSWORD } from '../../lib/customer.mjs';
 import { bangkokToday } from '../../lib/dates.mjs';
-import { API_URL } from '../../playwright.config.mjs';
+import { API_URL, CUSTOMER_URL } from '../../playwright.config.mjs';
 import { guardApiContext } from '../../lib/api-guard.mjs';
-import { pickFreeTable } from './helpers.mjs';
+import { makeBill, newCustomer, pickFreeTable, SVC_HAIRCUT } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const SFX = Math.random().toString(36).slice(2, 7);
@@ -470,9 +470,8 @@ test.describe('admin: customer password reset @staff', () => {
     const ask = page.getByRole('dialog', { name: 'ตั้งรหัสผ่านใหม่ให้ลูกค้า' });
     await ask.getByRole('textbox').fill('abc');
     await ask.locator('button[type=submit]').click();
-    await expect(page.getByRole('alert')).toBeVisible(); // too short -> an error toast, nothing changed
+    await expect(ask.getByRole('alert')).toContainText('อย่างน้อย 6'); // too short -> said in the box, which stays open; nothing changed
     expect((await anon.post('/api/auth/customer/login', { data: { phone: c.phone, password: PASSWORD } })).status()).toBe(200);
-    await page.getByRole('button', { name: 'ตั้งรหัสผ่านใหม่' }).click();
     const ask2 = page.getByRole('dialog', { name: 'ตั้งรหัสผ่านใหม่ให้ลูกค้า' });
     await ask2.getByRole('textbox').fill('NewPass-456');
     await ask2.locator('button[type=submit]').click();
@@ -507,13 +506,13 @@ test.describe('admin: tables, audit and shop QR @staff', () => {
       // customer side (booking page of the customer web)
       const slot = await freeSlot(db, { minutes: 75, tables: [table] });
       const me = await apiRegister(await api('anon'), { name: `${P} ลูกค้าดูโต๊ะ ${SFX}` });
-      const context = await browser.newContext({ baseURL: 'http://localhost:5174', viewport: { width: 1366, height: 768 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+      const context = await browser.newContext({ baseURL: CUSTOMER_URL, viewport: { width: 1366, height: 768 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
       await installGuard(context, _guardStore);
       const cp = await context.newPage();
       await signIn(cp, me.session);
       const seat = cp.locator(`.seat-card[data-table-number="${table}"]`);
       const choose = async () => {
-        await cp.goto('http://localhost:5174/booking.html');
+        await cp.goto(`${CUSTOMER_URL}/booking.html`);
         await expect(cp.locator('#date')).toBeVisible();
         // the first visit has to pick the two services; the page remembers them (draft) on the next visit
         await cp.locator('.booking-service-card[data-service-id="4"]').waitFor({ state: 'attached' });
@@ -565,7 +564,11 @@ test.describe('admin: tables, audit and shop QR @staff', () => {
     await upd.getByRole('button', { name: 'รายละเอียด' }).click();
     await expect(upd.locator('pre')).toContainText('before');
     await expect(upd.locator('pre')).toContainText('120');
-    // action filter
+    // action filter (with a bill voided here, so the log has one whatever ran before)
+    const manager = await api('manager');
+    const bill = await makeBill(manager, db, { customerId: (await newCustomer(api, { label: 'ออดิทถอยบิล' })).customerId, lines: [{ service: SVC_HAIRCUT }] });
+    expect((await manager.post(`/api/orders/${bill.orderId}/void`, { data: { reason: 'ทดสอบออดิท' } })).status()).toBe(200);
+    await page.reload();
     await page.getByLabel('กรองตามการกระทำ').selectOption('VOID_ORDER');
     const { rows: [v] } = await db.query(`SELECT count(*)::int AS n FROM audit_logs WHERE action='VOID_ORDER' AND acted_at::date = (NOW() AT TIME ZONE 'Asia/Bangkok')::date`);
     expect(v.n).toBeGreaterThan(0);
@@ -579,6 +582,7 @@ test.describe('admin: tables, audit and shop QR @staff', () => {
   test('the audit action filter offers every action that exists in the log (so the owner can find CREATE_PRODUCT, CREATE_STAFF, ...) @UX-12', async ({ page, db }) => {
     const { rows } = await db.query(`SELECT DISTINCT action FROM audit_logs WHERE acted_at::date = (NOW() AT TIME ZONE 'Asia/Bangkok')::date ORDER BY 1`);
     await page.goto('/admin/audit');
+    await expect(page.getByLabel('กรองตามการกระทำ').locator('option').nth(1)).toBeAttached(); // the list is loaded from the log
     const offered = await page.getByLabel('กรองตามการกระทำ').locator('option').evaluateAll((os) => os.map((o) => o.value));
     const missing = rows.map((r) => r.action).filter((a) => !offered.includes(a));
     expect(missing, `actions in today's log that the filter cannot select: ${missing.join(', ')}`).toEqual([]);
@@ -591,7 +595,7 @@ test.describe('admin: tables, audit and shop QR @staff', () => {
     await expect(img).toBeVisible();
     await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth)).toBeGreaterThan(100);
     const url = (await page.locator('div.break-all').textContent()).trim();
-    expect(url).toBe('http://localhost:5174/register.html');
+    expect(url).toBe(`${CUSTOMER_URL}/register.html`);
     // decode the picture: sample the centre of every module and compare with the QR matrix of the link
     const qr = QRCode.create(url);
     const n = qr.modules.size;

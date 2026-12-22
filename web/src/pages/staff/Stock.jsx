@@ -5,14 +5,15 @@ import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { qty } from '../../lib/format.js';
 import { adjustAmount } from '../../lib/stock.js';
-import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useToast, WhyDisabled } from '../../components/ui.jsx';
+import { formDirty } from '../../lib/draft.js';
+import { Empty, ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useToast, WhyDisabled } from '../../components/ui.jsx';
 
 export default function Stock() {
   const { data, error, reload } = useApi('/products', { intervalMs: 30000 });
   const [q, setQ] = useState('');
   const [adj, setAdj] = useState(null);
   if (!data) return <Spinner error={error} onRetry={reload} />;
-  const list = (data || []).filter((p) => p.product_name.includes(q) || (p.barcode || '').includes(q));
+  const list = (data || []).filter((p) => `${p.product_name} ${p.barcode || ''}`.toLowerCase().includes(q.trim().toLowerCase()));
   const order = { CRITICAL: 0, WARNING: 1, OK: 2 };
   list.sort((a, b) => order[a.stock_status] - order[b.stock_status]);
 
@@ -25,7 +26,7 @@ export default function Stock() {
           <tbody>
             {list.map((p) => (
               <tr key={p.product_id}>
-                <td className="font-medium">{p.product_name}{p.pack_unit && <div className="text-xs text-stone-600">1 {p.pack_unit} = {p.pack_size} {p.unit}</div>}</td>
+                <td className="font-medium">{p.product_name}{p.barcode && <div className="text-xs font-normal text-stone-600">บาร์โค้ด {p.barcode}</div>}{p.pack_unit && <div className="text-xs text-stone-600">1 {p.pack_unit} = {p.pack_size} {p.unit}</div>}</td>
                 <td>{p.category_name || '-'}</td>
                 <td className="text-right font-semibold">{qty(p.current_stock, p.unit)}</td>
                 <td className="text-right text-stone-500">{qty(p.min_stock_level, p.unit)}</td>
@@ -35,6 +36,7 @@ export default function Stock() {
             ))}
           </tbody>
         </table>
+        {list.length === 0 && <Empty>{q.trim() ? `ไม่พบสินค้า “${q.trim()}” — ลองค้นด้วยชื่อหรือเลขบาร์โค้ด` : 'ยังไม่มีสินค้า'}</Empty>}
       </div>
       {/* สร้างกล่องใหม่ทุกครั้งที่เปิด: ปิดแล้วค่าที่กรอกค้างไว้ต้องหาย */}
       {adj && <AdjustModal key={adj.product_id} product={adj} onClose={() => setAdj(null)} onSaved={reload} />}
@@ -42,10 +44,12 @@ export default function Stock() {
   );
 }
 
+const EMPTY_ADJUST = { type: 'PURCHASE', quantity: '', reason: '', packs: true };
+
 /** FR-08: ปรับสต๊อกด้วยมือพร้อมเหตุผล */
 function AdjustModal({ product, onClose, onSaved }) {
   const { can } = useAuth();
-  const [f, setF] = useState({ type: 'PURCHASE', quantity: '', reason: '', packs: true });
+  const [f, setF] = useState(EMPTY_ADJUST);
   const [err, setErr] = useState(null);
   const toast = useToast();
   const [busy, run] = useBusy();
@@ -58,7 +62,7 @@ function AdjustModal({ product, onClose, onSaved }) {
     } catch (e) { setErr(e); }
   };
   return (
-    <Modal open title={`ปรับสต๊อก: ${product.product_name}`} onClose={onClose}>
+    <Modal open title={`ปรับสต๊อก: ${product.product_name}`} onClose={onClose} dirty={formDirty(EMPTY_ADJUST, f)}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
         <div className="text-sm text-stone-500">คงเหลือปัจจุบัน {qty(product.current_stock, product.unit)}</div>
         <Field label="ประเภท">
