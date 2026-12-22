@@ -4,6 +4,38 @@
 
 **แผนผังระบบ (เปิดดูได้ทันที):** https://claude.ai/artifact/6uzsWDfDQrVePazKxTkeZR · ไฟล์ออฟไลน์ `docs/system-map.html`
 
+## สถานะการแก้ (22 ธ.ค. 2026)
+
+แบรนช์ `fix/recheck-bugs` (commit ในเครื่อง **ยังไม่ push**) แก้ BUG-01..18 ครบแล้ว · UX-01..21 **ยังเปิดอยู่ = งานรอบถัดไป** (เจ้าของร้านสั่ง "บั๊กก่อน UX ทีหลัง")
+
+**ผลรัน e2e ทั้งชุดรอบสุดท้าย (`e2e/results/run-8.txt`):** 636 เทส ผ่าน 586 ตก 50 — ตกเป็นเทส `@UX-xx` ทั้งหมด 44 ข้อ (21 UX × 2 จอ ตามที่คาด) บวก 6 ข้อที่ไม่มีป้าย ซึ่งเป็นผลข้างเคียงของการแก้รอบนี้ (ฟอร์มราคาสินค้า/บริการ 4 ข้อ, รายงานการเบิกสินค้า 2 ข้อ) แก้แล้วใน commit `8884c4f` และรันซ้ำผ่านหมด · ทุกเทส `@BUG-xx` ผ่าน · เทสฝั่งเซิร์ฟเวอร์ 222/222 (ฐานทดสอบ port 5433) · เว็บลูกค้า 93/93 · เว็บพนักงาน 68/68 · `npm run build` ผ่าน
+
+| บั๊ก | commit | เทสที่ยืนยัน |
+|---|---|---|
+| BUG-01 db:seed/db:reset บน Windows ไม่ทำงาน | `74bf445` | `e2e/api/install-scripts.spec.mjs` |
+| BUG-02 ตั้งเวลาไทยซ้อนกับ query แรก | `74bf445`, `f52bd97` | `e2e/api/install-scripts.spec.mjs` · `server/test/timezone.test.js` |
+| BUG-03 หน้าสรุปจองโชว์รหัสโต๊ะ | `e3f0c9b` | `e2e/ui/customer/booking.spec.mjs` |
+| BUG-04 กระดิ่งไม่ล้างหลัง "อ่านทั้งหมด" | `e3f0c9b` | `e2e/ui/frontdesk/customers.spec.mjs` |
+| BUG-05 หัวใบเสร็จชื่อร้านผิด | `74bf445` | `e2e/ui/frontdesk/customers.spec.mjs` |
+| BUG-06 ถอยบิลขายแพ็กเกจ (ยกเลิกบัตรที่ยังไม่ใช้ / ห้ามถอยถ้าใช้แล้ว) | `0a09102` | `e2e/ui/manager/bills.spec.mjs` · `server/test/packages.test.js` |
+| BUG-07 บัญชีที่ปิดแล้วยังใช้ต่อได้ | `ce50d25` | `e2e/api/permissions.spec.mjs` · `server/test/staff-live-check.test.js` |
+| BUG-08 วันที่โปรโมชันเลื่อน 1 วัน | `ea8142b` | `e2e/ui/manager/admin.spec.mjs` · `server/test/promotions-dates.test.js` |
+| BUG-09 ลูกค้าคนเดียวเปิดสองโต๊ะ | `adffc04` | `e2e/api/concurrency.spec.mjs` · `server/test/session-dup.test.js` |
+| BUG-10, 11, 12, 13 ค่าผิดรูป/ใหญ่เกิน/JSON พัง ได้ 500 | `29977f0` | `e2e/api/invalid-input.spec.mjs`, `known-issues.spec.mjs` · `server/test/invalid-input.test.js` |
+| BUG-14 ราคาว่างถูกบันทึกเป็น 0 | `45a4ede` (+ `8884c4f` เอา required ของเบราว์เซอร์ออก) | `e2e/api/invalid-input.spec.mjs` |
+| BUG-15 เปิดนัดที่ยกเลิกแล้วกลับมาโดยไม่ตรวจเวลา/ซ้อน | `cf2bb81` | `e2e/api/known-issues.spec.mjs` · `server/test/reschedule.test.js` |
+| BUG-16 ลูกค้าเลื่อนนัดไม่ได้เมื่อช่างเป็น Manager | `cf2bb81` | `e2e/api/known-issues.spec.mjs` · `server/test/reschedule.test.js` |
+| BUG-17 `SHOP_HOURS` ผิดรับเงียบ (ตอนนี้เตือนแล้วใช้ค่าเริ่มต้น) | `74bf445` | `e2e/api/known-issues.spec.mjs` · `server/test/hours.test.js` |
+| BUG-18 แก้ Preset ที่เคยใช้แล้วไม่ได้ | `ca00d91`, `1380136` | `e2e/api/business-rules.spec.mjs` · `server/test/presets.test.js` |
+
+**ต้องทำก่อน push / เปิดใช้งานจริง (เพิ่มจากข้อ 4 ด้านล่าง)**
+1. **Render env:** `SHOP_NAME` ต้องเป็น `MY88 SALON` — ไฟล์ `.env` ในเครื่องเดิมเป็น "Salon CRM" Render อาจเป็นเหมือนกัน (หัวใบเสร็จจะผิด) · `SHOP_HOURS` ถ้าตั้งผิด ระบบจะเตือนใน log แล้วใช้ค่าเริ่มต้น
+2. **Migration 3 ไฟล์ที่รันบน Neon แล้ว (22 ธ.ค.) ตอนที่ Render ยังเป็นโค้ดเก่า:** `2026-12-22-package-sale-link.sql`, `2026-12-22-preset-item-fk.sql`, `2026-12-22-open-session-per-customer.sql` (ทุกไฟล์เพิ่ม/ผ่อนอย่างเดียว โค้ดเก่ายังทำงาน) · **ข้อควรรู้:** แพ็กเกจที่ขายบนเว็บจริงก่อน push ยังไม่ผูกกับบัตร ถอยบิลเหล่านั้นจะไม่ยกเลิกบัตรให้
+3. **ก่อนใส่ข้อมูลจริง (Ruling R5):** ไฟล์เทสฝั่งเซิร์ฟเวอร์เดิมหลายไฟล์ใช้ `DATABASE_URL` จริง (Neon) บางไฟล์ เช่น photos, health-records, history-notes อาจ COMMIT แถวเข้า Neon ตอนรัน `npm test` — ให้ชี้ทุกไฟล์เทสไปที่ `TEST_DATABASE_URL` ก่อน
+4. **ฐานข้อมูลสำหรับเทสเซิร์ฟเวอร์:** `node C:/D_Drive/salon-crm-testdb/start.mjs` (port 5433) แล้วรัน `TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/salon_test LINE_CHANNEL_ACCESS_TOKEN= CLOUDINARY_URL= npm test` ใน `server/` (ฐานนี้ถูกล้างทุกครั้ง ห้ามชี้ไป Neon)
+5. **UX-01..21 ยังไม่แก้** — รอบถัดไป
+6. ไฟล์สำรอง `.env` ก่อนเปลี่ยน SHOP_NAME: `C:\D_Drive\salon-crm-backups\server-env-before-shopname-2026-12-22.bak` มีรหัสลับ เก็บในเครื่องเท่านั้น ห้ามอัปโหลด
+
 ## สรุป
 
 เทสจำลองผู้ใช้จริงทุกบทบาท (ลูกค้าบนมือถือและคอม, พนักงาน, Manager, Admin) ผ่านหน้าจอจริงและยิง API ตรง รวม 634 เทส รันในเครื่อง ไม่แตะเว็บจริง ปิด LINE/Cloudinary ระหว่างเทส ภาพรวม **งานหลักของร้านใช้ได้ครบ** — จอง เลื่อนนัด เปิดโต๊ะ ตัดสต๊อกตาม Preset เช็คบิล (โปรฯ + แพ็กเกจ + PromptPay) ถอยบิล แก้ไขบิล สั่งซื้อ รับของ รายงาน ตรงกับฐานข้อมูลทุกตัวเลขที่ตรวจ ไม่มีสต๊อกติดลบ ไม่มีการกดซ้ำแล้วได้ของซ้ำ และการบังคับสิทธิ์ตรงกับ middleware ที่แต่ละ route ประกาศไว้ครบทั้ง 95 route × 5 บทบาท (พิสูจน์ว่าโค้ดทำตามที่ประกาศ ไม่ได้พิสูจน์ว่าระดับสิทธิ์ที่ประกาศไว้ตรงกับนโยบายที่เจ้าของร้านต้องการ — ดูคำถามข้อ 10, 13) แต่เจอ **บั๊ก 18 ข้อ** (ร้ายแรง 2: ถอยบิลขายแพ็กเกจแล้วลูกค้ายังได้แพ็กเกจ และพนักงานที่ถูกปิดบัญชียังใช้ระบบต่อได้ไม่เกิน 15 นาที) กับ **จุดใช้งานลำบาก (UX) 21 ข้อ** ส่วนใหญ่เป็นข้อความไม่บอกว่าผิดตรงไหนและฟอร์มที่ข้อมูลหายเงียบ ๆ บั๊ก 4 ข้อ (BUG-10/11/12/13 ข้อ b) มีต้นเหตุเดียว แก้ครั้งเดียวหายพร้อมกัน แอปมือถือเดิมทำอะไรได้ เว็บทำได้ครบทั้ง 16 หน้าจอแล้ว

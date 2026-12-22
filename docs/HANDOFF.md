@@ -4,7 +4,13 @@
 
 ## 1. ตอนนี้อยู่ตรงไหน
 
-- **22 ธ.ค. 2026 — ตรวจใหญ่รอบสุดท้าย (ก่อนทำแอปมือถือสแกนรับของ) แบรนช์ `test/final-recheck` แตกจาก `main` `33c9df0` — commit ในเครื่องแล้ว ยังไม่ push**
+- **22 ธ.ค. 2026 (ล่าสุด) — แก้บั๊ก BUG-01..18 ครบแล้ว แบรนช์ `fix/recheck-bugs` แตกจาก `main` `5e2db30` — commit ในเครื่อง ยังไม่ push (รอเจ้าของร้านลองในเครื่องก่อน แล้วค่อย push)**
+  - ตาราง "บั๊ก → commit → เทส" และรายการที่ต้องทำก่อน push/ใช้งานจริง อยู่ที่หัวไฟล์ `docs/RECHECK-2026-12.md` หัวข้อ "สถานะการแก้" · **UX-01..21 ยังเปิดอยู่ = งานรอบถัดไป**
+  - ผลเทส: e2e `e2e/results/run-8.txt` ผ่านทุกข้อ `@BUG` (ที่ตกคือ `@UX` ตามคาด) · เซิร์ฟเวอร์ 222/222 · customer-web 93/93 · web 68/68
+  - **ตั้งค่า Render:** `SHOP_NAME=MY88 SALON` · Neon รัน migration 3 ไฟล์ไปแล้ว (package-sale-link, preset-item-fk, open-session-per-customer) — แพ็กเกจที่ขายก่อน push ไม่ผูกบัตร
+  - **เทสเซิร์ฟเวอร์ต้องมีฐานทดสอบ:** `node C:/D_Drive/salon-crm-testdb/start.mjs` (port 5433, รอคำว่า READY) แล้ว `cd server && TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/salon_test LINE_CHANNEL_ACCESS_TOKEN= CLOUDINARY_URL= npm test` · ห้ามชี้ไป Neon · ก่อนมีข้อมูลจริง ต้องย้ายเทสเก่าที่ยังใช้ Neon (photos, health-records, history-notes ฯลฯ) ไป `TEST_DATABASE_URL` ด้วย
+  - tag `release/bugfix-recheck` + zip/bundle ดู `docs/BACKUPS.md` ข้อ 31 · รายการ minor ที่เลื่อนไว้ของแต่ละ task อยู่ใน `.superpowers/sdd/2026-12-22-bugfix-recheck/progress.md` (ไม่อยู่ใน git)
+- (รอบก่อน) 22 ธ.ค. 2026 — ตรวจใหญ่รอบสุดท้าย (ก่อนทำแอปมือถือสแกนรับของ) แบรนช์ `test/final-recheck` แตกจาก `main` `33c9df0` — commit ในเครื่องแล้ว ยังไม่ push
   - รอบนี้หาและจดอย่างเดียว ไม่แก้โค้ดแอป (`server/`, `web/`, `customer-web/`, `mobile/` ไม่ถูกแตะ) — เพิ่มแค่ `e2e/` (ชุดเทส Playwright ที่รันซ้ำได้) และ `docs/`
   - **รายงานบั๊ก + รีวิว UX (ภาษาไทย อ่านอันนี้ก่อน):** `docs/RECHECK-2026-12.md` — BUG-01..BUG-18, UX-01..UX-21, 5 ข้อที่ควรแก้ก่อน, รายการก่อนใช้งานจริง, คำถามถึงเจ้าของร้าน · รายการดิบ (มีขั้นตอนทำซ้ำ/ไฟล์ต้นเหตุ) `e2e/results/bugs.md`
   - **แผนผังระบบ:** `docs/system-map.html` (เปิดออฟไลน์ได้) · หน้า claude.ai ส่วนตัว https://claude.ai/artifact/6uzsWDfDQrVePazKxTkeZR
@@ -73,7 +79,7 @@
 ## 6. เทสต์
 
 ```bash
-cd server && node --test --test-concurrency=1 $(ls test/*.test.js | grep -v core.test.js)   # 174/175 (ข้อที่ตกดูข้อ 3) ใช้ Neon จริงใน transaction ที่ ROLLBACK
+cd server && TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/salon_test LINE_CHANNEL_ACCESS_TOKEN= CLOUDINARY_URL= npm test   # 222/222 (ต้องเปิดฐานทดสอบก่อน: node C:/D_Drive/salon-crm-testdb/start.mjs) ไฟล์เก่าบางไฟล์ยังต่อ Neon (Ruling R5)
 cd customer-web && node --test tests/*.test.cjs                                              # 93/93
 node --test web/src/lib/*.test.js                                                            # 68/68
 node --test mobile/src/lib/*.test.mjs                                                        # 6/6
@@ -84,7 +90,7 @@ npm --prefix web run build
 
 ```bash
 cd e2e && npm install && npx playwright install chromium     # ครั้งแรกครั้งเดียว
-cd e2e && npx playwright test                                 # ทั้งชุด 634 เทส ราว 30 นาที ข้อที่ตกต้องเป็นเทสที่ติดป้าย @BUG-xx / @UX-xx เท่านั้น
+cd e2e && npx playwright test                                 # ทั้งชุด 636 เทส ราว 1.5–2 ชั่วโมง (รอบ 22 ธ.ค. บน Neon) ตอนนี้ข้อที่ตกต้องเป็น @UX-xx เท่านั้น (บั๊กแก้แล้ว) · สรุปชื่อที่ตก: PLAYWRIGHT_JSON_OUTPUT_NAME=results/run-N.json npx playwright test --reporter=list,json แล้ว node scripts/failed-titles.mjs results/run-N.json
 cd e2e && npx playwright test --project=api                   # เฉพาะ API (เร็ว)
 cd e2e && npx playwright test -g "@BUG-06"                    # เทสของบั๊กข้อเดียว (ใช้ยืนยันหลังแก้)
 cd e2e && npx playwright show-report                          # ดูผลรอบล่าสุด (ภาพ/trace ของข้อที่ตก)

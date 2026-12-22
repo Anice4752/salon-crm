@@ -42,13 +42,15 @@
 | 28 | 9 ธ.ค. 2026 | `release/bill-correction` | (commit ที่มีไฟล์นี้) | `salon-crm-after-bill-correction.zip` | ปุ่ม "แก้ไขบิล" (ถอย + เปิดบิลใหม่พร้อมรายการเดิม) + แสดงใครถอย/เพราะอะไร (`CHANGES-2026-12.md` ข้อ 25) — migration `2026-12-09-bill-correction.sql` รันบน Neon แล้ว (ย้อนข้อมูลด้วย JSON ข้อ 27) · push ขึ้น `main` แล้ว 9 ธ.ค. 2026 (`f48baa1`) |
 | 29 | 22 ธ.ค. 2026 | `backup/before-final-recheck` | `33c9df0` | `salon-crm-before-final-recheck-33c9df0.zip` + `neon-data-before-final-recheck-2026-12-22.json` + `neon-schema-before-final-recheck-2026-12-22.json` | ก่อนล้าง Neon เพื่อตรวจใหญ่รอบสุดท้าย — ไฟล์ JSON คือข้อมูลทั้งหมดก่อนล้าง (31 ตาราง ~2.6 MB) และไฟล์ schema คือโครงสร้างตาราง/คอนสเตรนต์/ดัชนี |
 | 30 | 22 ธ.ค. 2026 | `backup/before-bugfix-recheck` | `5e2db30` | `salon-crm-before-bugfix-recheck-5e2db30.zip` + `neon-data-before-bugfix-recheck.json` + `neon-schema-before-bugfix-recheck.json` | ก่อนแก้บั๊ก BUG-01..18 จากรายงาน RECHECK-2026-12 (แก้โค้ดแอป) — Neon ตอนนี้เป็นข้อมูลทดสอบที่เทสทิ้งไว้ |
+| 31 | 22 ธ.ค. 2026 | `release/bugfix-recheck` | (commit ที่ tag ชี้ = commit เอกสารล่าสุดของแบรนช์ `fix/recheck-bugs`) | `salon-crm-release-bugfix-recheck-<sha7>.zip` (sha7 = commit ที่ tag ชี้) | แก้ BUG-01..18 ครบ (ยังไม่ push) · เซิร์ฟเวอร์ 222/222 · e2e `run-8` ตกเฉพาะ @UX · Neon มี migration 3 ไฟล์ของรอบนี้แล้ว (ดูตารางด้านล่าง) · UX-01..21 ยังไม่แก้ |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
 | ไฟล์ | สร้างเมื่อ | มีอะไร |
 |---|---|---|
-| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 8 ธ.ค. 2026 (หลังข้อ 24 เว็บลูกค้าดีไซน์ใหม่) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
+| `salon-crm-full-history.bundle` | อัปเดตล่าสุด 22 ธ.ค. 2026 (หลังข้อ 31 แก้บั๊ก BUG-01..18) | ประวัติ git ทั้งหมดทุก branch และ tag กู้ได้แม้ GitHub หาย: `git clone salon-crm-full-history.bundle salon-crm` |
 | `neon-data-2026-12-07.json` | 7 ธ.ค. 2026 (ก่อน commit ข้อ 4) | ข้อมูลทุกตารางบน Neon แบบ JSON (29 ตาราง ~44 KB) เป็นข้อมูลจำลองทั้งหมด |
+| `server-env-before-shopname-2026-12-22.bak` | 22 ธ.ค. 2026 | สำเนา `server/.env` ก่อนเปลี่ยน SHOP_NAME เป็น MY88 SALON — **มีรหัสลับ เก็บในเครื่องเท่านั้น** |
 | `neon-data-before-ux-level1.json` | 7 ธ.ค. 2026 (ก่อนรัน `fix-allergies.js`) | ข้อมูลทุกตารางบน Neon รวมรูปในตาราง `photos` (~1.5 MB) มีค่า `allergies` เดิมของลูกค้า #4, #5, #6, #13 |
 
 > ⚠️ ไฟล์ `neon-data-*.json` มี password hash ของพนักงาน/ลูกค้า และ refresh token ห้ามอัปโหลดขึ้น GitHub หรือส่งต่อ
@@ -91,8 +93,12 @@
 ### สูตรอ่านอย่างเดียว — `release/readonly-formula` (= จุดสำรองที่ 17)
 - หน้า Session แสดงสูตรแบบอ่านอย่างเดียว เปลี่ยนได้ทาง "แก้ไขสูตร" เท่านั้น โน้ตการทำย้ายไปช่อง "สภาพเส้นผม / โน้ตการทำ" และ API ไม่เขียนทับ `formula_notes` อีก (`CHANGES-2026-12.md` ข้อ 17)
 
-### ปรับสต๊อกนับเป็นขวด — `release/stock-adjust-packs` (= จุดสำรองที่ 19, ปัจจุบัน)
+### ปรับสต๊อกนับเป็นขวด — `release/stock-adjust-packs` (= จุดสำรองที่ 19)
 - กล่อง "รับเข้า/ปรับ" นับเป็นขวด/แพ็กได้ทุกประเภท และปิดกล่องแล้วค่าที่กรอกหาย (`CHANGES-2026-12.md` ข้อ 18)
+
+### แก้บั๊กรอบตรวจใหญ่ — `release/bugfix-recheck` (= จุดสำรองที่ 31, ปัจจุบัน)
+- แก้ BUG-01..18 จาก `docs/RECHECK-2026-12.md` (ถอยบิลขายแพ็กเกจ, แก้ Preset ที่ใช้แล้ว, ตรวจบัญชีพนักงานทุก request, วันที่โปรโมชัน, error 500 → 400 ภาษาไทย, ลูกค้านั่งสองโต๊ะ, เปิดนัดที่ยกเลิก/เลื่อนนัด, ตรวจ `SHOP_HOURS` ฯลฯ) — รายละเอียด commit ต่อบั๊กอยู่ในหัวไฟล์รายงาน
+- ฐานข้อมูล: migration 3 ไฟล์ `2026-12-22-*.sql` รันบน Neon แล้ว (ดูตารางด้านล่าง) · UX-01..21 ยังไม่แก้
 
 ---
 
