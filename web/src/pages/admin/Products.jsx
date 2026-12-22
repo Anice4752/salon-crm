@@ -65,7 +65,7 @@ export default function Products() {
               {!f.product_id && <Field label={`สต๊อกเริ่มต้น (${f.unit})`}><input className="input" type="number" step="0.01" value={f.initial_stock} onChange={set('initial_stock')} /></Field>}
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="ราคาขาย (0 = ใช้ในร้านเท่านั้น)"><input className="input" type="number" value={f.price} onChange={set('price')} /></Field>
+              <Field label="ราคาขาย (0 = ใช้ในร้านเท่านั้น)"><input className="input" type="number" min="0" required value={f.price} onChange={set('price')} /></Field>
               <Field label="ราคาทุน/แพ็ก"><input className="input" type="number" value={f.cost_price} onChange={set('cost_price')} /></Field>
             </div>
             {f.product_id && <p className="text-xs text-stone-600">การเปลี่ยนจำนวนสต๊อกให้ทำที่หน้า "สต๊อกสินค้า" เพื่อบันทึกเหตุผลลง Log</p>}

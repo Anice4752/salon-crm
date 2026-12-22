@@ -35,7 +35,7 @@ export default function Services() {
             <Field label="ชื่อบริการ"><input className="input" value={f.service_name} onChange={(e) => setF({ ...f, service_name: e.target.value })} /></Field>
             <Field label="หมวด"><select className="input" value={f.category_id} onChange={(e) => setF({ ...f, category_id: e.target.value })}><option value="">-</option>{cats.data?.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}</select></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="ราคา"><input className="input" type="number" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>
+              <Field label="ราคา"><input className="input" type="number" min="0" required value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>
               <Field label="เวลามาตรฐาน (นาที)"><input className="input" type="number" value={f.duration_minutes} onChange={(e) => setF({ ...f, duration_minutes: e.target.value })} /></Field>
             </div>
             <ErrorText error={err} />
