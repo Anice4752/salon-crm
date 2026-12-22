@@ -59,6 +59,9 @@ export async function openSession(db, d, { staffId: actorId, ip }) {
     if (!t) throw notFound('ไม่พบโต๊ะ');
     const busy = await db.query(`SELECT 1 FROM service_sessions WHERE table_number=$1 AND status='OPEN'`, [d.table_number]);
     if (busy.rowCount) throw conflict('โต๊ะนี้กำลังให้บริการอยู่');
+    // ล็อกลูกค้า (หลังล็อกโต๊ะ เสมอ — ลำดับเดียวกันทุกคำขอ จึงไม่ deadlock) เพื่อให้เปิดโต๊ะซ้อนของลูกค้าคนเดียวต้องต่อคิวกัน
+    // คำขอที่สองจะเห็น Session ของคำขอแรกที่ commit แล้ว
+    await db.query('SELECT 1 FROM customers WHERE customer_id=$1 FOR UPDATE', [d.customer_id]);
     // บิลแก้ไข (ไม่มีโต๊ะ) ที่ค้างจ่ายไม่นับ — ลูกค้ายังนั่งโต๊ะใหม่ได้
     const dup = await db.query(`SELECT table_number FROM service_sessions WHERE customer_id=$1 AND status='OPEN' AND table_number IS NOT NULL`, [d.customer_id]);
     if (dup.rowCount) throw conflict(`ลูกค้ามี Session เปิดอยู่ที่โต๊ะ ${dup.rows[0].table_number}`);

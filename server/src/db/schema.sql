@@ -429,3 +429,7 @@ CREATE INDEX idx_customer_vouchers_sold_order ON customer_vouchers(sold_order_id
 ALTER TABLE service_chemical_usages DROP CONSTRAINT IF EXISTS service_chemical_usages_preset_item_id_fkey;
 ALTER TABLE service_chemical_usages ADD CONSTRAINT service_chemical_usages_preset_item_id_fkey
   FOREIGN KEY (preset_item_id) REFERENCES preset_items(preset_item_id) ON DELETE SET NULL;
+
+-- [EXT] 2026-12-22 BUG-09 ลูกค้า 1 คนเปิดโต๊ะได้ครั้งละ 1 โต๊ะ — ตรงกับ migrations/2026-12-22-open-session-per-customer.sql
+CREATE UNIQUE INDEX uq_open_session_per_customer ON service_sessions(customer_id)
+  WHERE status = 'OPEN' AND customer_id IS NOT NULL AND table_number IS NOT NULL;
