@@ -32,3 +32,35 @@ export const parse = (schema, data) => {
   }
   return r.data;
 };
+
+// ---- ตัวช่วยตรวจค่าที่ฐานข้อมูลจะปฏิเสธ (BUG-11/12/14) ----
+/** เวลา HH:MM จริง (00–23 : 00–59) */
+export const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'เวลาไม่ถูกต้อง');
+
+/** เพดานของคอลัมน์ NUMERIC(10,2) — ใช้กับเงิน/จำนวนที่เก็บเป็น NUMERIC(10,2) เท่านั้น */
+export const MAX_NUMERIC_10_2 = 99999999.99;
+const tooBig = `ต้องไม่เกิน ${MAX_NUMERIC_10_2.toLocaleString('en-US')}`;
+
+/** ตัวเลขไม่ติดลบที่ไม่เกินช่วงของ NUMERIC(10,2) (ใช้แทน z.coerce.number().nonnegative()) */
+export const money = () => z.coerce.number().nonnegative().max(MAX_NUMERIC_10_2, tooBig);
+
+/** ราคาที่ต้องกรอก: '' / null / ไม่ส่ง = ปฏิเสธ (เดิม coerce เป็น 0 เงียบ ๆ) แต่ 0 ที่กรอกชัดเจนยังได้ (สินค้า "ใช้ในร้าน") */
+export const requiredPrice = () => z.any().transform((v, ctx) => {
+  const bad = (message) => { ctx.issues.push({ code: 'custom', message, input: v }); return z.NEVER; };
+  if (v === undefined || v === null || (typeof v === 'string' && v.trim() === '')) return bad('กรุณากรอกราคา');
+  const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN;
+  if (!Number.isFinite(n)) return bad('ต้องเป็นตัวเลข');
+  if (n < 0) return bad('ราคาต้องไม่ติดลบ');
+  if (n > MAX_NUMERIC_10_2) return bad(tooBig);
+  return n;
+});
+
+/** วันที่/เวลา 'YYYY-MM-DD' หรือ 'YYYY-MM-DDTHH:MM[:SS]' ที่มีอยู่จริง (ไม่รับ 02-30, 99:99) */
+export const isRealDateTime = (s) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?)?$/.exec(String(s));
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+};
+export const realDateTime = () => z.string().refine(isRealDateTime, 'วันที่/เวลาไม่ถูกต้อง');

@@ -5,7 +5,7 @@ import { pool } from '../db/pool.js';
 import { config } from '../config.js';
 import { z } from 'zod';
 import { ah } from '../lib/errors.js';
-import { parse } from '../lib/validate.js';
+import { parse, hhmm } from '../lib/validate.js';
 import { bookingMinutes, busyOnDate } from '../lib/availability.js';
 import { tableOptions } from '../lib/tables.js';
 import { listStylists } from '../lib/stylists.js';
@@ -69,7 +69,7 @@ router.get('/availability', ah(async (req, res) => {
 router.get('/tables', ah(async (req, res) => {
   const q = parse(z.object({
     date: z.iso.date(),
-    time: z.string().regex(/^\d{2}:\d{2}$/, 'เวลาไม่ถูกต้อง'),
+    time: hhmm,
     service_ids: z.string().regex(/^\d+(,\d+)*$/, 'กรุณาเลือกบริการ'),
   }), req.query);
   const serviceIds = [...new Set(q.service_ids.split(',').map(Number))].slice(0, 10);

@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
-import { parse } from '../lib/validate.js';
+import { parse, hhmm } from '../lib/validate.js';
 import { assertWithinHours, localTimestamp } from '../lib/hours.js';
 import { resolveTable, tableOptions } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
@@ -268,7 +268,7 @@ const myServiceIds = async (db, a) => {
 
 // โต๊ะว่างสำหรับเลื่อนนัดของตัวเอง (ไม่นับนัดนี้เอง)
 meRouter.get('/appointments/:id/tables', ah(async (req, res) => {
-  const q = parse(z.object({ date: z.iso.date(), time: z.string().regex(/^\d{2}:\d{2}$/, 'เวลาไม่ถูกต้อง') }), req.query);
+  const q = parse(z.object({ date: z.iso.date(), time: hhmm }), req.query);
   const a = await myAppointment({ query }, Number(req.params.id), req.user.sub);
   const db = { query };
   const serviceIds = await myServiceIds(db, a);

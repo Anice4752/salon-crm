@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, conflict, notFound } from '../lib/errors.js';
-import { parse } from '../lib/validate.js';
+import { parse, requiredPrice } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { appointmentsNeedingNewTable } from '../lib/tables.js';
@@ -89,7 +89,7 @@ router.post('/service-categories', requireStaff('admin'), ah(async (req, res) =>
 const serviceSchema = z.object({
   service_name: z.string().trim().min(1).max(100),
   category_id: z.coerce.number().int().optional().nullable(),
-  price: z.coerce.number().nonnegative(),
+  price: requiredPrice(),
   duration_minutes: z.coerce.number().int().positive().default(60),
 });
 router.post('/services', requireStaff('admin'), ah(async (req, res) => {

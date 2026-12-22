@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
-import { parse } from '../lib/validate.js';
+import { parse, money, realDateTime } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { round2 } from '../lib/money.js';
 import { promptpayQr } from '../lib/promptpay.js';
@@ -276,10 +276,10 @@ router.get('/promotions', requireStaff(), ah(async (req, res) => {
 const promoSchema = z.object({
   promo_name: z.string().trim().min(1).max(100),
   discount_type: z.enum(['PERCENT', 'FIXED']),
-  discount_value: z.coerce.number().positive(),
-  min_spend: z.coerce.number().nonnegative().default(0),
-  start_date: z.string().min(10),
-  end_date: z.string().min(10),
+  discount_value: money().positive('ส่วนลดต้องมากกว่า 0'),
+  min_spend: money().default(0),
+  start_date: realDateTime(),
+  end_date: realDateTime(),
 }).refine((p) => p.discount_type !== 'PERCENT' || p.discount_value <= 100, { message: 'ส่วนลดเปอร์เซ็นต์ต้องไม่เกิน 100', path: ['discount_value'] })
   .refine((p) => new Date(p.end_date) > new Date(p.start_date), { message: 'วันสิ้นสุดต้องหลังวันเริ่ม', path: ['end_date'] });
 

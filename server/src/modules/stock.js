@@ -2,13 +2,14 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, notFound } from '../lib/errors.js';
-import { parse } from '../lib/validate.js';
+import { parse, money, requiredPrice, MAX_NUMERIC_10_2 } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { checkPreset, dispatchAlerts, moveStock, stockLevel } from './stock.service.js';
 
 export const router = Router();
 const num = z.coerce.number();
+const big = 'ต้องไม่เกิน 99,999,999.99';
 export const UNITS = ['ml', 'g', 'หลอด', 'ขวด', 'ชิ้น', 'unit', 'ซอง'];
 
 // ---------------- Products (FR-01) ----------------
@@ -26,13 +27,13 @@ const productSchema = z.object({
   unit: z.string().trim().min(1).max(20),
   pack_unit: z.string().max(20).optional().nullable(),
   pack_size: z.coerce.number().int().positive().default(1),
-  price: num.nonnegative(),
-  cost_price: num.nonnegative().optional().nullable(),
-  min_stock_level: num.nonnegative().default(0),
+  price: requiredPrice(),
+  cost_price: money().optional().nullable(),
+  min_stock_level: money().default(0),
 });
 
 router.post('/products', requireStaff('admin'), ah(async (req, res) => {
-  const d = parse(productSchema.extend({ initial_stock: num.nonnegative().default(0) }), req.body);
+  const d = parse(productSchema.extend({ initial_stock: money().default(0) }), req.body);
   const row = await withTransaction(async (db) => {
     const { rows: [p] } = await db.query(
       `INSERT INTO products (product_name, barcode, category_id, unit, pack_unit, pack_size, price, cost_price, min_stock_level, current_stock)
@@ -79,7 +80,7 @@ router.post('/product-categories', requireStaff('admin'), ah(async (req, res) =>
 router.post('/products/:id/adjust', requireStaff(), ah(async (req, res) => {
   const d = parse(z.object({
     type: z.enum(['PURCHASE', 'DAMAGE', 'ADJUST']),
-    quantity: num.refine((v) => v !== 0, 'จำนวนต้องไม่เป็น 0'),
+    quantity: num.max(MAX_NUMERIC_10_2, big).min(-MAX_NUMERIC_10_2, big).refine((v) => v !== 0, 'จำนวนต้องไม่เป็น 0'),
     reason: z.string().trim().min(1, 'ต้องระบุเหตุผล').max(500),
   }), req.body);
   let delta = d.quantity;
@@ -126,7 +127,7 @@ const presetSchema = z.object({
   service_id: z.coerce.number().int().optional().nullable(),
   description: z.string().max(1000).optional().nullable(),
   is_active: z.boolean().default(true),
-  items: z.array(z.object({ preset_item_id: z.coerce.number().int().optional().nullable(), product_id: z.coerce.number().int(), quantity_used: num.positive() })).min(1, 'ต้องมีสินค้าอย่างน้อย 1 รายการ'),
+  items: z.array(z.object({ preset_item_id: z.coerce.number().int().optional().nullable(), product_id: z.coerce.number().int(), quantity_used: num.positive().max(MAX_NUMERIC_10_2, big) })).min(1, 'ต้องมีสินค้าอย่างน้อย 1 รายการ'),
 });
 
 export async function writePresetItems(db, presetId, items) {
@@ -305,7 +306,7 @@ router.post('/purchase-orders', requireStaff('manager'), ah(async (req, res) => 
     supplier_id: z.coerce.number().int().optional().nullable(),
     items: z.array(z.object({
       product_id: z.coerce.number().int(), unit_type: z.enum(['PACK', 'BASE']).default('BASE'),
-      quantity_ordered: z.coerce.number().int().positive(), unit_cost: num.nonnegative(),
+      quantity_ordered: z.coerce.number().int().positive().max(MAX_NUMERIC_10_2, big), unit_cost: money(),
     })).min(1),
   }), req.body);
   const po = await withTransaction(async (db) => {

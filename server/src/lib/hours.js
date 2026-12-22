@@ -2,6 +2,7 @@
 // นัดจองได้เมื่อ เวลาเริ่ม >= เปิด และ เวลาเริ่ม + เวลาบริการรวม <= ปิด (ตามเวลาไทย)
 import { config, parseShopHours } from '../config.js';
 import { HttpError } from './errors.js';
+import { isRealDateTime } from './validate.js';
 
 export { parseShopHours };
 
@@ -26,7 +27,8 @@ export function localParts(start) {
     return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) };
   }
   const m = s.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/);
-  return m ? { date: m[1], minutes: Number(m[2]) * 60 + Number(m[3]) } : null;
+  // วัน/เวลาต้องมีจริง (ไม่รับ 02-30, 99:99) ไม่งั้นไปพังที่ฐานข้อมูลเป็น 500
+  return m && isRealDateTime(`${m[1]}T${m[2]}:${m[3]}`) ? { date: m[1], minutes: Number(m[2]) * 60 + Number(m[3]) } : null;
 }
 
 const pad = (n) => String(n).padStart(2, '0');

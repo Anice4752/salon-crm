@@ -60,8 +60,19 @@ export function createApp() {
     if (err instanceof HttpError) {
       return res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
     }
-    if (err.status === 400 || err.type === 'entity.parse.failed') {
+    // body-parser: JSON เสีย / body ใหญ่เกิน — ตอบข้อความไทย ไม่ส่ง err.message (อังกฤษดิบ) กลับไป
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: { code: 'BAD_REQUEST', message: 'รูปแบบข้อมูล (JSON) ไม่ถูกต้อง' } });
+    }
+    if (err.type === 'entity.too.large' || err.status === 413) {
+      return res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'ข้อมูลที่ส่งมีขนาดใหญ่เกินไป' } });
+    }
+    if (err.status === 400) {
       return res.status(400).json({ error: { code: 'BAD_REQUEST', message: err.message } });
+    }
+    // ค่าที่ผ่านการตรวจแต่ฐานข้อมูลปฏิเสธ: id/ตัวเลขผิดรูป (22P02), วัน/เวลาไม่มีจริง (22007/22008), เลขเกินช่วง (22003)
+    if (['22P02', '22007', '22008', '22003'].includes(err.code)) {
+      return res.status(400).json({ error: { code: 'BAD_REQUEST', message: 'ข้อมูลไม่ถูกต้อง' } });
     }
     if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ error: { code: 'BAD_REQUEST', message: 'ไฟล์ใหญ่เกิน 8MB' } });
     if (err.code === '23505') return res.status(409).json({ error: { code: 'CONFLICT', message: 'ข้อมูลซ้ำกับที่มีอยู่' } });

@@ -235,7 +235,7 @@ router.get('/appointments', requireStaff(), ah(async (req, res) => {
   const { rows } = from
     ? await query(`${cols} WHERE a.appointment_time >= $1::date AND a.appointment_time < $2::date ORDER BY a.appointment_time`, [from, to])
     : await query(`${cols} WHERE a.appointment_time::date = $1::date ORDER BY a.appointment_time`,
-      [req.query.date || new Date().toLocaleDateString('sv-SE')]);
+      [parse(z.object({ date: day.optional() }), req.query).date || new Date().toLocaleDateString('sv-SE')]);
   res.json(rows.map((a) => ({ ...a, has_allergy: Boolean(a.allergy_alert) })));
 }));
 
