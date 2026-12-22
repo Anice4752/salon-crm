@@ -4,7 +4,7 @@
 
 ## 1. ตอนนี้อยู่ตรงไหน
 
-- **22 ธ.ค. 2026 (ล่าสุด) — แก้บั๊ก BUG-01..18 ครบแล้ว แบรนช์ `fix/recheck-bugs` แตกจาก `main` `5e2db30` — commit ในเครื่อง ยังไม่ push (รอเจ้าของร้านลองในเครื่องก่อน แล้วค่อย push)**
+- **22 ธ.ค. 2026 (ล่าสุด) — แก้บั๊ก BUG-01..18 ครบแล้ว แบรนช์ `fix/recheck-bugs` (จาก `5e2db30`) รวมเข้า `main` ในเครื่องแล้ว (fast-forward, ลบแบรนช์แล้ว) — ยังไม่ push (รอเจ้าของร้านลองในเครื่องก่อน แล้วค่อย push)**
   - ตาราง "บั๊ก → commit → เทส" และรายการที่ต้องทำก่อน push/ใช้งานจริง อยู่ที่หัวไฟล์ `docs/RECHECK-2026-12.md` หัวข้อ "สถานะการแก้" · **UX-01..21 ยังเปิดอยู่ = งานรอบถัดไป**
   - ผลเทส: e2e `e2e/results/run-8.txt` ผ่านทุกข้อ `@BUG` (ที่ตกคือ `@UX` ตามคาด) · เซิร์ฟเวอร์ 222/222 · customer-web 93/93 · web 68/68
   - **ตั้งค่า Render:** `SHOP_NAME=MY88 SALON` · Neon รัน migration 3 ไฟล์ไปแล้ว (package-sale-link, preset-item-fk, open-session-per-customer) — แพ็กเกจที่ขายก่อน push ไม่ผูกบัตร
@@ -46,15 +46,15 @@
 
 ## 3. งานเล็กที่ยังไม่แก้ (จาก review)
 
-> 22 ธ.ค.: ทุกข้อด้านล่างยืนยันด้วยเทสแล้ว และอยู่ในรายงาน `docs/RECHECK-2026-12.md` (นัดที่ยกเลิกแล้วเปิดใหม่ = BUG-15, เลื่อนนัดช่าง Manager/ลาออก = BUG-16, ชื่อโต๊ะหน้าสรุป = BUG-03, 99:99/id ไม่ใช่ตัวเลข = BUG-10/BUG-11, SHOP_HOURS = BUG-17) — ใช้รายงานเป็นรายการหลักแทนหัวข้อนี้
+> 22 ธ.ค.: BUG-01..18 แก้ครบและรวมเข้า main แล้ว (ดูหัวข้อสถานะใน `docs/RECHECK-2026-12.md`) · UX-01..21 ยังไม่ทำ (รอเจ้าของร้านเลือก) · ผลตรวจทั้งแบรนช์ของหัวหน้างาน (คัดเรื่องเล็ก 39 ข้อ) เก็บที่ `C:\D_Drive\salon-crm-backups\final-review-bugfix-recheck-c7acc91.md`
 
-- พนักงานเปิดนัดที่ยกเลิกแล้วกลับมา ไม่ตรวจเวลาเปิดร้านและนัดซ้อนของลูกค้า (`server/src/modules/booking.js:280`)
-- ลูกค้าเลื่อนนัดไม่ได้ถ้านัดนั้นพนักงานใส่ช่างที่เป็น Manager/ช่างที่ออกแล้ว (`server/src/modules/customers.js:274`)
-- หน้าสรุปหลังร้านเลือกโต๊ะให้ แสดงรหัสโต๊ะ (T03) แทนชื่อที่ลูกค้าเห็น
-- เวลาผิดรูป (99:99) หรือ id ไม่ใช่ตัวเลข ได้ 500 แทน 400
-- `SHOP_HOURS` ใส่ค่าผิดแล้วระบบไม่เตือน
+- เปิดนัดสถานะ DONE กลับมา ไม่ตรวจเวลาเปิดร้าน/นัดซ้อน (ตรวจเฉพาะนัด CANCELLED) (`server/src/modules/booking.js:296`)
+- BUG-16 ยังไม่มีเทสกรณีลูกค้าเปลี่ยนไปเลือกคนที่ไม่ใช่ช่าง (ฐานทดสอบมี Manager คนเดียว)
+- เทส server ที่เซ็น token `sub:1 role:'staff'` ตอนนี้ทำงานเป็น admin (BUG-07 อ่าน role จากฐานข้อมูล) — ควรเปลี่ยนไปใช้ staff จริง
+- body-parser error อื่น (415, request aborted) ยังได้ 500/ข้อความอังกฤษ (`server/src/app.js`)
+- หลัง deploy ถ้า Render ใช้ host `-pooler` ให้เช็ค `SHOW TimeZone` หนึ่งครั้ง
+- commit บางอันลงท้าย `Co-Authored-By: Claude Sonnet 5.5` (โมเดลที่ทำจริง) ไม่ตรงกฎข้อ 4 — แก้ข้อความก่อน push ถ้าต้องการให้เหมือนกันหมด (Ruling R6)
 - ลบลูกค้าทดสอบ 0990001101, 0990001102 (สร้างตอนทดสอบในเบราว์เซอร์ นัดยกเลิกแล้ว)
-- เทสต์ `customer-web.test` "customer books several services with stylist and note" ไม่ผ่านเพราะนัดจริงของช่างแนนใน Neon ชนเวลา (ขึ้นกับวันที่ ไม่เกี่ยวกับโค้ด)
 - ดู `Final: minor (deferred)` ใน `.superpowers/sdd/2026-12-09-service-packages/progress.md` (ถ้ายังอยู่) หรือข้อความสรุปท้ายงานแพ็กเกจ
 
 ## 4. กฎที่ต้องทำตามทุกครั้ง
@@ -90,7 +90,7 @@ npm --prefix web run build
 
 ```bash
 cd e2e && npm install && npx playwright install chromium     # ครั้งแรกครั้งเดียว
-cd e2e && npx playwright test                                 # ทั้งชุด 636 เทส ราว 1.5–2 ชั่วโมง (รอบ 22 ธ.ค. บน Neon) ตอนนี้ข้อที่ตกต้องเป็น @UX-xx เท่านั้น (บั๊กแก้แล้ว) · สรุปชื่อที่ตก: PLAYWRIGHT_JSON_OUTPUT_NAME=results/run-N.json npx playwright test --reporter=list,json แล้ว node scripts/failed-titles.mjs results/run-N.json
+cd e2e && npx playwright test                                 # ทั้งชุด 636 เทส ราว 45 นาที (รอบ 22 ธ.ค. บน Neon, run-8) ตอนนี้ข้อที่ตกต้องเป็น @UX-xx เท่านั้น (บั๊กแก้แล้ว) · สรุปชื่อที่ตก: PLAYWRIGHT_JSON_OUTPUT_NAME=results/run-N.json npx playwright test --reporter=list,json แล้ว node scripts/failed-titles.mjs results/run-N.json
 cd e2e && npx playwright test --project=api                   # เฉพาะ API (เร็ว)
 cd e2e && npx playwright test -g "@BUG-06"                    # เทสของบั๊กข้อเดียว (ใช้ยืนยันหลังแก้)
 cd e2e && npx playwright show-report                          # ดูผลรอบล่าสุด (ภาพ/trace ของข้อที่ตก)
