@@ -8,7 +8,7 @@ import { ah, badRequest, conflict, unauthorized } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { authenticate, signAccessToken } from '../middleware/auth.js';
-import { healthSchema } from '../lib/health-answers.js';
+import { hasHealthAnswers, healthSchema } from '../lib/health-answers.js';
 import { addHealthRecord, assertHealthConsent } from '../lib/health-records.js';
 import { dobSchema, PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
 
@@ -68,13 +68,14 @@ const registerSchema = z.object({
   address: z.string().max(500).optional().nullable(),
   pdpa_consent: z.literal(true, { error: 'ต้องยินยอมการเก็บข้อมูลส่วนบุคคล' }),
   health: healthSchema.optional().nullable(),   // คำตอบส่วนข้อมูลสุขภาพของฟอร์มสมัคร (เว็บลูกค้า)
-  health_consent: z.boolean().optional(),       // ยินยอมให้ร้านเก็บข้อมูลสุขภาพ (บังคับ)
+  health_consent: z.boolean().optional(),       // ยินยอมให้ร้านเก็บข้อมูลสุขภาพ (บังคับเมื่อตอบข้อมูลสุขภาพ)
 }).extend(profileFieldsSchema.shape);
 
-// สมัครสมาชิกมีทางเดียวคือเว็บลูกค้า (spec ส่วนที่ 5) → ต้องส่งข้อมูลสุขภาพ + ยินยอมทุกครั้ง; คำตอบเก็บเป็นฉบับแรก ไม่เขียนลงช่อง allergies ของพนักงาน
+// สมัครสมาชิกมีทางเดียวคือเว็บลูกค้า (spec ส่วนที่ 5) → ถ้าตอบข้อมูลสุขภาพต้องยินยอม แล้วคำตอบเก็บเป็นฉบับแรก (ไม่ตอบ = ไม่เก็บ ไม่ต้องยินยอม) ไม่เขียนลงช่อง allergies ของพนักงาน
 router.post('/customer/register', ah(async (req, res) => {
   const d = parse(registerSchema, req.body);
-  assertHealthConsent(d.health, d.health_consent);
+  const withHealth = hasHealthAnswers(d.health);
+  if (withHealth) assertHealthConsent(d.health, d.health_consent);
   const hash = await bcrypt.hash(d.password, 10);
   const profile = PROFILE_FIELDS.map((f) => d[f] ?? null);
   const result = await withTransaction(async (db) => {
@@ -99,7 +100,7 @@ router.post('/customer/register', ah(async (req, res) => {
          VALUES ($1,$2,$3,$4,$5,NOW(), ${vals}) RETURNING customer_id, customer_name`,
         [d.customer_name, d.phone, d.dob || null, d.address || null, hash, ...profile]));
     }
-    await addHealthRecord(db, c.customer_id, d.health, 'register');
+    if (withHealth) await addHealthRecord(db, c.customer_id, d.health, 'register');
     const tokens = await issueTokens(db, { customerId: c.customer_id }, customerClaims(c));
     return { ...tokens, user: customerClaims(c) };
   });

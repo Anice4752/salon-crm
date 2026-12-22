@@ -9,6 +9,7 @@ import { orderPresetsForBooking } from '../../lib/presets.js';
 import { formulaChanges, formulaError } from '../../lib/formula.js';
 import { autoVoucher, cardSummary } from '../../lib/packages.js';
 import { voidLine } from '../../lib/bills.js';
+import { birthdayPromoWarning } from '../../lib/birthday.js';
 import { useUnsavedGuard } from '../../components/useUnsavedGuard.js';
 import { AllergyBanner, BirthdayTag, ErrorText, Field, Modal, PhotoModal, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
@@ -425,6 +426,7 @@ function Checkout({ open, session, onClose }) {
   const [method, setMethod] = useState(before?.payment_method && before.payment_method !== 'VOUCHER' ? before.payment_method : 'CASH');
   const promoGone = Boolean(before?.promo_id && promos.data && !promos.data.some((p) => p.promo_id === before.promo_id));
   useEffect(() => { if (promoGone) setPromoId((cur) => (cur === String(before.promo_id) ? '' : cur)); }, [promoGone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const promoWarning = birthdayPromoWarning(promos.data?.find((p) => String(p.promo_id) === promoId)?.promo_name, session);
   const [quote, setQuote] = useState(null);
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -477,6 +479,7 @@ function Checkout({ open, session, onClose }) {
               {promos.data?.map((p) => <option key={p.promo_id} value={p.promo_id}>{p.promo_name}</option>)}
             </select>
           </Field>
+          {promoWarning && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" role="note">{promoWarning}</p>}
           {promoGone && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" role="note">บิลเดิมใช้โปรโมชัน “{before.promo_name}” ซึ่งตอนนี้ใช้ไม่ได้แล้ว — ตรวจยอดก่อนรับเงิน</p>}
           {quote && (
             <dl className="space-y-1 rounded-lg bg-stone-50 p-3 text-sm">

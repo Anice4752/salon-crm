@@ -137,6 +137,27 @@ test.describe('review round (front desk) @staff', () => {
   });
 });
 
+test.describe('birthday promotion @staff', () => {
+  test.use({ role: 'staff' });
+  test('warns when it is not the customer\'s birth month or the birthday is unknown, but never blocks', async ({ page, api, db }) => {
+    const s = await openSession(api, db, 'โปรวันเกิด');
+    const checkout = async (dobSql) => {
+      await db.query(`UPDATE customers SET dob=${dobSql} WHERE customer_id=$1`, [s.customerId]);
+      await page.goto(`/sessions/${s.id}`);
+      await page.getByRole('button', { name: /^เช็คบิล/ }).click();
+      const d = page.getByRole('dialog', { name: 'เช็คบิล' });
+      await expect(d.getByRole('note')).toHaveCount(0); // nothing before a promotion is chosen
+      await d.getByLabel('โปรโมชัน').selectOption({ label: 'วันเกิดลด 15%' });
+      await expect(d.getByRole('button', { name: /^ยืนยันรับเงิน/ })).toBeEnabled();
+      return d;
+    };
+    await expect((await checkout("(CURRENT_DATE - INTERVAL '30 years 2 months')::date")).getByRole('note')).toContainText('ไม่ใช่เดือนนี้');
+    await expect((await checkout('NULL')).getByRole('note')).toContainText('ยังไม่มีวันเกิดของลูกค้า');
+    const d = await checkout("(CURRENT_DATE - INTERVAL '30 years')::date");
+    await expect(d.getByRole('note')).toHaveCount(0);
+  });
+});
+
 test.describe('review round (queue page) @staff', () => {
   test.use({ role: 'staff' });
   test('table buttons pressed before the table list has loaded still offer every table', async ({ page, api, db, playwright, _guardStore }) => {

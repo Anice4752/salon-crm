@@ -1,7 +1,7 @@
 /* สมัครสมาชิก 3 ขั้น (ดีไซน์ใหม่): ข้อมูลส่วนตัว => ข้อมูลสุขภาพ (ตอบเท่าที่สะดวก) => ตรวจสอบและยืนยัน
  * ส่งเข้าระบบร้านจริง POST /api/auth/customer/register (ช่องตาม server lib/customer-fields.js)
- * - ขั้นสุดท้ายต้องติ๊ก 2 ช่อง: ยอมรับข้อกำหนด/นโยบาย (pdpa_consent) และยินยอมเก็บข้อมูลสุขภาพ (health_consent)
- * - คำตอบสุขภาพอ่านด้วย health-form.js (ชุดคำถามเดียวกับหน้าบัญชี) — ข้ามได้ = ส่งคำตอบว่าง แต่ยังต้องยินยอม
+ * - ขั้นสุดท้ายต้องติ๊กยอมรับข้อกำหนด/นโยบาย (pdpa_consent) และถ้าตอบข้อมูลสุขภาพ ต้องติ๊กยินยอมให้เก็บด้วย (health_consent)
+ * - คำตอบสุขภาพอ่านด้วย health-form.js (ชุดคำถามเดียวกับหน้าบัญชี) — ข้ามได้ = ส่งคำตอบว่าง และไม่ถามความยินยอมข้อนี้
  * - ปุ่ม Back ของเครื่อง = ย้อนทีละขั้น (คำตอบยังอยู่) · ไม่เก็บคำตอบสุขภาพลงเครื่อง เพราะเป็นข้อมูลอ่อนไหว จึงเตือนก่อน Refresh/ออกจากหน้าแทน
  * - วันเกิด: ระบบเก็บเป็นวันที่เต็ม => กรอกช่องใดแล้วต้องครบ วัน เดือน ปี (พ.ศ. หรือ ค.ศ.)
  */
@@ -115,6 +115,10 @@
     addGroup('ข้อมูลเพิ่มเติมและที่อยู่', ['discovery', 'referrer', 'occupation', 'occupationOther', 'workplace', 'address', 'subdistrict', 'district', 'province']
       .filter((k) => !(k === 'referrer' && val('discovery') !== 'มีคนแนะนำ') && !(k === 'occupationOther' && val('occupation') !== 'อื่น ๆ')).map((k) => [names[k], val(k)]), 0);
     const rows = H.answerRows(H.read(form));
+    // ไม่ได้ตอบข้อมูลสุขภาพ: ซ่อนช่องยินยอม (validate ข้ามช่องที่ซ่อน) และล้างติ๊กเดิม
+    const consent = form.elements.healthConsent;
+    consent.closest('label').hidden = !rows.length;
+    if (!rows.length) { consent.checked = false; clearError(consent); }
     addGroup('ข้อมูลสุขภาพ', rows.length ? rows : [['ข้อมูลสุขภาพ', 'ไม่ได้ระบุ']], 1);
   }
   function payload() {

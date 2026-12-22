@@ -132,7 +132,7 @@ export async function registerCustomer(page, { phone, name = 'สมหญิง
   await expect(page.locator('#registration-confirm')).toBeVisible();
   await page.check('input[name="mediaConsent"][value="anonymous"]');
   await page.check('input[name="consent"]');
-  await page.check('input[name="healthConsent"]');
+  if (health) await page.check('input[name="healthConsent"]'); // not asked when no health question was answered
   await page.click('#registration-submit');
   await page.waitForURL(/account\.html/);
   const customerId = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).user.sub, AUTH_KEY);

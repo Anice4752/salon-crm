@@ -43,6 +43,21 @@ test('sign-up without health consent is refused', async () => {
   assert.equal(await idOf(PHONES[0]), undefined);
 });
 
+test('sign-up that skips the health questions needs no health consent and stores no health record', async () => {
+  const skipped = { chemical_allergy: null, chemical_details: null, product_allergy: null, product_details: null, service_allergies: [], conditions: ' ' };
+  for (const [phone, health] of [[PHONES[8], skipped], [PHONES[9], undefined]]) {
+    const r = await register({ phone, health, health_consent: false });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const { customer_id: id } = await idOf(phone);
+    assert.equal((await records(id)).length, 0);
+    assert.equal((await request(app).get('/api/me').set(auth(id))).body.health, null);
+  }
+  // คำตอบข้อเดียวก็เป็นข้อมูลสุขภาพ: ยังต้องยินยอม
+  for (const health of [{ conditions: 'ไมเกรน' }, { service_allergies: ['ต่อขนตา'] }]) {
+    assert.equal((await register({ phone: PHONES[0], health })).body.error.code, 'HEALTH_CONSENT_REQUIRED');
+  }
+});
+
 test('sign-up with consent saves the first health record and leaves staff allergies empty', async () => {
   const r = await register({ phone: PHONES[1], health_consent: true, health: { chemical_allergy: 'yes', chemical_details: 'แพ้ PPD' } });
   assert.equal(r.status, 201, JSON.stringify(r.body));

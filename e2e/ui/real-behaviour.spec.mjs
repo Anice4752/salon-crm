@@ -364,6 +364,8 @@ for (const c of DIRTY_CASES) {
         await closer(page, dialog);
         await ask.getByRole('button', { name: 'ปิดและทิ้งข้อมูล' }).click();
         if (await dialog.isVisible().catch(() => false)) problems.push(`${closerName}: "ปิดและทิ้งข้อมูล" did not close the dialog`);
+        // closing steps back over the guard's history entry; a goto in that same instant would be aborted by it
+        await page.waitForFunction(() => !window.history.state?.leaveGuard);
       }
       expect(problems, problems.join('\n')).toEqual([]);
     });

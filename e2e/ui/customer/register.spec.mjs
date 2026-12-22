@@ -52,7 +52,6 @@ test.describe('customer registration @customer', () => {
     await page.click('#registration-skip-health');
     await page.check('input[name="mediaConsent"][value="none"]');
     await page.check('input[name="consent"]');
-    await page.check('input[name="healthConsent"]');
     await page.click('#registration-submit');
     await expect(page.locator('#registration-status')).toContainText('เบอร์โทรนี้ลงทะเบียนแล้ว');
     await expect(page).toHaveURL(/register\.html/);
@@ -64,7 +63,8 @@ test.describe('customer registration @customer', () => {
     const phone = uniquePhone();
     await fillStep1(page, phone);
     await page.click('#registration-next');
-    await page.click('#registration-skip-health');
+    await page.check('input[name="chemicalAllergy"][value="no"]'); // one answer is already health data
+    await page.click('#registration-next');
     await expect(page.locator('#registration-confirm')).toBeVisible();
     await expectClickable(page, page.locator('#registration-submit'), 'ยืนยันการลงทะเบียน');
     await page.check('input[name="mediaConsent"][value="review"]');
@@ -78,6 +78,27 @@ test.describe('customer registration @customer', () => {
     await expect(page.locator('#error-healthConsent')).toBeVisible();
     await expect(page).toHaveURL(/register\.html/);
     expect((await db.query('SELECT count(*)::int AS n FROM customers WHERE phone=$1', [phone])).rows[0].n).toBe(0);
+  });
+
+  test('skipping the health questions: no health consent is asked, sign-up works and no health record is stored', async ({ page, db }) => {
+    const phone = uniquePhone();
+    await fillStep1(page, phone);
+    await page.click('#registration-next');
+    // answer and tick first, then go back and skip: the box goes away again
+    await page.fill('#health', 'ไมเกรน');
+    await page.click('#registration-next');
+    await page.check('input[name="healthConsent"]');
+    await page.click('#registration-back');
+    await page.click('#registration-skip-health');
+    await expect(page.locator('#registration-confirm')).toBeVisible();
+    await expect(page.locator('input[name="healthConsent"]')).toBeHidden();
+    await page.check('input[name="mediaConsent"][value="none"]');
+    await page.check('input[name="consent"]');
+    await page.click('#registration-submit');
+    await page.waitForURL(/account\.html/);
+    const { rows: [c] } = await db.query('SELECT customer_id FROM customers WHERE phone=$1', [phone]);
+    expect((await db.query('SELECT count(*)::int AS n FROM customer_health_records WHERE customer_id=$1', [c.customer_id])).rows[0].n).toBe(0);
+    await expect(page.getByText('ยังไม่ได้กรอกข้อมูลสุขภาพ')).toBeAttached();
   });
 
   for (const [label, bad] of [['9 digits', '081234567'], ['letters in the number', '08123abc45']]) {

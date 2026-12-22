@@ -18,6 +18,9 @@ export const healthSchema = z.object({
 // ตัวเลือกในฟอร์มที่แปลว่า "ไม่แพ้" ไม่ใช่ชื่อบริการ
 const NOT_AN_ALLERGY = new Set(['ไม่เคยแพ้', 'ไม่เคยรับบริการ', 'ไม่เคยรับบริการเหล่านี้']);
 
+/** ตอบข้อมูลสุขภาพอย่างน้อย 1 ข้อไหม (ข้ามทั้งขั้น = ไม่มีข้อมูลสุขภาพ จึงไม่ต้องขอความยินยอม) */
+export const hasHealthAnswers = (h) => Object.values(h || {}).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v && String(v).trim())));
+
 const detail = (s) => (s && s.trim()) || 'ไม่ระบุ';
 
 /** คืนข้อความหลายบรรทัด (เคมี → ผลิตภัณฑ์ → บริการ → โรคประจำตัว) หรือ null ถ้าไม่มีอะไรต้องเตือน */

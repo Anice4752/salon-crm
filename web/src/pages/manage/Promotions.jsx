@@ -40,7 +40,7 @@ export default function Promotions() {
       <Modal open={Boolean(f)} title={f?.promo_id ? 'แก้ไขโปรโมชัน' : 'สร้างโปรโมชัน'} onClose={() => { setErr(null); setF(null); }} dirty={dirty}>
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
-            <Field label="ชื่อโปรโมชัน"><input className="input" value={f.promo_name} onChange={(e) => setF({ ...f, promo_name: e.target.value })} /></Field>
+            <Field label="ชื่อโปรโมชัน" hint="ถ้าชื่อมีคำว่า “วันเกิด” ระบบจะเตือนตอนเช็คบิลเมื่อไม่ใช่เดือนเกิดของลูกค้า"><input className="input" value={f.promo_name} onChange={(e) => setF({ ...f, promo_name: e.target.value })} /></Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="ประเภท"><select className="input" value={f.discount_type} onChange={(e) => setF({ ...f, discount_type: e.target.value })}><option value="PERCENT">เปอร์เซ็นต์</option><option value="FIXED">จำนวนเงิน</option></select></Field>
               <Field label="ส่วนลด"><input className="input" type="number" value={f.discount_value} onChange={(e) => setF({ ...f, discount_value: e.target.value })} /></Field>

@@ -47,6 +47,7 @@
 | 33 | 22 ธ.ค. 2026 | `release/ux-round` | (commit ที่ tag ชี้) | `salon-crm-release-ux-round-<sha7>.zip` | UX-01..21 + บั๊กจากรีวิวรอบ 2 (push พร้อมข้อ 34) — ดู `CHANGES-2026-12.md` ข้อ 27 |
 | 34 | 23 ธ.ค. 2026 | `release/late-bookings` | (commit ที่ tag ชี้) | `salon-crm-release-late-bookings-<sha7>.zip` + `neon-data-before-push-late-bookings.json` + `neon-schema-before-push-late-bookings.json` | เปิดโต๊ะจากนัดปุ่มเดียว + ลูกค้าสาย/ไม่มาตามนัด — ดู `CHANGES-2026-12.md` ข้อ 28 |
 | 35 | 23 ธ.ค. 2026 | `release/return-retail-stock` | (commit ที่ tag ชี้) | `salon-crm-release-return-retail-stock-<sha7>.zip` + `neon-data-before-push-return-stock.json` + `neon-schema-before-push-return-stock.json` | ยกเลิก/ถอยบิลแล้วสินค้าหน้าร้านกลับเข้าสต๊อก — ดู `CHANGES-2026-12.md` ข้อ 29 |
+| 36 | 23 ธ.ค. 2026 | `release/birthday-warning` | (commit ที่ tag ชี้) | `salon-crm-release-birthday-warning-<sha7>.zip` + `neon-data-before-push-birthday-warning.json` + `neon-schema-before-push-birthday-warning.json` | เตือนโปรวันเกิด + ยินยอมข้อมูลสุขภาพเฉพาะคนที่กรอก — ดู `CHANGES-2026-12.md` ข้อ 30 |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
@@ -110,8 +111,11 @@
 ### ลูกค้าที่จองไว้ มาสาย/ไม่มา — `release/late-bookings` (= จุดสำรองที่ 34)
 - `CHANGES-2026-12.md` ข้อ 28 · ไม่มี migration แต่มีค่าสถานะนัดใหม่ `NO_SHOW`: ถ้าย้อนโค้ดไปก่อนจุดนี้ ต้องเปลี่ยนนัด `NO_SHOW` เป็น `CANCELLED` ก่อน ไม่งั้นหน้าคิวนัดเวอร์ชันเก่าจะเปิดวันนั้นไม่ได้
 
-### คืนสินค้าหน้าร้านเข้าสต๊อกเมื่อยกเลิก — `release/return-retail-stock` (= จุดสำรองที่ 35, ปัจจุบัน)
+### คืนสินค้าหน้าร้านเข้าสต๊อกเมื่อยกเลิก — `release/return-retail-stock` (= จุดสำรองที่ 35)
 - `CHANGES-2026-12.md` ข้อ 29 · ไม่มี migration ย้อนโค้ดกลับได้เลย
+
+### เตือนโปรวันเกิด + ยินยอมข้อมูลสุขภาพ — `release/birthday-warning` (= จุดสำรองที่ 36, ปัจจุบัน)
+- `CHANGES-2026-12.md` ข้อ 30 · ไม่มี migration ย้อนโค้ดกลับได้เลย
 
 ---
 

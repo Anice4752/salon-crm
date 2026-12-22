@@ -136,7 +136,7 @@ test.describe('customer review round @customer', () => {
     await page.locator('#registration-next').click();
     await page.locator('#registration-skip-health').click();
     await page.locator('[name="mediaConsent"][value="anonymous"]').check();
-    await page.locator('[name="consent"]').check(); await page.locator('[name="healthConsent"]').check();
+    await page.locator('[name="consent"]').check();
     await page.locator('#registration-submit').click();
     await expect(page).not.toHaveURL(/register\.html/);
     expect((await db.query(`SELECT to_char(dob,'YYYY-MM-DD') AS dob FROM customers WHERE phone=$1`, [phone])).rows[0].dob).toBe('1992-03-05');
