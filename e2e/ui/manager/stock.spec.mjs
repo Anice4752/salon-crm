@@ -108,8 +108,17 @@ test.describe('manager: purchase orders and receiving @staff', () => {
     expect(await stockOf(db, S.packId)).toBe(0);
 
     // --- receive it
-    await card.getByRole('button', { name: 'รับครบทั้งใบ' }).click();
-    await page.getByRole('dialog', { name: `รับของตาม ${po.po_number}?` }).getByRole('button', { name: 'ยืนยันรับของ' }).click();
+    await expect(card.getByRole('button', { name: /รับครบ/ })).toHaveCount(0); // รับได้ทางเดียวคือนับของจริง
+    await card.getByRole('link', { name: 'สแกนรับของ' }).click();
+    for (const [name, n] of [[PACK_NAME, 2], [PLAIN_NAME, 3]]) {
+      await page.getByLabel(/พิมพ์ชื่อ หรือเลข/).fill(name); await page.keyboard.press('Enter');
+      await page.getByLabel(`จำนวน ${name}`).fill(String(n));
+    }
+    await page.getByRole('button', { name: 'ตรวจก่อนรับเข้า' }).click();
+    await expect(page.getByRole('region', { name: 'ครบตามสั่ง' }).getByRole('listitem')).toHaveCount(2);
+    await page.getByRole('button', { name: 'ยืนยันรับเข้าสต๊อก' }).click();
+    await expect(page.getByRole('heading', { name: 'รับของเข้าสต๊อกแล้ว' })).toBeVisible();
+    await page.goto('/purchase-orders');
     await expect(card).toContainText('รับของแล้ว');
     expect(await stockOf(db, S.packId)).toBe(2 * PACK_SIZE);        // 2 packs x 500 ml
     expect(await stockOf(db, S.plainId)).toBe(stockPlainBefore + 3); // pack_size 1
@@ -123,6 +132,7 @@ test.describe('manager: purchase orders and receiving @staff', () => {
     expect(l[0].created_by).not.toBeNull();
     // a received PO offers no more buttons, and the API refuses a second receive without touching stock
     await expect(card.getByRole('button')).toHaveCount(0);
+    await expect(card.getByRole('link')).toHaveCount(0);
     const again = await manager.post(`/api/purchase-orders/${po.po_id}/receive`);
     expect(again.status()).toBe(400);
     expect(await stockOf(db, S.packId)).toBe(2 * PACK_SIZE);

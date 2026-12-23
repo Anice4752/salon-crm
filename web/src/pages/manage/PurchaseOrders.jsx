@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, dateTime } from '../../lib/format.js';
@@ -15,7 +16,6 @@ export default function PurchaseOrders() {
   const { confirm } = useDialog();
   const act = async (po, action) => {
     const ask = {
-      receive: { title: `รับของตาม ${po.po_number}?`, message: `${po.status === 'PARTIAL' ? 'รับเฉพาะของที่ยังไม่มา ' : ''}สต๊อกจะเพิ่มทันที: ${po.items.map((i) => `${i.product_name} ${i.quantity_ordered} ${i.unit_type === 'PACK' ? 'แพ็ก' : i.unit}${po.status === 'PARTIAL' ? ` (${receivedText(i)})` : ''}`).join(', ')}`, okText: 'ยืนยันรับของ' },
       cancel: { title: `ยกเลิก ${po.po_number}?`, okText: 'ยกเลิก PO', cancelText: 'ไม่ยกเลิก', danger: true },
       close: { title: `ปิด ${po.po_number}?`, message: 'ของที่ยังไม่มาจะไม่ขึ้นในรายการรอรับอีก สต๊อกไม่เปลี่ยน', okText: 'ปิดใบ', cancelText: 'ยังไม่ปิด' },
     };
@@ -24,7 +24,7 @@ export default function PurchaseOrders() {
   };
   return (
     <>
-      <PageHeader title="ใบสั่งซื้อสินค้า (PO)" subtitle="ของมาถึงแล้วให้สแกนที่หน้า “รับของเข้าร้าน” หรือกดรับครบทั้งใบ" actions={<button className="btn-primary" onClick={() => setOpen(true)}>+ สร้าง PO</button>} />
+      <PageHeader title="ใบสั่งซื้อสินค้า (PO)" subtitle="ของมาถึงแล้วกด “สแกนรับของ” เพื่อนับของที่มาจริงเข้าสต๊อก" actions={<button className="btn-primary" onClick={() => setOpen(true)}>+ สร้าง PO</button>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="space-y-3">
         {data?.map((po) => (
@@ -33,7 +33,7 @@ export default function PurchaseOrders() {
               <div><b>{po.po_number}</b> · {po.supplier_name || 'ไม่ระบุซัพพลายเออร์'} <span className={`badge ${STATUS[po.status][1]}`}>{STATUS[po.status][0]}</span>
                 <div className="text-xs text-stone-600">{dateTime(po.ordered_date)} · โดย {po.created_by_name}</div></div>
               <div className="flex items-center gap-2"><b>{baht(po.total_cost)}</b>
-                {['ORDERED', 'PARTIAL'].includes(po.status) && <button className="btn-primary" onClick={() => act(po, 'receive')}>รับครบทั้งใบ</button>}
+                {['ORDERED', 'PARTIAL'].includes(po.status) && <Link className="btn-primary" to={`/receive?po=${po.po_id}`}>{po.status === 'PARTIAL' ? 'สแกนรับของที่เหลือ' : 'สแกนรับของ'}</Link>}
                 {po.status === 'ORDERED' && <button className="btn-secondary" onClick={() => act(po, 'cancel')}>ยกเลิก</button>}
                 {po.status === 'PARTIAL' && <button className="btn-secondary" onClick={() => act(po, 'close')}>ปิดใบ ของที่เหลือไม่มาแล้ว</button>}</div>
             </div>

@@ -206,7 +206,7 @@ test.describe('real behaviour: double clicks (front desk) @staff', () => {
 test.describe('real behaviour: double clicks (manager) @staff', () => {
   test.use({ role: 'manager' });
 
-  test('double-clicking "บันทึก PO" creates one purchase order; double-clicking "ยืนยันรับของ" receives it once', async ({ page, db, api }) => {
+  test('double-clicking "บันทึก PO" creates one purchase order; double-clicking "ยืนยันรับเข้าสต๊อก" receives it once', async ({ page, db, api }) => {
     const admin = await api('admin'); const manager = await api('manager');
     const productId = await ensureProduct(admin, db, { name: PO_PRODUCT, price: 50, min: 1 });
     await db.query(`UPDATE products SET pack_unit=NULL, pack_size=1 WHERE product_id=$1`, [productId]);
@@ -231,9 +231,12 @@ test.describe('real behaviour: double clicks (manager) @staff', () => {
 
     const { rows: [po] } = await db.query('SELECT po_number FROM purchase_orders WHERE po_id=$1', [poId]);
     const card = page.locator('div.card').filter({ has: page.locator('b', { hasText: po.po_number }) });
-    await card.getByRole('button', { name: 'รับครบทั้งใบ' }).click();
-    await page.getByRole('dialog', { name: `รับของตาม ${po.po_number}?` }).getByRole('button', { name: 'ยืนยันรับของ' }).dblclick();
-    await expect(card).toContainText('รับของแล้ว');
+    await card.getByRole('link', { name: 'สแกนรับของ' }).click();
+    await page.getByLabel(/พิมพ์ชื่อ หรือเลข/).fill(PO_PRODUCT); await page.keyboard.press('Enter');
+    await page.getByLabel(`จำนวน ${PO_PRODUCT}`).fill('4');
+    await page.getByRole('button', { name: 'ตรวจก่อนรับเข้า' }).click();
+    await page.getByRole('button', { name: 'ยืนยันรับเข้าสต๊อก' }).dblclick();
+    await expect(page.getByRole('heading', { name: 'รับของเข้าสต๊อกแล้ว' })).toBeVisible();
     await page.waitForTimeout(1000);
     expect(await stockOf(db, productId)).toBe(stockBefore + 4);
     expect(await count(db, `SELECT count(*)::int AS n FROM inventory_logs WHERE po_id=$1 AND product_id=$2`, [poId, productId])).toBe(1);

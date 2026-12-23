@@ -334,7 +334,7 @@ router.post('/purchase-orders', requireStaff('manager'), ah(async (req, res) => 
   res.status(201).json(po);
 }));
 
-// "รับครบทั้งใบ": รับเฉพาะของที่ยังไม่มา ใช้ทางเดียวกับหน้าสแกนรับของ
+// รับเฉพาะของที่ยังไม่มาทั้งหมดโดยไม่นับ — หน้าเว็บไม่มีปุ่มนี้แล้ว (เจ้าของร้าน 24 ธ.ค.: ต้องสแกนนับของจริง) เหลือไว้ให้ข้อมูลจำลองและแอปมือถือเดิม
 router.post('/purchase-orders/:id/receive', requireStaff(), ah(async (req, res) => {
   const out = await withTransaction(async (db) => {
     const po = await lockOpenOrder(db, req.params.id);

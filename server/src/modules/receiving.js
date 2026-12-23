@@ -35,7 +35,7 @@ const orderLines = async (db, poId) => (await db.query(
   `SELECT d.po_detail_id, d.product_id, d.quantity_received AS received, ${ORDERED}::numeric AS ordered
      FROM purchase_order_details d JOIN products p USING (product_id) WHERE d.po_id=$1 ORDER BY d.po_detail_id`, [poId])).rows;
 
-/** ของที่ยังไม่มาของใบสั่งซื้อ (ปุ่ม "รับครบทั้งใบ") */
+/** ของที่ยังไม่มาของใบสั่งซื้อ (POST /purchase-orders/:id/receive) */
 export async function remaining(db, poId) {
   const left = new Map();
   for (const l of await orderLines(db, poId)) {

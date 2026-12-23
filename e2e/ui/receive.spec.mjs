@@ -58,11 +58,29 @@ test.describe('receiving goods @staff', () => {
     const card = m.locator('div.card').filter({ has: m.locator('b', { hasText: po.po_number }) });
     await expect(card).toContainText('รับบางส่วน'); await expect(card).toContainText('รับแล้ว 2/3');
     await expect(card.getByRole('button', { name: 'ยกเลิก' })).toHaveCount(0);
+    await expect(card.getByRole('link', { name: 'สแกนรับของที่เหลือ' })).toBeVisible();
     await card.getByRole('button', { name: 'ปิดใบ ของที่เหลือไม่มาแล้ว' }).click();
     await m.getByRole('dialog').getByRole('button', { name: 'ปิดใบ' }).click();
     await expect(card).toContainText('รับของแล้ว');
     expect(await stock(db, a)).toBe(7000);
     await ctx.close();
+  });
+
+  test('opened from the purchase order page: goes straight to that order; a count in progress for another order is kept', async ({ page, db, api }) => {
+    const [a, b] = [await product(db, { name: 'รับของ ใบแรก', barcode: ean13() }), await product(db, { name: 'รับของ ใบสอง' })];
+    const [first, second] = [await order(api, [[a, 1]]), await order(api, [[b, 1]])];
+    await page.goto(`/receive?po=${first.po_id}`);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(first.po_number);
+    await type(page, a.barcode); await expect(amount(page, a)).toHaveValue('1');
+    await page.goto(`/receive?po=${second.po_id}`); // ยังนับใบแรกค้างอยู่
+    await expect(page.getByRole('alert')).toContainText('นับค้าง');
+    await expect(amount(page, a)).toHaveValue('1');
+    await page.getByRole('button', { name: 'ทิ้งรายการที่นับ' }).click(); await page.getByRole('button', { name: 'ทิ้งรายการ', exact: true }).click();
+    await page.getByRole('button', { name: new RegExp(second.po_number) }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(second.po_number);
+    await page.goto('/receive?po=999999999'); // ใบสองยังไม่ได้นับอะไร จึงไม่มีอะไรค้าง
+    await expect(page.getByRole('alert')).toContainText('ไม่ได้รอรับของ');
+    await expect(page.getByRole('button', { name: 'รับของไม่มีใบสั่ง' })).toBeVisible();
   });
 
   test('without an order, found by name; the list survives a refresh', async ({ page, db }) => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api, isSessionExpired } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
@@ -28,14 +28,32 @@ export default function Receive() {
   const products = useApi('/products');
   const [draft, setDraft] = useSavedCount(user?.sub);
   const [result, setResult] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const [note, setNote] = useState(null);
 
-  const start = (order) => { unlockSound(); setResult(null); setDraft({ receipt_id: newReceiptId(), order, counts: [] }); };
+  const start = (order) => { unlockSound(); setResult(null); setNote(null); setDraft({ receipt_id: newReceiptId(), order, counts: [] }); };
   const finish = (r, partly) => { setResult({ ...r, partly }); setDraft(null); orders.reload(); products.reload(); };
 
+  // มาจากปุ่ม "สแกนรับของ" ในหน้าใบสั่งซื้อ (?po=): เข้าใบนั้นเลย แต่ไม่ทับของที่นับค้างไว้ของใบอื่น
+  const wanted = params.get('po');
+  useEffect(() => {
+    if (!wanted || !orders.data) return;
+    const order = orders.data.find((o) => String(o.po_id) === wanted);
+    const counting = draft?.counts.length > 0;
+    if (counting && String(draft.order?.po_id) !== wanted) setNote(`ยังมี${draft.order ? `ใบ ${draft.order.po_number}` : 'ของไม่มีใบสั่ง'} ที่นับค้างอยู่ รับเข้าหรือทิ้งรายการนี้ก่อน แล้วค่อยรับใบใหม่`);
+    else if (!counting) {
+      setResult(null);
+      setDraft(order ? { receipt_id: newReceiptId(), order, counts: [] } : null);
+      setNote(order ? null : 'ใบสั่งซื้อนี้ไม่ได้รอรับของแล้ว อาจรับครบหรือยกเลิกไป');
+    }
+    setParams({}, { replace: true });
+  }, [wanted, orders.data]);
+
+  const banner = note && <p role="alert" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{note}</p>;
   if (result) return <Done result={result} onNext={() => setResult(null)} />;
   if (!orders.data || !products.data) return <><PageHeader title="รับของเข้าร้าน" /><Spinner error={orders.error || products.error} onRetry={() => { orders.reload(); products.reload(); }} /></>;
-  if (!draft) return <PickOrder orders={orders.data} onPick={start} />;
-  return <Count draft={draft} setDraft={setDraft} products={products} orders={orders.data} onDone={finish} />;
+  if (!draft) return <>{banner}<PickOrder orders={orders.data} onPick={start} /></>;
+  return <>{banner}<Count key={draft.receipt_id} draft={draft} setDraft={(d) => { setNote(null); setDraft(d); }} products={products} orders={orders.data} onDone={finish} /></>;
 }
 
 function PickOrder({ orders, onPick }) {
