@@ -52,6 +52,7 @@
 | 38 | 24 ธ.ค. 2026 | `release/code-review-fixes` | (commit ที่ tag ชี้) | `salon-crm-release-code-review-fixes-<sha7>.zip` + `neon-data-before-push-code-review-fixes.json` + `neon-schema-before-push-code-review-fixes.json` | แก้บั๊กจากการอ่านโค้ดทั้งระบบ — ดู `CHANGES-2026-12.md` ข้อ 31 |
 | 39 | 24 ธ.ค. 2026 | `backup/before-receive-goods` | `882b958` | `salon-crm-before-receive-goods-882b958.zip` + `neon-data-before-receive-goods.json` + `neon-schema-before-receive-goods.json` | ก่อนทำสแกนรับของเข้าร้าน — ดู `CHANGES-2026-12.md` ข้อ 32 |
 | 40 | 24 ธ.ค. 2026 | `release/receive-goods` | (commit ที่ tag ชี้) | `salon-crm-release-receive-goods-<sha7>.zip` + `neon-data-before-push-receive-goods.json` + `neon-schema-before-push-receive-goods.json` | สแกนรับของเข้าร้าน + พิมพ์ QR สินค้า ขึ้นเว็บจริง — ดู `CHANGES-2026-12.md` ข้อ 32 |
+| 41 | 24 ธ.ค. 2026 | `release/own-barcodes` | (commit ที่ tag ชี้) | `salon-crm-release-own-barcodes-<sha7>.zip` + `neon-data-before-push-own-barcodes.json` + `neon-schema-before-push-own-barcodes.json` | ตั้งเลขบาร์โค้ดเอง + เตือนเลขผิด + พิมพ์แท่ง ขึ้นเว็บจริง (ไม่แก้ฐานข้อมูล) — ดู `CHANGES-2026-12.md` ข้อ 33 |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
