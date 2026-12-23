@@ -4,8 +4,11 @@
 
 ## 1. ตอนนี้อยู่ตรงไหน
 
-- **24 ธ.ค. 2026 (ล่าสุด) — แบรนช์ `fix/code-review-bugs`:** แก้บั๊กจากการอ่านโค้ดทั้งระบบ (`docs/CHANGES-2026-12.md` ข้อ 31 มีรายการให้เจ้าของร้านลอง 4 ข้อ) เทสผ่านครบ · รวมเข้า `main` และ push แล้วตามคำสั่งเจ้าของร้าน (tag `release/code-review-fixes`)
-  - งานถัดไป: สแกน QR/บาร์โค้ดรับของเข้าร้าน **ทำบนเว็บได้ ไม่ต้องเป็นแอป** (เจ้าของร้าน 24 ธ.ค.) — เลือกแบบเทียบใบสั่งซื้อแล้ว แบบละเอียดรออนุมัติ: `docs/superpowers/specs/2026-12-24-receive-goods-design.md` (แบรนช์ `feat/receive-goods`)
+- **24 ธ.ค. 2026 (ล่าสุด) — แบรนช์ `feat/receive-goods`:** สแกนรับของเข้าร้าน + พิมพ์ QR สินค้า (`docs/CHANGES-2026-12.md` ข้อ 32) เทสผ่านครบ · **ยังไม่ push รอเจ้าของร้านลองด้วย `npm run trial`** (ฐานในเครื่อง `salon_trial` · `-- --fresh` = เริ่มใหม่ · หน้าเริ่มต้น http://localhost:5901)
+  - ก่อน push ตามคำสั่ง: dump Neon → `cd server && node src/db/apply-migration.js src/db/migrations/2026-12-24-receive-goods.sql` → push
+  - บาร์โค้ดของสินค้า 17 ตัวบน Neon เป็นเลขสมมติ สแกนของจริงครั้งแรกต้องให้ Admin เปลี่ยน (หรือล้างเลขสมมติทิ้งก่อน พนักงานจะผูกเองได้)
+  - ข้อจำกัด: รับของผิดแก้ด้วย Manager ปรับยอดที่หน้าสต๊อก · `GET /api/products` ยังส่งราคาทุนให้พนักงาน (เป็นมาแต่เดิม)
+- **24 ธ.ค. 2026 — แบรนช์ `fix/code-review-bugs`:** แก้บั๊กจากการอ่านโค้ดทั้งระบบ (`docs/CHANGES-2026-12.md` ข้อ 31 มีรายการให้เจ้าของร้านลอง 4 ข้อ) เทสผ่านครบ · รวมเข้า `main` และ push แล้วตามคำสั่งเจ้าของร้าน (tag `release/code-review-fixes`)
   - `.ua/` = แผนที่โค้ดจาก understand-anything (ภาษาไทย) อยู่ในเครื่อง ไม่ได้ commit
 - **รอประชุมทีม — รหัสผ่านลูกค้าเก่า (ห้ามทำก่อนได้คำตอบ):** ก่อนเปิดจริงจะล้างฐานข้อมูล ลูกค้าใหม่สมัครเอง ลูกค้าเก่าร้านนำเข้าโดยใช้เบอร์โทรเป็นรหัสแรก แล้วให้เปลี่ยนเองบนเว็บ
   - ยังไม่มี: หน้าให้ลูกค้าเปลี่ยนรหัสเอง (มีแต่พนักงานตั้งให้ `POST /customers/:id/reset-password`) · เครื่องมือนำเข้าลูกค้า · การขอความยินยอม PDPA จากลูกค้าที่นำเข้า (เสนอให้ถามตอนเข้าครั้งแรก)
@@ -97,15 +100,16 @@
 | API | `npm run dev:server` (หรือ `cd server && node src/index.js`) | http://localhost:4000 |
 | เว็บพนักงาน | `npm run dev:web` | http://localhost:5173 |
 | เว็บลูกค้า | `npm run dev:customer` | http://localhost:5174 |
+| ชุดทดลองสแกนรับของ (https ให้มือถือเปิดกล้องได้) | `npm run trial` | http://localhost:5901 |
 
 `CORS_ORIGINS` ใน `server/.env` มี 5173 และ 5174 อยู่แล้ว
 
 ## 6. เทสต์
 
 ```bash
-cd server && TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/salon_test LINE_CHANNEL_ACCESS_TOKEN= CLOUDINARY_URL= npm test   # 246/246 (ต้องเปิดฐานทดสอบก่อน: node C:/D_Drive/salon-crm-testdb/start.mjs) ไฟล์เก่าบางไฟล์ยังต่อ Neon (Ruling R5)
+cd server && TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/salon_test LINE_CHANNEL_ACCESS_TOKEN= CLOUDINARY_URL= npm test   # 262/262 (ต้องเปิดฐานทดสอบก่อน: node C:/D_Drive/salon-crm-testdb/start.mjs) ไฟล์เก่าบางไฟล์ยังต่อ Neon (Ruling R5)
 cd customer-web && node --test tests/*.test.cjs                                              # 100/100
-node --test web/src/lib/*.test.js                                                            # 78/78
+node --test web/src/lib/*.test.js                                                            # 90/90
 node --test mobile/src/lib/*.test.mjs                                                        # 6/6
 npm --prefix web run build
 ```
