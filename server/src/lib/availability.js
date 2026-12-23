@@ -54,16 +54,17 @@ export async function assertBookable(db, { start, minutes, staffId = null, exclu
         AND a.appointment_time > $1::timestamp - INTERVAL '1 day'
         AND ${END_SQL} > $1::timestamp`,
     [start, minutes, excludeId]);
-  const busy = new Set(rows.filter((r) => ids.has(r.staff_id)).map((r) => r.staff_id));
+  const busy = new Set(rows.filter((r) => r.staff_id != null).map((r) => r.staff_id));
   const unassigned = rows.filter((r) => r.staff_id == null).length;
   const free = stylists.filter((s) => !busy.has(s.staff_id)).length;
-  if (staffId != null && ids.has(staffId)) {
+  if (staffId != null) {
+    // รวม Manager ที่พนักงานลงคิวให้ (ไม่อยู่ในรายชื่อช่างบนเว็บลูกค้า แต่รับซ้อนไม่ได้เหมือนกัน)
     if (busy.has(staffId)) {
-      const name = stylists.find((s) => s.staff_id === staffId).staff_name;
-      throw conflict(`${name} ไม่ว่างช่วงเวลานี้ กรุณาเลือกเวลาอื่นหรือช่างคนอื่น`, 'STYLIST_BUSY');
+      const { rows: [s] } = await db.query('SELECT staff_name FROM staff WHERE staff_id=$1', [staffId]);
+      throw conflict(`${s.staff_name} ไม่ว่างช่วงเวลานี้ กรุณาเลือกเวลาอื่นหรือช่างคนอื่น`, 'STYLIST_BUSY');
     }
-    if (free - 1 < unassigned) throw conflict('ช่วงเวลานี้คิวเต็ม กรุณาเลือกเวลาอื่น', 'FULLY_BOOKED');
-  } else if (staffId == null && free - unassigned < 1) {
+    if (ids.has(staffId) && free - 1 < unassigned) throw conflict('ช่วงเวลานี้คิวเต็ม กรุณาเลือกเวลาอื่น', 'FULLY_BOOKED');
+  } else if (free - unassigned < 1) {
     throw conflict('ช่วงเวลานี้คิวเต็ม กรุณาเลือกเวลาอื่น', 'FULLY_BOOKED');
   }
 }
