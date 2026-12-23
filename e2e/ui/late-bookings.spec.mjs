@@ -49,6 +49,24 @@ test.describe('booked customers @staff', () => {
     expect(await b.status()).toBe('IN_SERVICE');
   });
 
+  test('a stylist picked on one table is not carried to the next table that is opened @CR-24DEC', async ({ page, api, db }) => {
+    const b = await booking(api, db, 'ช่างไม่ค้าง', 2);
+    const { rows: [other] } = await db.query(
+      `SELECT table_number FROM salon_tables t WHERE table_number <> $1 AND NOT is_reserved AND NOT EXISTS (SELECT 1 FROM service_sessions s WHERE s.table_number=t.table_number AND s.status='OPEN') ORDER BY 1 LIMIT 1`, [b.table]);
+    await page.goto('/tables');
+    await page.getByRole('button', { name: new RegExp(`^${other.table_number}`) }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('ช่างผู้รับผิดชอบ').selectOption({ label: 'ช่างบอส' });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await card(page, b).click();
+    await expect(dialog.getByLabel('ช่างผู้รับผิดชอบ').locator('option:checked')).not.toHaveText('ช่างบอส');
+    await page.getByRole('region', { name: `นัดของ ${b.name}` }).getByRole('button', { name: /^ลูกค้ามาแล้ว เปิดโต๊ะ/ }).click();
+    await page.waitForURL(/\/sessions\/\d+$/);
+    const id = Number(page.url().match(/(\d+)$/)[1]); opened.push(id);
+    expect((await db.query('SELECT staff_id FROM service_sessions WHERE session_id=$1', [id])).rows[0].staff_id).toBe(b.staffId);
+  });
+
   test('a walk-in on a table with a booking is not mixed up with the booked customer', async ({ page, api, db }) => {
     const b = await booking(api, db, 'เจ้าของนัด', 2);
     const walkIn = await newCustomer(api, { label: 'วอล์กอิน' });

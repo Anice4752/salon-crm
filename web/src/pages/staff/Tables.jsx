@@ -74,7 +74,7 @@ function OpenSessionModal({ table, onClose, onChanged }) {
   const nav = useNavigate();
   const toast = useToast();
 
-  const close = () => { setCustomer(null); setErr(null); setNote(''); onClose(); };
+  const close = () => { setCustomer(null); setStaffId(''); setErr(null); setNote(''); onClose(); };
   const [busy, run] = useBusy();
   /** a = นัดของลูกค้าที่มาแล้ว (กดปุ่มเดียว); ไม่มี = ลูกค้าที่เลือกเอง */
   const open = async (a) => {
