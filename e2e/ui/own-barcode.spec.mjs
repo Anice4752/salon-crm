@@ -1,6 +1,7 @@
 // Making a bar code number for goods that come without one (admin): advice while typing, a number made by the system,
 // and the printed bars are read back by the same reader the receive page uses.
-import { test, expect } from '../fixtures.mjs';
+import { test, expect, dialogSettled } from '../fixtures.mjs';
+import { checkDigit } from '../../web/src/lib/barcode.js';
 
 const run = Date.now().toString(36);
 const barcodeOf = async (db, name) => (await db.query('SELECT barcode FROM products WHERE product_name=$1', [name])).rows[0]?.barcode;
@@ -17,18 +18,19 @@ test.describe('own bar code numbers @staff', () => {
 
   test('the form warns about missing digits and a wrong last digit, offers the right one, and asks before saving a doubtful number', async ({ page, db }) => {
     const name = `ตั้งเลขเอง เตือน ${run}`;
+    const body = `40${String(Date.now()).slice(-10)}`; const right = body + checkDigit(body); const wrong = body + (Number(checkDigit(body)) + 4) % 10; // new number each run
     const { d, code, advice, save } = await openForm(page, name);
     await expect(advice).toContainText('สร้างเลขให้');
     await code.fill('400638'); await expect(advice).toContainText('ขาดอีก 7 หลัก');
-    await code.fill('4006381333935'); await expect(advice).toContainText('หลักสุดท้ายไม่ตรง');
+    await code.fill(wrong); await expect(advice).toContainText('หลักสุดท้ายไม่ตรง');
     await save.click();
     const ask = page.getByRole('dialog', { name: 'เลขบาร์โค้ดอาจไม่ถูก' });
     await ask.getByRole('button', { name: 'กลับไปแก้' }).click();
     expect(await barcodeOf(db, name)).toBeUndefined();
-    await d.getByRole('button', { name: 'ใช้ 4006381333931' }).click();
-    await expect(code).toHaveValue('4006381333931'); await expect(advice).toContainText('ครบ 13 หลัก');
+    await d.getByRole('button', { name: `ใช้ ${right}` }).click();
+    await expect(code).toHaveValue(right); await expect(advice).toContainText('ครบ 13 หลัก');
     await save.click(); await expect(d).toBeHidden();
-    expect(await barcodeOf(db, name)).toBe('4006381333931');
+    expect(await barcodeOf(db, name)).toBe(right);
   });
 
   test('a number made by the system is saved, printed as bars, and the scanner reads the print', async ({ page, db }) => {
@@ -39,6 +41,7 @@ test.describe('own bar code numbers @staff', () => {
     const made = await code.inputValue();
     await save.click(); await expect(d).toBeHidden();
     expect(await barcodeOf(db, name)).toBe(made);
+    await dialogSettled(page);
 
     await page.goto('/stock-qr');
     await page.getByRole('radio', { name: 'บาร์โค้ดแท่ง' }).check();
@@ -65,7 +68,7 @@ test.describe('own bar code numbers @staff', () => {
     const d = page.getByRole('dialog', { name: 'แก้ไขสินค้า' });
     await d.getByLabel(/^ราคาขาย/).fill('12');
     await d.getByRole('button', { name: 'บันทึก', exact: true }).click();
-    await expect(d).toBeHidden();
+    await expect(d).toBeHidden(); await dialogSettled(page);
     await page.goto('/stock-qr');
     await page.getByRole('radio', { name: 'บาร์โค้ดแท่ง' }).check();
     await page.getByRole('checkbox', { name }).check();

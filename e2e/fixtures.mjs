@@ -100,3 +100,7 @@ export const test = base.extend({
 });
 
 export { expect };
+
+/** After a dialog closes the app steps back over its Back-button guard (web/src/lib/leave-guard.js) a moment later.
+ *  A reload or goto fired in that same instant is cancelled by the step back (net::ERR_ABORTED), so wait for it first. */
+export const dialogSettled = (page) => page.waitForFunction(() => !window.history.state?.leaveGuard);

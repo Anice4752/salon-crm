@@ -1,5 +1,5 @@
 // Problems the staff / manager / owner reviewers hit while using the staff site (22 Dec 2026).
-import { test, expect } from '../fixtures.mjs';
+import { test, expect, dialogSettled } from '../fixtures.mjs';
 import { STAFF } from '../lib/accounts.mjs';
 import { STAFF_KEY } from '../global-setup.mjs';
 import { bookToday, customerCtx } from './frontdesk/helpers.mjs';
@@ -175,6 +175,7 @@ test.describe('review round (queue page) @staff', () => {
       const change = page.getByRole('dialog', { name: /^โต๊ะของนัด/ });
       await expect(change.getByRole('combobox')).toHaveValue(table); // was "no table": saving would have cleared the booked table
       await change.getByRole('button', { name: 'ยกเลิก', exact: true }).click();
+      await dialogSettled(page);
       await page.reload();
       await row.getByRole('button', { name: 'เริ่มบริการ' }).click();
       await expect(page.getByRole('dialog', { name: /^เริ่มบริการ/ }).getByRole('combobox')).toHaveValue(table);
