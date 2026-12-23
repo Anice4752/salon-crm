@@ -80,7 +80,7 @@ test.describe('customer booking @customer', () => {
     await expect(page.locator('#time')).toHaveValue(slot.time); // the earlier choice is still restored
     await page.selectOption('#time', '');
     await expect(page.locator('#time')).toHaveValue('');
-    await page.locator(`.booking-service-card[data-service-id="${SVC.dry}"]`).click();
+    await page.selectOption('#stylist', ''); // any other change redraws the time list
     await expect(page.locator('#time')).toHaveValue('');
     await expect(page.locator('#booking-live-date')).toContainText('ยังไม่ได้เลือกเวลา');
   });

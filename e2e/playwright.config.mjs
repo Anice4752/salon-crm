@@ -55,7 +55,8 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: `npm --prefix web run dev -- --port ${port(5173)} --strictPort`,
+      // a stopped run leaves its Vite lock file behind and can block the next run; --strictPort already catches a real second copy
+      command: `npm --prefix web run dev -- --port ${port(5173)} --strictPort --bypass-lock`,
       cwd: '..',
       // legacy /register forwards to the customer web; without this it defaults to the production Vercel site
       env: { VITE_CUSTOMER_WEB_URL: CUSTOMER_URL, DEV_API_PORT: String(port(4000)), ...(STACK ? { DEV_CACHE_DIR: `node_modules/.vite${STACK_SUFFIX}` } : {}) },
