@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addOne, codeProblem, defaultUnit, findByCode, newReceiptId, review, scanGate, setQty, setUnit, shopCode, toItems, unitSize } from './receive.js';
+import { addOne, codeProblem, counted, defaultUnit, findByCode, newReceiptId, review, scanGate, setQty, setUnit, shopCode, toItems, unitSize } from './receive.js';
 
 const cream = { product_id: 12, product_name: 'ครีมยืด', unit: 'ml', pack_unit: 'ขวด', pack_size: 1000, barcode: '8850000000012' };
 const tube = { product_id: 3, product_name: 'สีผม', unit: 'หลอด', pack_unit: 'กล่อง', pack_size: 12, barcode: '012345678905' };
@@ -39,6 +39,12 @@ test('counting: scanning again adds one to the same row; typed amounts and units
   c = setQty(c, 12, '0.5');
   assert.deepEqual(toItems(c, products)[1], { product_id: 12, quantity: 500 });
   assert.equal(addOne(setQty(c, 12, ''), cream).find((x) => x.product_id === 12).qty, 1); // ช่องว่าง + สแกน = 1
+});
+
+test('amounts are shown the way people count them: bottles for liquids, pieces for the rest', () => {
+  assert.equal(counted(cream, 2000), '2 ขวด'); assert.equal(counted(cream, 2500), '2.5 ขวด'); assert.equal(counted(cream, 0), '0 ขวด');
+  assert.equal(counted(cream, 333), '333 ml'); // ไม่ลงตัวเป็นขวด บอกเป็น ml ตรง ๆ
+  assert.equal(counted(tube, 14), '14 หลอด'); assert.equal(counted(undefined, 5, 'ชิ้น'), '5 ชิ้น');
 });
 
 test('rows with nothing in them are not sent', () => {

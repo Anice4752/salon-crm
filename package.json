@@ -8,6 +8,7 @@
     "dev:web": "npm --prefix web run dev",
     "dev:mobile": "npm --prefix mobile run start",
     "test": "npm --prefix server test",
+    "trial": "node e2e/scripts/trial.mjs",
     "dev:customer": "node customer-web/dev-server.mjs"
   }
 }

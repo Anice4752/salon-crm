@@ -5,7 +5,7 @@ import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { date, qty } from '../../lib/format.js';
 import { beep, unlockSound } from '../../lib/beep.js';
-import { addOne, codeProblem, findByCode, newReceiptId, review, setQty, setUnit, toItems } from '../../lib/receive.js';
+import { addOne, codeProblem, counted, findByCode, newReceiptId, review, setQty, setUnit, toItems } from '../../lib/receive.js';
 import BarcodeScanner from '../../components/BarcodeScanner.jsx';
 import { Empty, ErrorText, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
@@ -76,7 +76,7 @@ function Count({ draft, setDraft, products, orders, onDone }) {
   const order = live || draft.order;
   const setCounts = (fn) => setDraft((d) => d && { ...d, counts: fn(d.counts) });
 
-  const add = (p) => { setCounts((c) => addOne(c, p)); setLast({ id: p.product_id, at: Date.now() }); setNotice({ ok: true, text: `+1 ${p.product_name}` }); beep(); };
+  const add = (p) => { setCounts((c) => addOne(c, p)); setLast({ id: p.product_id, at: Date.now() }); setNotice({ ok: true, id: p.product_id }); beep(); };
   const onCode = (code) => {
     const p = findByCode(list, code);
     if (p) { add(p); return; }
@@ -92,6 +92,9 @@ function Count({ draft, setDraft, products, orders, onDone }) {
 
   if (checking) return <Check {...{ draft, order, list, title, onDone }} onBack={() => setChecking(false)} />;
   const items = toItems(counts, list);
+  const total = (id) => items.find((i) => i.product_id === id)?.quantity || 0;
+  const noticeOf = list.find((p) => p.product_id === notice?.id);
+  const text = notice?.ok ? `+1 ${noticeOf?.product_name} · นับแล้ว ${counted(noticeOf, total(notice.id))}` : notice?.text;
   return (
     <>
       <PageHeader title={title} subtitle={order ? `${order.po_number} · สแกน 1 ครั้ง = 1 ชิ้นหรือ 1 ขวด` : 'สแกน 1 ครั้ง = 1 ชิ้นหรือ 1 ขวด'} actions={<button type="button" className="btn-secondary" onClick={discard}>{counts.length ? 'ทิ้งรายการที่นับ' : 'กลับไปเลือกใบ'}</button>} />
@@ -102,7 +105,7 @@ function Count({ draft, setDraft, products, orders, onDone }) {
         <div className="space-y-3">
           <BarcodeScanner onCode={onCode} paused={Boolean(unknown)} />
           <CodeBox products={list} onAdd={add} onCode={onCode} onMiss={(q) => { beep(false); setNotice({ text: `ไม่พบสินค้า “${q}”` }); }} />
-          {notice && <p key={notice.text + (last?.at || '')} role={notice.ok ? 'status' : 'alert'} className={`rounded-lg p-3 text-sm font-medium ${notice.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>{notice.text}</p>}
+          {notice && <p key={(notice.text || '') + (last?.at || '')} role={notice.ok ? 'status' : 'alert'} className={`rounded-lg p-3 text-sm font-medium ${notice.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>{text}</p>}
           {order && <Waiting order={order} counts={counts} products={list} />}
         </div>
         <section aria-label="ของที่นับแล้ว" className="card self-start">
@@ -189,9 +192,7 @@ function Waiting({ order, counts, products }) {
         {order.items.filter((l) => left(l) > 0).map((l) => {
           const n = items.find((i) => i.product_id === l.product_id)?.quantity || 0;
           const p = products.find((x) => x.product_id === l.product_id);
-          const size = ['ml', 'g'].includes(l.unit) && Number(p?.pack_size) > 1 ? Number(p.pack_size) : 1;
-          const show = (v) => qty(v / size, size > 1 ? p.pack_unit : l.unit);
-          return <li key={l.product_id} className="flex justify-between gap-3"><span>{n >= left(l) && <span className="text-emerald-700" aria-hidden="true">✓ </span>}{l.product_name}</span><span className="shrink-0 text-stone-600">{qty(n / size)} จาก {show(left(l))}</span></li>;
+          return <li key={l.product_id} className="flex justify-between gap-3"><span>{n >= left(l) && <span className="text-emerald-700" aria-hidden="true">✓ </span>}{l.product_name}</span><span className="shrink-0 text-stone-600">{counted(p, n, l.unit)} จาก {counted(p, left(l), l.unit)}</span></li>;
         })}
       </ul>
     </section>
@@ -247,6 +248,7 @@ function Check({ draft, order, list, title, onDone, onBack }) {
   const [err, setErr] = useState(null);
   const [busy, run] = useBusy();
   const r = review(order, draft.counts, list);
+  const show = (l, n) => counted(list.find((p) => p.product_id === l.product_id), n, l.unit);
   const odd = r.over.length + r.extra.length > 0;
   const save = async () => {
     setErr(null);
@@ -264,7 +266,7 @@ function Check({ draft, order, list, title, onDone, onBack }) {
             <section key={k} aria-label={text} className={`rounded-2xl border p-4 ${tone}`}>
               <h2 className="mb-1.5 font-semibold">{text} ({r[k].length})</h2>
               <ul className="space-y-1 text-sm">{r[k].map((l) => (
-                <li key={l.product_id} className="flex justify-between gap-3"><span>{l.product_name}</span><span className="shrink-0 font-medium">{qty(l.counted, l.unit)}{['short', 'over'].includes(k) && ` จาก ${qty(l.expected, l.unit)}`}</span></li>
+                <li key={l.product_id} className="flex justify-between gap-3"><span>{l.product_name}</span><span className="shrink-0 font-medium">{show(l, l.counted)}{['short', 'over'].includes(k) && ` จาก ${show(l, l.expected)}`}</span></li>
               ))}</ul>
               {k === 'short' && <p className="mt-2 text-xs text-stone-700">ของที่ขาดจะรออยู่ในใบเดิม มาเมื่อไรค่อยรับเพิ่มได้</p>}
             </section>

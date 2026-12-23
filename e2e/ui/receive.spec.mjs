@@ -36,10 +36,11 @@ test.describe('receiving goods @staff', () => {
     await openOrder(page, po);
     await type(page, a.barcode); await type(page, a.barcode);
     await expect(amount(page, a)).toHaveValue('2');
+    await expect(page.getByRole('status').filter({ hasText: a.name })).toContainText('นับแล้ว 2 ขวด');
     await type(page, b.barcode);
     await amount(page, b).fill('3');
     await next(page);
-    await expect(page.getByRole('region', { name: 'ยังขาด' })).toContainText(a.name);
+    await expect(page.getByRole('region', { name: 'ยังขาด' }).getByRole('listitem').filter({ hasText: a.name })).toContainText('2 ขวด จาก 3 ขวด');
     await expect(page.getByRole('region', { name: 'เกินที่สั่ง' })).toContainText(b.name);
     await expect(confirm(page)).toBeDisabled(); // ของเกินต้องติ๊กรับทราบ
     expect(await stock(db, a)).toBe(5000);

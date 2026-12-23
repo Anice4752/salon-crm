@@ -3,8 +3,6 @@
 
 const SHOP_CODE = /^MY88-0*(\d+)$/i;
 const round2 = (n) => Math.round(n * 100) / 100;
-/** จำนวนที่แสดงในประโยค ไม่มี ,  */
-export const num = (n) => String(round2(Number(n) || 0));
 
 /** เนื้อใน QR ของร้าน เช่น MY88-0012 */
 export const shopCode = (productId) => `MY88-${String(productId).padStart(4, '0')}`;
@@ -32,6 +30,14 @@ export function codeProblem(raw) {
 export const unitSize = (p, unit) => (unit === 'PACK' && Number(p?.pack_size) > 1 ? Number(p.pack_size) : 1);
 /** ของเหลว/ผงนับเป็นขวด ที่เหลือนับเป็นชิ้น */
 export const defaultUnit = (p) => (['ml', 'g'].includes(p?.unit) && Number(p.pack_size) > 1 ? 'PACK' : 'BASE');
+
+/** จำนวนหน่วยย่อยเป็นคำที่คนนับ: ของเหลวเป็นขวด (เมื่อลงตัวไม่เกินทศนิยม 2 ตำแหน่ง) ที่เหลือเป็นหน่วยย่อย */
+export function counted(p, quantity, unit = p?.unit) {
+  const size = p ? unitSize(p, defaultUnit(p)) : 1;
+  const n = round2(quantity / size);
+  const packs = size > 1 && Math.abs(n * size - quantity) < 0.005;
+  return `${(packs ? n : quantity).toLocaleString('th-TH', { maximumFractionDigits: 2 })} ${packs ? p.pack_unit || 'แพ็ก' : unit || ''}`.trim();
+}
 
 /** สแกน 1 ครั้ง = เพิ่ม 1 ในแถวเดิม หรือขึ้นแถวใหม่บนสุด */
 export function addOne(counts, p) {
