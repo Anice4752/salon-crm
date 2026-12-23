@@ -13,7 +13,7 @@ const SHOP = 'MY88 SALON';
 // เรียงจากเจาะจงไปกว้าง: ตัวแรกที่ขึ้นต้นตรงกันชนะ
 const TITLES = [
   ['/customers/', 'โปรไฟล์ลูกค้า'], ['/customers', 'ลูกค้า'], ['/sessions/', 'Session บริการ'], ['/receipt/', 'ใบเสร็จ'],
-  ['/tables', 'สถานะโต๊ะ'], ['/appointments', 'คิวนัดหมาย'], ['/stock', 'สต๊อกสินค้า'], ['/orders', 'บิลวันนี้'],
+  ['/tables', 'สถานะโต๊ะ'], ['/appointments', 'คิวนัดหมาย'], ['/receive', 'รับของเข้าร้าน'], ['/stock-qr', 'พิมพ์ QR สินค้า'], ['/stock', 'สต๊อกสินค้า'], ['/orders', 'บิลวันนี้'],
   ['/my-work', 'ยอดงานของฉัน'], ['/alerts', 'แจ้งเตือน'], ['/dashboard', 'Dashboard'], ['/reports', 'รายงาน'],
   ['/inventory-logs', 'Log การเบิก'], ['/promotions', 'โปรโมชัน'], ['/purchase-orders', 'ใบสั่งซื้อ (PO)'],
   ['/admin/products', 'สินค้า & Threshold'], ['/admin/presets', 'Preset สูตรบริการ'], ['/admin/services', 'บริการ & ราคา'], ['/admin/vouchers', 'Voucher (แพ็กเกจบริการ)'],

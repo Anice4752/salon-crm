@@ -12,6 +12,8 @@ import Customers from './pages/staff/Customers.jsx';
 import CustomerProfile from './pages/staff/CustomerProfile.jsx';
 import Appointments from './pages/staff/Appointments.jsx';
 import Stock from './pages/staff/Stock.jsx';
+import Receive from './pages/staff/Receive.jsx';
+import StockQr from './pages/staff/StockQr.jsx';
 import Orders from './pages/staff/Orders.jsx';
 import Receipt from './pages/staff/Receipt.jsx';
 import MyWork from './pages/staff/MyWork.jsx';
@@ -89,7 +91,9 @@ export default function App() {
               <Route path="/customers" element={<Customers />} />
               <Route path="/customers/:id" element={<CustomerProfile />} />
               <Route path="/appointments" element={<Appointments />} />
+              <Route path="/receive" element={<Receive />} />
               <Route path="/stock" element={<Stock />} />
+              <Route path="/stock-qr" element={<StockQr />} />
               <Route path="/orders" element={<Orders />} />
               <Route path="/my-work" element={<MyWork />} />
               <Route path="/alerts" element={<Alerts />} />

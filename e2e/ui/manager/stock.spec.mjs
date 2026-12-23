@@ -108,7 +108,7 @@ test.describe('manager: purchase orders and receiving @staff', () => {
     expect(await stockOf(db, S.packId)).toBe(0);
 
     // --- receive it
-    await card.getByRole('button', { name: 'รับของ', exact: true }).click();
+    await card.getByRole('button', { name: 'รับครบทั้งใบ' }).click();
     await page.getByRole('dialog', { name: `รับของตาม ${po.po_number}?` }).getByRole('button', { name: 'ยืนยันรับของ' }).click();
     await expect(card).toContainText('รับของแล้ว');
     expect(await stockOf(db, S.packId)).toBe(2 * PACK_SIZE);        // 2 packs x 500 ml

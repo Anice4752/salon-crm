@@ -231,7 +231,7 @@ test.describe('real behaviour: double clicks (manager) @staff', () => {
 
     const { rows: [po] } = await db.query('SELECT po_number FROM purchase_orders WHERE po_id=$1', [poId]);
     const card = page.locator('div.card').filter({ has: page.locator('b', { hasText: po.po_number }) });
-    await card.getByRole('button', { name: 'รับของ', exact: true }).click();
+    await card.getByRole('button', { name: 'รับครบทั้งใบ' }).click();
     await page.getByRole('dialog', { name: `รับของตาม ${po.po_number}?` }).getByRole('button', { name: 'ยืนยันรับของ' }).dblclick();
     await expect(card).toContainText('รับของแล้ว');
     await page.waitForTimeout(1000);

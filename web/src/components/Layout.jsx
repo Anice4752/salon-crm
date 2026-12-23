@@ -9,7 +9,7 @@ import { useDialogFocus } from './ui.jsx';
 const MENU = [
   { group: 'งานหน้าร้าน', role: 'staff', items: [
     ['/tables', '🪑 สถานะโต๊ะ'], ['/customers', '👤 ลูกค้า'], ['/appointments', '📅 คิวนัดหมาย'],
-    ['/stock', '📦 สต๊อกสินค้า'], ['/orders', '🧾 บิลวันนี้'], ['/my-work', '💰 ยอดงานของฉัน'],
+    ['/receive', '📥 รับของเข้าร้าน'], ['/stock', '📦 สต๊อกสินค้า'], ['/orders', '🧾 บิลวันนี้'], ['/my-work', '💰 ยอดงานของฉัน'],
   ] },
   { group: 'บริหารร้าน', role: 'manager', items: [
     ['/dashboard', '📊 Dashboard'], ['/reports', '📈 รายงาน'], ['/inventory-logs', '📜 Log การเบิก'],
@@ -76,14 +76,14 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-paper lg:flex">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block">{sidebar}</aside>
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block print:hidden">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setOpen(false)}>
           <aside ref={drawer} role="dialog" aria-modal="true" aria-label="เมนู" tabIndex={-1} className="h-full w-64 outline-none" onClick={(e) => e.stopPropagation()}>{sidebar}</aside>
         </div>
       )}
       <div className="flex-1">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3.5 lg:px-6">
+        <header className="sticky top-0 z-30 flex print:hidden items-center justify-between gap-3 border-b border-line bg-white px-4 py-3.5 lg:px-6">
           <div className="flex items-center gap-3">
             <button className="btn-secondary px-3 lg:hidden" onClick={() => setOpen(true)} aria-label="เมนู">☰ เมนู</button>
             <div className="hidden text-sm sm:block"><span className="text-stone-500">{current?.group || 'งานหน้าร้าน'}</span><span className="mx-2 text-stone-500" aria-hidden="true">›</span><span className="font-medium">{current?.label.replace(/^\S+\s/, '') || (loc.pathname.startsWith('/sessions') ? 'Session บริการ' : loc.pathname.startsWith('/receipt') ? 'ใบเสร็จ' : 'รายละเอียด')}</span></div>

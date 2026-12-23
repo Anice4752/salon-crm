@@ -31,3 +31,9 @@ export function changeUnit(line, unitType, p) {
 
 /** ลำดับ (เริ่มที่ 1) ของบรรทัดที่เลือกสินค้าแล้วแต่ราคาเป็น 0 */
 export const zeroCostLines = (items) => items.flatMap((x, i) => (x.product_id && !(Number(x.unit_cost) > 0) ? [i + 1] : []));
+
+/** ของบรรทัดนี้มาแล้วเท่าไร ในหน่วยที่สั่ง (quantity_received เก็บเป็นหน่วยย่อย) */
+export function receivedText(line) {
+  const size = line.unit_type === 'PACK' ? Number(line.pack_size) || 1 : 1;
+  return `รับแล้ว ${Math.round((Number(line.quantity_received) / size) * 100) / 100}/${line.quantity_ordered}`;
+}

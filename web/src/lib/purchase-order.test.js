@@ -1,7 +1,7 @@
 // ใบสั่งซื้อ: ปุ่ม "เติมสินค้าที่ต่ำกว่า Threshold" ต้องเพิ่มต่อท้าย ไม่ทับรายการที่กรอกไว้ — รัน: node --test web/src/lib/purchase-order.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addLowStock, lowStockLine } from './purchase-order.js';
+import { addLowStock, lowStockLine, receivedText } from './purchase-order.js';
 
 const shampoo = { product_id: 1, pack_size: 12, cost_price: 80 };
 const color = { product_id: 2, pack_size: 1, cost_price: 250 };
@@ -44,4 +44,12 @@ test('picking a product by hand fills unit and cost like the ⚡ button and keep
   assert.equal(changeUnit(changeUnit(line, 'BASE', pack), 'PACK', pack).unit_cost, 250);
   assert.equal(changeUnit({ ...line, unit_cost: '199' }, 'BASE', pack).unit_cost, '199'); // พิมพ์เอง: ไม่ทับ
   assert.deepEqual(zeroCostLines([blank, { ...line, unit_cost: '' }, line]), [2]);
+});
+
+test('the order page says how much of a line has arrived, in the unit it was ordered in', () => {
+  const line = { unit_type: 'PACK', pack_size: 1000, quantity_ordered: 3 };
+  assert.equal(receivedText({ ...line, quantity_received: 1000 }), 'รับแล้ว 1/3');
+  assert.equal(receivedText({ ...line, quantity_received: 0 }), 'รับแล้ว 0/3');
+  assert.equal(receivedText({ ...line, quantity_received: 333 }), 'รับแล้ว 0.33/3');
+  assert.equal(receivedText({ unit_type: 'BASE', pack_size: 12, quantity_ordered: 5, quantity_received: 7 }), 'รับแล้ว 7/5');
 });

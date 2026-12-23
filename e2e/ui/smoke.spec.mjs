@@ -8,7 +8,7 @@ const LEVEL = { staff: 1, manager: 2, admin: 3 };
 const STAFF_ROUTES = [
   // [path, minimum role]; :customer / :session / :order are resolved from the database
   ['/tables', 'staff'], ['/sessions/:session', 'staff'], ['/customers', 'staff'], ['/customers/:customer', 'staff'],
-  ['/appointments', 'staff'], ['/stock', 'staff'], ['/orders', 'staff'], ['/my-work', 'staff'], ['/alerts', 'staff'],
+  ['/appointments', 'staff'], ['/stock', 'staff'], ['/receive', 'staff'], ['/stock-qr', 'staff'], ['/orders', 'staff'], ['/my-work', 'staff'], ['/alerts', 'staff'],
   ['/receipt/:order', 'staff'], ['/admin/qr', 'staff'],
   ['/dashboard', 'manager'], ['/reports', 'manager'], ['/inventory-logs', 'manager'], ['/promotions', 'manager'],
   ['/purchase-orders', 'manager'],

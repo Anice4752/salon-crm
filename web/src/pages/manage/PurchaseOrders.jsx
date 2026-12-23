@@ -4,9 +4,9 @@ import { useApi, useBusy } from '../../lib/hooks.js';
 import { baht, dateTime } from '../../lib/format.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 import { firstMissing } from '../../lib/missing.js';
-import { addLowStock, changeUnit, lineForProduct, zeroCostLines } from '../../lib/purchase-order.js';
+import { addLowStock, changeUnit, lineForProduct, receivedText, zeroCostLines } from '../../lib/purchase-order.js';
 
-const STATUS = { ORDERED: ['สั่งแล้ว', 'bg-sky-100 text-sky-700'], RECEIVED: ['รับของแล้ว', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100'] };
+const STATUS = { ORDERED: ['สั่งแล้ว', 'bg-sky-100 text-sky-700'], PARTIAL: ['รับบางส่วน', 'bg-amber-100 text-amber-800'], RECEIVED: ['รับของแล้ว', 'bg-emerald-100 text-emerald-700'], CANCELLED: ['ยกเลิก', 'bg-stone-100'] };
 
 export default function PurchaseOrders() {
   const { data, error, reload } = useApi('/purchase-orders');
@@ -14,14 +14,17 @@ export default function PurchaseOrders() {
   const toast = useToast();
   const { confirm } = useDialog();
   const act = async (po, action) => {
-    if (!(await confirm(action === 'receive'
-      ? { title: `รับของตาม ${po.po_number}?`, message: `สต๊อกจะเพิ่มทันที: ${po.items.map((i) => `${i.product_name} ${i.quantity_ordered} ${i.unit_type === 'PACK' ? 'แพ็ก' : i.unit}`).join(', ')}`, okText: 'ยืนยันรับของ' }
-      : { title: `ยกเลิก ${po.po_number}?`, okText: 'ยกเลิก PO', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
+    const ask = {
+      receive: { title: `รับของตาม ${po.po_number}?`, message: `${po.status === 'PARTIAL' ? 'รับเฉพาะของที่ยังไม่มา ' : ''}สต๊อกจะเพิ่มทันที: ${po.items.map((i) => `${i.product_name} ${i.quantity_ordered} ${i.unit_type === 'PACK' ? 'แพ็ก' : i.unit}${po.status === 'PARTIAL' ? ` (${receivedText(i)})` : ''}`).join(', ')}`, okText: 'ยืนยันรับของ' },
+      cancel: { title: `ยกเลิก ${po.po_number}?`, okText: 'ยกเลิก PO', cancelText: 'ไม่ยกเลิก', danger: true },
+      close: { title: `ปิด ${po.po_number}?`, message: 'ของที่ยังไม่มาจะไม่ขึ้นในรายการรอรับอีก สต๊อกไม่เปลี่ยน', okText: 'ปิดใบ', cancelText: 'ยังไม่ปิด' },
+    };
+    if (!(await confirm(ask[action]))) return;
     try { await api(`/purchase-orders/${po.po_id}/${action}`, { method: 'POST' }); toast('บันทึกแล้ว'); reload(); } catch (e) { toast(e.message, 'error'); }
   };
   return (
     <>
-      <PageHeader title="ใบสั่งซื้อสินค้า (PO)" actions={<button className="btn-primary" onClick={() => setOpen(true)}>+ สร้าง PO</button>} />
+      <PageHeader title="ใบสั่งซื้อสินค้า (PO)" subtitle="ของมาถึงแล้วให้สแกนที่หน้า “รับของเข้าร้าน” หรือกดรับครบทั้งใบ" actions={<button className="btn-primary" onClick={() => setOpen(true)}>+ สร้าง PO</button>} />
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="space-y-3">
         {data?.map((po) => (
@@ -30,9 +33,11 @@ export default function PurchaseOrders() {
               <div><b>{po.po_number}</b> · {po.supplier_name || 'ไม่ระบุซัพพลายเออร์'} <span className={`badge ${STATUS[po.status][1]}`}>{STATUS[po.status][0]}</span>
                 <div className="text-xs text-stone-600">{dateTime(po.ordered_date)} · โดย {po.created_by_name}</div></div>
               <div className="flex items-center gap-2"><b>{baht(po.total_cost)}</b>
-                {po.status === 'ORDERED' && <><button className="btn-primary" onClick={() => act(po, 'receive')}>รับของ</button><button className="btn-secondary" onClick={() => act(po, 'cancel')}>ยกเลิก</button></>}</div>
+                {['ORDERED', 'PARTIAL'].includes(po.status) && <button className="btn-primary" onClick={() => act(po, 'receive')}>รับครบทั้งใบ</button>}
+                {po.status === 'ORDERED' && <button className="btn-secondary" onClick={() => act(po, 'cancel')}>ยกเลิก</button>}
+                {po.status === 'PARTIAL' && <button className="btn-secondary" onClick={() => act(po, 'close')}>ปิดใบ ของที่เหลือไม่มาแล้ว</button>}</div>
             </div>
-            <ul className="mt-2 text-sm text-stone-600">{po.items.map((i, k) => <li key={k}>• {i.product_name} {i.quantity_ordered} {i.unit_type === 'PACK' ? `แพ็ก (×${i.pack_size} ${i.unit})` : i.unit} @ {baht(i.unit_cost)}</li>)}</ul>
+            <ul className="mt-2 text-sm text-stone-600">{po.items.map((i, k) => <li key={k}>• {i.product_name} {i.quantity_ordered} {i.unit_type === 'PACK' ? `แพ็ก (×${i.pack_size} ${i.unit})` : i.unit} @ {baht(i.unit_cost)}{(po.status === 'PARTIAL' || (po.status === 'RECEIVED' && Number(i.quantity_received) !== i.quantity_ordered * (i.unit_type === 'PACK' ? i.pack_size || 1 : 1))) && <b className="font-medium text-amber-800"> · {receivedText(i)}</b>}</li>)}</ul>
           </div>
         ))}
       </div>

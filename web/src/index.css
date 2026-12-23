@@ -48,5 +48,9 @@
     .table-actions th:last-child { @apply bg-brand-50; }
   }
   .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  /* แถวที่เพิ่งสแกนติด กะพริบสั้น ๆ */
+  .receive-flash { animation: receive-flash 1.2s ease-out; }
+  @keyframes receive-flash { from { background: #bbf7d0; } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .receive-flash { animation: none; } }
   .brand-serif { font-family: var(--font-serif); }
 }
