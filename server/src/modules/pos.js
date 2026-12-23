@@ -303,11 +303,15 @@ router.post('/promotions', requireStaff('manager'), ah(async (req, res) => {
 
 router.put('/promotions/:id', requireStaff('manager'), ah(async (req, res) => {
   const d = parse(promoSchema, req.body);
-  const { rows: [p] } = await query(
-    `UPDATE promotions SET promo_name=$1, discount_type=$2, discount_value=$3, min_spend=$4, start_date=$5, end_date=$6 WHERE promo_id=$7 RETURNING ${PROMO_COLS}`,
-    [d.promo_name, d.discount_type, d.discount_value, d.min_spend, d.start_date, d.end_date, req.params.id]);
-  if (!p) throw notFound();
-  res.json(p);
+  res.json(await withTransaction(async (db) => {
+    const { rows: [old] } = await db.query(`SELECT ${PROMO_COLS} FROM promotions WHERE promo_id=$1 FOR UPDATE`, [req.params.id]);
+    if (!old) throw notFound();
+    const { rows: [p] } = await db.query(
+      `UPDATE promotions SET promo_name=$1, discount_type=$2, discount_value=$3, min_spend=$4, start_date=$5, end_date=$6 WHERE promo_id=$7 RETURNING ${PROMO_COLS}`,
+      [d.promo_name, d.discount_type, d.discount_value, d.min_spend, d.start_date, d.end_date, req.params.id]);
+    await audit(db, { staffId: req.user.sub, action: 'UPDATE_PROMOTION', targetType: 'promotions', targetId: p.promo_id, oldValue: old, newValue: d, ip: req.ip });
+    return p;
+  }));
 }));
 
 // แพ็กเกจที่ขายได้ (ซ่อนที่หยุดขายและแบบเก่า) + ชื่อบริการ/ราคาปกติ
