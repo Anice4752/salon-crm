@@ -272,6 +272,12 @@ export async function returnRetail(db, { lines, orderId, sessionId, staffId, not
  * ยกเลิกรายการที่เลือกผิด (Manager ขึ้นไป) — คืนเคมีของบริการ หรือสินค้าหน้าร้าน ด้วย log ประเภท RETURN (log เดิมไม่ถูกแก้)
  */
 export async function reverseServiceLine(db, { orderDetailId, staffId, reason }) {
+  // ล็อกโต๊ะแล้วบิล ลำดับเดียวกับตอนรับเงิน (checkoutSession) — ถ้ากำลังรับเงินอยู่ให้รอ แล้วค่อยอ่านสถานะบิล
+  const { rows: [at] } = await db.query(
+    'SELECT o.order_id, o.session_id FROM order_details od JOIN orders o USING (order_id) WHERE od.order_detail_id=$1', [orderDetailId]);
+  if (!at) throw notFound('ไม่พบรายการ');
+  await db.query('SELECT 1 FROM service_sessions WHERE session_id=$1 FOR UPDATE', [at.session_id]);
+  await db.query('SELECT 1 FROM orders WHERE order_id=$1 FOR UPDATE', [at.order_id]);
   const { rows: [d] } = await db.query(
     `SELECT od.*, o.status AS order_status, o.session_id FROM order_details od JOIN orders o USING (order_id)
       WHERE od.order_detail_id=$1 FOR UPDATE OF od`, [orderDetailId]);
