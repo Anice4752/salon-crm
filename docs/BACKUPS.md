@@ -48,6 +48,7 @@
 | 34 | 23 ธ.ค. 2026 | `release/late-bookings` | (commit ที่ tag ชี้) | `salon-crm-release-late-bookings-<sha7>.zip` + `neon-data-before-push-late-bookings.json` + `neon-schema-before-push-late-bookings.json` | เปิดโต๊ะจากนัดปุ่มเดียว + ลูกค้าสาย/ไม่มาตามนัด — ดู `CHANGES-2026-12.md` ข้อ 28 |
 | 35 | 23 ธ.ค. 2026 | `release/return-retail-stock` | (commit ที่ tag ชี้) | `salon-crm-release-return-retail-stock-<sha7>.zip` + `neon-data-before-push-return-stock.json` + `neon-schema-before-push-return-stock.json` | ยกเลิก/ถอยบิลแล้วสินค้าหน้าร้านกลับเข้าสต๊อก — ดู `CHANGES-2026-12.md` ข้อ 29 |
 | 36 | 23 ธ.ค. 2026 | `release/birthday-warning` | (commit ที่ tag ชี้) | `salon-crm-release-birthday-warning-<sha7>.zip` + `neon-data-before-push-birthday-warning.json` + `neon-schema-before-push-birthday-warning.json` | เตือนโปรวันเกิด + ยินยอมข้อมูลสุขภาพเฉพาะคนที่กรอก — ดู `CHANGES-2026-12.md` ข้อ 30 |
+| 37 | 24 ธ.ค. 2026 | `backup/before-code-review-fixes` | `24063b8` | `salon-crm-before-code-review-fixes-24063b8.zip` + `neon-data-before-code-review-fixes.json` + `neon-schema-before-code-review-fixes.json` | ก่อนแก้บั๊กจากการอ่านโค้ดทั้งระบบ — ดู `CHANGES-2026-12.md` ข้อ 31 |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
@@ -116,6 +117,9 @@
 
 ### เตือนโปรวันเกิด + ยินยอมข้อมูลสุขภาพ — `release/birthday-warning` (= จุดสำรองที่ 36, ปัจจุบัน)
 - `CHANGES-2026-12.md` ข้อ 30 · ไม่มี migration ย้อนโค้ดกลับได้เลย
+
+### แก้บั๊กจากการอ่านโค้ดทั้งระบบ — แบรนช์ `fix/code-review-bugs` (จุดย้อนกลับ = จุดสำรองที่ 37)
+- `CHANGES-2026-12.md` ข้อ 31 · ไม่มี migration ย้อนโค้ดกลับได้เลย
 
 ---
 
