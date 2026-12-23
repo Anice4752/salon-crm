@@ -165,6 +165,7 @@ test.describe('receiving goods @staff', () => {
 
   test('the camera reads a bar code and a shop QR; holding still counts once, showing it again counts again', async ({ page, db }) => {
     const [a, b] = [await product(db, { name: 'รับของ กล้อง', barcode: ean13() }), await product(db, { name: 'รับของ QR ร้าน' })];
+    const fresh = await product(db, { name: 'รับของ ผูกหน้ากล้อง' });
     const qr = await QRCode.toDataURL(`MY88-${String(b.id).padStart(4, '0')}`, { width: 300, margin: 4 });
     await page.addInitScript(() => {
       const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d');
@@ -198,6 +199,16 @@ test.describe('receiving goods @staff', () => {
     await expect(amount(page, a)).toHaveValue('2');
     await page.evaluate((s) => window.__qr(s), qr);
     await expect(amount(page, b)).toHaveValue('1');
+    // เลขใหม่: ผูกทั้งที่ยังถือขวดค้างอยู่หน้ากล้อง ต้องนับแค่ 1 และกด "ข้าม" แล้วกล่องต้องไม่เด้งกลับมาเอง
+    const d = page.getByRole('dialog', { name: 'ยังไม่รู้จักเลขนี้' });
+    await page.evaluate((x) => window.__show(x), ean13());
+    await d.getByRole('button', { name: 'ข้ามเลขนี้' }).click();
+    await page.waitForTimeout(2000); await expect(d).toBeHidden();
+    await page.evaluate((x) => window.__show(x), ean13());
+    await d.getByLabel('ค้นหาสินค้า').fill(fresh.name); await page.waitForTimeout(1300);
+    await d.getByRole('button', { name: new RegExp(fresh.name) }).click();
+    await page.waitForTimeout(2000);
+    await expect(amount(page, fresh)).toHaveValue('1');
     await page.getByRole('button', { name: 'ปิดกล้อง' }).click();
     await expect(page.locator('video')).toHaveCount(0);
     expect(remote, 'the reader is served by our own site').toEqual([]);

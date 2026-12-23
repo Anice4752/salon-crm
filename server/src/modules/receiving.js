@@ -59,7 +59,7 @@ async function fillOrder(db, poId, items) {
     });
     for (const l of own) await db.query('UPDATE purchase_order_details SET quantity_received=$2 WHERE po_detail_id=$1', [l.po_detail_id, l.received]);
   }
-  const status = lines.every((l) => l.received >= l.ordered) ? 'RECEIVED' : 'PARTIAL';
+  const status = lines.every((l) => l.received >= l.ordered) ? 'RECEIVED' : lines.some((l) => l.received > 0) ? 'PARTIAL' : 'ORDERED';
   await db.query(`UPDATE purchase_orders SET status=$2::varchar, received_date=CASE WHEN $2::varchar='RECEIVED' THEN NOW() END WHERE po_id=$1`, [poId, status]);
   return status;
 }

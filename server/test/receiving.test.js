@@ -74,6 +74,14 @@ test('more than ordered and goods that are not on the order still go into stock;
   assert.equal(await stock(a), 3000); assert.equal(await stock(extra), 500);
 });
 
+test('only goods that are not on the order arrive: the order itself is still untouched and can be cancelled', async () => {
+  const [a, extra] = [await product(), await product()];
+  const po = await order([[a, 1]]);
+  assert.equal((await receive(po, [[extra, 500]])).body.po_status, 'ORDERED');
+  assert.equal(await stock(extra), 500);
+  assert.equal((await request(app).post(`/api/purchase-orders/${po}/cancel`).set(auth.manager)).status, 200);
+});
+
 test('a carton is ordered, bottles are scanned; the same goods on two lines are filled together', async () => {
   const a = await product({ unit: 'ขวด', pack: 12, packUnit: 'ลัง' });
   const po = await order([[a, 1, 'PACK'], [a, 3, 'BASE']]);

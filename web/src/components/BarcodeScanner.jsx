@@ -52,7 +52,8 @@ export default function BarcodeScanner({ onCode, paused = false }) {
           // เห็นหลายเลขพร้อมกัน (เช่นแผ่น QR รวม): เอาอันที่ใกล้กลางภาพที่สุด
           const off = ({ boundingBox: b }) => Math.hypot(b.x + b.width / 2 - v.videoWidth / 2, b.y + b.height / 2 - v.videoHeight / 2);
           const best = found.filter((f) => f.rawValue).sort((a, b) => off(a) - off(b))[0];
-          if (best && !live.current.paused && gate(best.rawValue, performance.now())) live.current.onCode(best.rawValue);
+          // ถามกล่องอยู่ก็ยังจำว่าเห็นอะไร: ปิดกล่องทั้งที่ยังถือขวดเดิมค้างไว้ ต้องไม่นับซ้ำหรือถามซ้ำ
+          if (best && gate(best.rawValue, performance.now()) && !live.current.paused) live.current.onCode(best.rawValue);
         }
       } catch (e) { console.warn('scan', e); /* ภาพนี้อ่านไม่ได้ ลองภาพถัดไป */ }
       if (!stopped) timer = setTimeout(() => look(detector), EVERY_MS);
