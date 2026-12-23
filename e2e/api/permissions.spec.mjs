@@ -94,6 +94,11 @@ const ROUTES = [
   ['get', '/api/purchase-orders', 'manager'],
   ['post', '/api/purchase-orders', 'manager', {}],
   ['post', `/api/purchase-orders/${N}/receive`, 'staff', {}],
+  ['post', `/api/purchase-orders/${N}/close`, 'manager', {}],
+  // receiving.js
+  ['get', '/api/receiving/orders', 'staff'],
+  ['post', '/api/receiving', 'staff', {}],
+  ['post', '/api/receiving/barcode', 'staff', {}],
   ['post', `/api/purchase-orders/${N}/cancel`, 'manager', {}],
   // pos.js
   ['post', `/api/sessions/${N}/quote`, 'staff', {}],
@@ -146,7 +151,7 @@ test.describe('permission matrix', () => {
     const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../server/src');
     // Every file in modules/ is read. A file that declares routes but has no mount below, or a router
     // variable this check does not know, is itself a failure (so a new module cannot slip past the matrix).
-    const mounts = { 'admin.js': '/api', 'auth.js': '/api/auth', 'booking.js': '/api', 'customers.js': '/api/customers', 'pos.js': '/api', 'public.js': '/api/public', 'stock.js': '/api' };
+    const mounts = { 'admin.js': '/api', 'auth.js': '/api/auth', 'booking.js': '/api', 'customers.js': '/api/customers', 'pos.js': '/api', 'public.js': '/api/public', 'receiving.js': '/api', 'stock.js': '/api' };
     const star = (p) => p.replace(/:[A-Za-z]+/g, '*');
     const declared = [];
     const unknown = [];

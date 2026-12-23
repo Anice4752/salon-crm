@@ -9,6 +9,7 @@ import { router as authRouter } from './modules/auth.js';
 import { router as customersRouter, meRouter } from './modules/customers.js';
 import { router as bookingRouter } from './modules/booking.js';
 import { router as stockRouter } from './modules/stock.js';
+import { router as receivingRouter } from './modules/receiving.js';
 import { router as posRouter } from './modules/pos.js';
 import { router as adminRouter } from './modules/admin.js';
 import { router as publicRouter } from './modules/public.js';
@@ -49,6 +50,7 @@ export function createApp() {
   app.use('/api/customers', customersRouter);
   app.use('/api', bookingRouter);   // /tables, /sessions, /appointments
   app.use('/api', stockRouter);     // /products, /presets, /alerts, /inventory-logs, /reports/usage, /purchase-orders
+  app.use('/api', receivingRouter); // /receiving, /receiving/orders, /receiving/barcode
   app.use('/api', posRouter);       // /sessions/:id/quote|checkout, /orders, /promotions, /vouchers
   app.use('/api', adminRouter);     // /staff, /services, /tables, /dashboard, /reports/sales, /audit-logs
 

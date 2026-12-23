@@ -6,6 +6,7 @@ import { parse, money, requiredPrice, MAX_NUMERIC_10_2 } from '../lib/validate.j
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { checkPreset, dispatchAlerts, moveStock, stockLevel } from './stock.service.js';
+import { lockOpenOrder, receiveGoods, remaining } from './receiving.js';
 
 export const router = Router();
 const num = z.coerce.number();
@@ -296,7 +297,7 @@ router.get('/purchase-orders', requireStaff('manager'), ah(async (_req, res) => 
   const { rows } = await query(
     `SELECT po.*, s.supplier_name, st.staff_name AS created_by_name,
             COALESCE(json_agg(json_build_object('product_id', d.product_id, 'product_name', p.product_name, 'unit', p.unit,
-              'unit_type', d.unit_type, 'pack_size', p.pack_size, 'quantity_ordered', d.quantity_ordered, 'unit_cost', d.unit_cost, 'subtotal', d.subtotal))
+              'unit_type', d.unit_type, 'pack_size', p.pack_size, 'quantity_ordered', d.quantity_ordered, 'quantity_received', d.quantity_received, 'unit_cost', d.unit_cost, 'subtotal', d.subtotal))
               FILTER (WHERE d.po_detail_id IS NOT NULL), '[]') AS items
        FROM purchase_orders po
        LEFT JOIN suppliers s USING (supplier_id)
@@ -333,29 +334,32 @@ router.post('/purchase-orders', requireStaff('manager'), ah(async (req, res) => 
   res.status(201).json(po);
 }));
 
-// รับของตาม PO → เพิ่มสต๊อก (แปลงแพ็กเป็นหน่วยย่อยด้วย pack_size)
+// "รับครบทั้งใบ": รับเฉพาะของที่ยังไม่มา ใช้ทางเดียวกับหน้าสแกนรับของ
 router.post('/purchase-orders/:id/receive', requireStaff(), ah(async (req, res) => {
-  const alerts = await withTransaction(async (db) => {
-    const { rows: [po] } = await db.query('SELECT * FROM purchase_orders WHERE po_id=$1 FOR UPDATE', [req.params.id]);
-    if (!po) throw notFound();
-    if (po.status !== 'ORDERED') throw badRequest('ใบสั่งซื้อนี้รับของหรือยกเลิกไปแล้ว');
-    const { rows: items } = await db.query(
-      `SELECT d.*, p.pack_size FROM purchase_order_details d JOIN products p USING (product_id) WHERE po_id=$1 ORDER BY product_id`, [po.po_id]);
-    for (const i of items) {
-      const qty = i.unit_type === 'PACK' ? i.quantity_ordered * (i.pack_size || 1) : i.quantity_ordered;
-      await moveStock(db, { productId: i.product_id, delta: qty, type: 'PURCHASE', poId: po.po_id, staffId: req.user.sub, note: `รับของตาม ${po.po_number}` });
-    }
-    await db.query(`UPDATE purchase_orders SET status='RECEIVED', received_date=NOW() WHERE po_id=$1`, [po.po_id]);
-    await audit(db, { staffId: req.user.sub, action: 'RECEIVE_PO', targetType: 'purchase_orders', targetId: po.po_id, ip: req.ip });
-    return [];
+  const out = await withTransaction(async (db) => {
+    const po = await lockOpenOrder(db, req.params.id);
+    return receiveGoods(db, { po, items: await remaining(db, po.po_id), staffId: req.user.sub, ip: req.ip, action: 'RECEIVE_PO' });
   });
-  dispatchAlerts(alerts);
+  res.json({ ok: true, ...out });
+}));
+
+// ของที่เหลือไม่มาแล้ว: ปิดใบที่รับมาบางส่วน (สต๊อกไม่เปลี่ยน)
+router.post('/purchase-orders/:id/close', requireStaff('manager'), ah(async (req, res) => {
+  await withTransaction(async (db) => {
+    const po = await lockOpenOrder(db, req.params.id);
+    if (po.status !== 'PARTIAL') throw badRequest('ใบนี้ยังไม่ได้รับของเลย ให้กดยกเลิกแทน');
+    await db.query(`UPDATE purchase_orders SET status='RECEIVED', received_date=NOW() WHERE po_id=$1`, [po.po_id]);
+    await audit(db, { staffId: req.user.sub, action: 'CLOSE_PO', targetType: 'purchase_orders', targetId: po.po_id, newValue: { not_received: await remaining(db, po.po_id) }, ip: req.ip });
+  });
   res.json({ ok: true });
 }));
 
 router.post('/purchase-orders/:id/cancel', requireStaff('manager'), ah(async (req, res) => {
   const { rowCount } = await query(`UPDATE purchase_orders SET status='CANCELLED' WHERE po_id=$1 AND status='ORDERED'`, [req.params.id]);
-  if (!rowCount) throw badRequest('ยกเลิกไม่ได้');
+  if (!rowCount) {
+    const { rows: [po] } = await query('SELECT status FROM purchase_orders WHERE po_id=$1', [req.params.id]);
+    throw badRequest(po?.status === 'PARTIAL' ? 'ยกเลิกไม่ได้ เพราะรับของมาบางส่วนแล้ว ถ้าของที่เหลือไม่มาแล้วให้กดปิดใบ' : 'ยกเลิกไม่ได้');
+  }
   await audit({ query }, { staffId: req.user.sub, action: 'CANCEL_PO', targetType: 'purchase_orders', targetId: Number(req.params.id), ip: req.ip });
   res.json({ ok: true });
 }));

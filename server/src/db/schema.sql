@@ -264,7 +264,7 @@ CREATE TABLE purchase_orders (
   po_number     VARCHAR(50) UNIQUE NOT NULL,
   supplier_id   INT REFERENCES suppliers(supplier_id),
   total_cost    NUMERIC(10,2) DEFAULT 0.00,
-  status        VARCHAR(20) DEFAULT 'ORDERED',  -- ORDERED | RECEIVED | CANCELLED
+  status        VARCHAR(20) DEFAULT 'ORDERED',  -- ORDERED | PARTIAL (รับบางส่วน) | RECEIVED | CANCELLED
   created_by    INT REFERENCES staff(staff_id),
   ordered_date  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   received_date TIMESTAMP
@@ -277,7 +277,18 @@ CREATE TABLE purchase_order_details (
   unit_type        VARCHAR(10) DEFAULT 'BASE',  -- PACK | BASE
   quantity_ordered INT NOT NULL,
   unit_cost        NUMERIC(10,2) NOT NULL,
-  subtotal         NUMERIC(10,2) NOT NULL
+  subtotal         NUMERIC(10,2) NOT NULL,
+  quantity_received NUMERIC(10,2) NOT NULL DEFAULT 0   -- [EXT] รับแล้วเท่าไร เป็นหน่วยย่อยเสมอ (ml/ชิ้น)
+);
+
+-- [EXT] หนึ่งแถวต่อการกดยืนยันรับของหนึ่งครั้ง: กดซ้ำ/เน็ตหลุดแล้วลองใหม่ สต๊อกไม่ขึ้นซ้ำ
+CREATE TABLE stock_receipts (
+  receipt_id UUID PRIMARY KEY,
+  po_id      INT REFERENCES purchase_orders(po_id),
+  staff_id   INT REFERENCES staff(staff_id),
+  items      JSONB NOT NULL,
+  result     JSONB,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ---------------- PART 4: SERVICE HISTORY ----------------

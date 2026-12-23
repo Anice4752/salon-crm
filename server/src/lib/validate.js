@@ -25,7 +25,7 @@ const LABEL = {
   price: 'ราคา', quantity: 'จำนวน', reason: 'เหตุผล', from: 'วันที่เริ่ม', to: 'วันที่สิ้นสุด', status: 'สถานะ',
   voucher_name: 'ชื่อแพ็กเกจ', uses: 'จำนวนครั้ง', validity_months: 'อายุ (เดือน)', description: 'คำอธิบาย',
   promo_name: 'ชื่อโปรโมชัน', promo_id: 'โปรโมชัน', discount_type: 'ประเภทส่วนลด', discount_value: 'ส่วนลด', min_spend: 'ยอดขั้นต่ำ', start_date: 'วันเริ่ม', end_date: 'วันสิ้นสุด',
-  barcode: 'บาร์โค้ด', category_id: 'หมวด', cost_price: 'ราคาทุน', min_stock_level: 'จุดเตือนสต๊อก', initial_stock: 'สต๊อกเริ่มต้น', unit: 'หน่วย', pack_unit: 'หน่วยแพ็ก', pack_size: 'จำนวนต่อแพ็ก',
+  barcode: 'บาร์โค้ด', receipt_id: 'เลขชุดรับของ', po_id: 'ใบสั่งซื้อ', category_id: 'หมวด', cost_price: 'ราคาทุน', min_stock_level: 'จุดเตือนสต๊อก', initial_stock: 'สต๊อกเริ่มต้น', unit: 'หน่วย', pack_unit: 'หน่วยแพ็ก', pack_size: 'จำนวนต่อแพ็ก',
   preset_name: 'ชื่อ Preset', preset_id: 'Preset', items: 'รายการสินค้า', product_id: 'สินค้า', quantity_used: 'ปริมาณที่ใช้', quantity_ordered: 'จำนวนที่สั่ง', unit_type: 'หน่วยที่สั่ง', unit_cost: 'ราคาต่อหน่วย',
   supplier_id: 'ซัพพลายเออร์', supplier_name: 'ชื่อซัพพลายเออร์', duration_minutes: 'เวลาที่ใช้ (นาที)', payment_method: 'วิธีชำระ', voucher_id: 'แพ็กเกจ', customer_voucher_id: 'แพ็กเกจ', type: 'ประเภท',
   service_ids: 'บริการ', table_mode: 'การเลือกโต๊ะ', display_name: 'ชื่อที่แสดง', category_ids: 'หมวดบริการ', is_active: 'สถานะใช้งาน', email: 'อีเมล', date: 'วันที่', time: 'เวลา', note: 'หมายเหตุ',

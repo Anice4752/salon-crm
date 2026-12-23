@@ -98,9 +98,9 @@ export async function moveStock(db, { productId, delta, type, staffId, note, ord
     const { rows: [a] } = await db.query(
       `INSERT INTO stock_alerts (product_id, level, stock_at, threshold) VALUES ($1,$2,$3,$4) RETURNING *`,
       [productId, alert, after, threshold]);
-    return { before, after, alert: { ...a, product_name: p.product_name, unit: p.unit } };
+    return { before, after, product_name: p.product_name, unit: p.unit, alert: { ...a, product_name: p.product_name, unit: p.unit } };
   }
-  return { before, after, alert: null };
+  return { before, after, product_name: p.product_name, unit: p.unit, alert: null };
 }
 
 /**
