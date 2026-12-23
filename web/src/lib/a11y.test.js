@@ -15,6 +15,7 @@ test('pageTitle names each screen in Thai with the shop name', () => {
   assert.equal(pageTitle('/customers'), 'ลูกค้า · MY88 SALON');
   assert.equal(pageTitle('/sessions/5'), 'Session บริการ · MY88 SALON');
   assert.equal(pageTitle('/admin/products'), 'สินค้า & Threshold · MY88 SALON');
+  assert.equal(pageTitle('/admin/vouchers'), 'Voucher (แพ็กเกจบริการ) · MY88 SALON');
   assert.equal(pageTitle('/c'), 'บัญชีของฉัน · MY88 SALON');
   assert.equal(pageTitle('/nope'), 'MY88 SALON');
 });

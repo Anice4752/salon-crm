@@ -16,7 +16,7 @@ const TITLES = [
   ['/tables', 'สถานะโต๊ะ'], ['/appointments', 'คิวนัดหมาย'], ['/stock', 'สต๊อกสินค้า'], ['/orders', 'บิลวันนี้'],
   ['/my-work', 'ยอดงานของฉัน'], ['/alerts', 'แจ้งเตือน'], ['/dashboard', 'Dashboard'], ['/reports', 'รายงาน'],
   ['/inventory-logs', 'Log การเบิก'], ['/promotions', 'โปรโมชัน'], ['/purchase-orders', 'ใบสั่งซื้อ (PO)'],
-  ['/admin/products', 'สินค้า & Threshold'], ['/admin/presets', 'Preset สูตรบริการ'], ['/admin/services', 'บริการ & ราคา'],
+  ['/admin/products', 'สินค้า & Threshold'], ['/admin/presets', 'Preset สูตรบริการ'], ['/admin/services', 'บริการ & ราคา'], ['/admin/vouchers', 'Voucher (แพ็กเกจบริการ)'],
   ['/admin/staff', 'พนักงาน & สิทธิ์'], ['/admin/tables', 'โต๊ะบริการ'], ['/admin/audit', 'Audit Log'], ['/admin/qr', 'QR ลงทะเบียน'],
   ['/login', 'เข้าสู่ระบบพนักงาน'], ['/register', 'ลงทะเบียนลูกค้า'], ['/c/login', 'เข้าสู่ระบบลูกค้า'],
 ];
