@@ -150,7 +150,9 @@ server/src/
 ## Deploy (Vercel + Render + Neon)
 
 1. **Neon**: สร้างฐานข้อมูล คัดลอก connection string (มี `?sslmode=require`)
-   แล้วรัน `DATABASE_URL=<neon-url> npm run db:migrate` (และ `db:seed` ถ้าต้องการข้อมูลตัวอย่าง)
+   แล้วรัน `DATABASE_URL=<neon-url> npm run db:migrate` (และ `db:seed` ถ้าต้องการข้อมูลตัวอย่าง) — **เฉพาะติดตั้งครั้งแรก**
+   ⚠️ `db:migrate` / `db:reset` / `db:demo` **ลบข้อมูลทั้งหมดแล้วสร้างใหม่** ไม่ใช่การอัปเดตโครงสร้าง — ถ้าฐานบนเซิร์ฟเวอร์มีข้อมูลแล้ว คำสั่งจะหยุดเอง
+   (ตั้งใจล้างจริง: สำรองก่อน แล้วใช้ `npm run db:migrate -- --wipe`)
 2. **Render** (Web Service): Root `server`, Build `npm install`, Start `npm start`
    ตั้ง env ตาม `server/.env.example` (`DATABASE_URL`, `JWT_SECRET` แบบสุ่มยาว, `CORS_ORIGINS=https://<โดเมน vercel>`, `PUBLIC_WEB_URL`, `PROMPTPAY_ID`, `LINE_CHANNEL_ACCESS_TOKEN`)
 3. **Vercel**: Root `web`, Framework Vite, env `VITE_API_URL=https://<render-url>`

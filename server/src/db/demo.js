@@ -5,7 +5,9 @@
 // รัน: npm run db:demo   (ล้างข้อมูลเดิมทั้งหมด!)
 import fs from 'node:fs/promises';
 import request from 'supertest';
+import { config } from '../config.js';
 import { pool } from './pool.js';
+import { stopIfWipingRealData } from './wipe-guard.js';
 import { seed } from './seed.js';
 import { createApp } from '../app.js';
 
@@ -25,6 +27,7 @@ const ALLERGIES = ['แพ้ PPD ในสีย้อมผม มีผื่
 const HAIR = ['ผมแห้ง ปลายแตก', 'ผมเส้นเล็ก ลีบแบน', 'ผมผ่านการทำสีมาแล้ว 2 ครั้ง', 'ผมหนา ชี้ฟู', 'หนังศีรษะมัน', 'ผมเสียจากการยืดครั้งก่อน', 'ผมสุขภาพดี'];
 
 async function main() {
+  await stopIfWipingRealData(pool, config.databaseUrl);
   const schema = await fs.readFile(new URL('./schema.sql', import.meta.url), 'utf8');
   await pool.query(schema);
   await seed(pool);
