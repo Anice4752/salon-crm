@@ -58,14 +58,15 @@
     return data;
   }
 
-  /** ขอ access token ใหม่ด้วย refresh token — หลายคำขอพร้อมกันใช้รอบเดียวกัน */
+  /** ขอ access token ใหม่ด้วย refresh token — หลายคำขอพร้อมกันใช้รอบเดียวกัน
+   *  false = ล็อกอินหมดอายุจริง (401/403); เน็ตหลุดหรือเซิร์ฟเวอร์ยุ่ง = โยน error ต่อ ไม่ออกจากระบบ */
   function refresh() {
     if (!refreshing) {
       const s = read();
       refreshing = (s?.refreshToken
         ? send('/auth/refresh', { method: 'POST', body: { refreshToken: s.refreshToken } }).then((r) => { saveSession(r); return true; })
         : Promise.resolve(false))
-        .catch(() => false)
+        .catch((e) => { if (e.status === 401 || e.status === 403) return false; throw e; })
         .finally(() => { refreshing = null; });
     }
     return refreshing;
@@ -78,7 +79,9 @@
       return await send(path, { method, body, token });
     } catch (e) {
       if (e.status !== 401 || !token) throw e;
-      if (await refresh()) return send(path, { method, body, token: read()?.accessToken });
+      // แท็บอื่นต่ออายุให้แล้ว (refresh token ใช้ได้ครั้งเดียว) => ใช้ token ใหม่ของแท็บนั้น ไม่ต้องออกจากระบบ
+      const renewedElsewhere = () => Boolean(read()?.accessToken) && read().accessToken !== token;
+      if (renewedElsewhere() || await refresh() || renewedElsewhere()) return send(path, { method, body, token: read()?.accessToken });
       clearSession();
       toLogin(true); // หน้าล็อกอินบอกเหตุผลว่าหมดเวลา
       throw apiError('กรุณาเข้าสู่ระบบอีกครั้ง', 401, 'UNAUTHORIZED');
