@@ -5,7 +5,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
-import { parse, MAX_NUMERIC_10_2 } from '../lib/validate.js';
+import { parse, barcodeRules, MAX_NUMERIC_10_2 } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { round2 } from '../lib/money.js';
 import { requireStaff } from '../middleware/auth.js';
@@ -133,9 +133,7 @@ const sameCodes = (code) => (/^\d{12}$/.test(code) ? [code, `0${code}`] : /^0\d{
 router.post('/receiving/barcode', requireStaff(), ah(async (req, res) => {
   const d = parse(z.object({
     product_id: z.coerce.number().int().positive(),
-    barcode: z.string().trim().min(1).max(50)
-      .refine((s) => !/^MY88-/i.test(s), 'QR ของร้านใช้เป็นบาร์โค้ดสินค้าไม่ได้')
-      .refine((s) => !/:\/\/|^www\./i.test(s), 'QR นี้เป็นลิงก์เว็บ กรุณาสแกนบาร์โค้ดแบบแท่งแทน'),
+    barcode: barcodeRules(z.string().trim().min(1).max(50)),
     replace: z.boolean().optional(),
   }), req.body);
   const out = await withTransaction(async (db) => {

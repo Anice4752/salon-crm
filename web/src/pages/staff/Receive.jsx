@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { date, qty } from '../../lib/format.js';
 import { beep, unlockSound } from '../../lib/beep.js';
 import { addOne, codeProblem, counted, findByCode, newReceiptId, review, setQty, setUnit, toItems } from '../../lib/receive.js';
+import { barcodeAdvice } from '../../lib/barcode.js';
 import BarcodeScanner from '../../components/BarcodeScanner.jsx';
 import { Empty, ErrorText, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
@@ -224,6 +225,7 @@ function BindCode({ code, products, order, onClose, onBound }) {
   const [q, setQ] = useState('');
   const [err, setErr] = useState(null);
   const [busy, run] = useBusy();
+  const advice = barcodeAdvice(code, products);
   const inOrder = new Set(order?.items.filter((l) => left(l) > 0).map((l) => l.product_id));
   // ยังไม่พิมพ์: เสนอของในใบสั่งซื้อที่ยังไม่มีบาร์โค้ดก่อน (มักเป็นตัวที่ถืออยู่)
   const hits = (q.trim() ? products.filter((p) => nameHas(p, q)) : products.filter((p) => !p.barcode).sort((a, b) => inOrder.has(b.product_id) - inOrder.has(a.product_id))).slice(0, 8);
@@ -239,6 +241,7 @@ function BindCode({ code, products, order, onClose, onBound }) {
     <Modal open title="ยังไม่รู้จักเลขนี้" onClose={onClose}>
       <div className="space-y-3">
         <p className="text-sm">เลข <b className="break-all">{code}</b> คือสินค้าตัวไหน? เลือกครั้งเดียว ครั้งต่อไประบบจำได้</p>
+        {advice.level === 'warn' && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">⚠️ {advice.text} ถ้าพิมพ์เลขเอง ให้ดูเลขบนกล่องอีกครั้งก่อนเลือก</p>}
         <div><label className="label" htmlFor="bind-search">ค้นหาสินค้า</label><input id="bind-search" className="input" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="space-y-1.5">
           {hits.map((p) => (

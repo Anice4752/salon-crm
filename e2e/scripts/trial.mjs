@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { checkDigit, ean13Bits } from '../../web/src/lib/barcode.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const pg = createRequire(path.join(root, 'server/package.json'))('pg');
@@ -42,7 +43,7 @@ await admin.end();
 
 const db = new pg.Client({ connectionString: env.DATABASE_URL });
 await db.connect();
-const withCheck = (d) => d + ((10 - ([...d].reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0) % 10)) % 10);
+const withCheck = (d) => d + checkDigit(d);
 const { rows: products } = await db.query('SELECT product_id, product_name FROM products ORDER BY product_id');
 if (!(await db.query(`SELECT 1 FROM purchase_orders WHERE po_number LIKE 'PO-TRIAL-%'`)).rowCount) {
   // ข้อมูลจำลองไม่มีเลขที่ถูกหลัก EAN: ใส่ให้ใหม่ และเว้น 4 ตัวท้ายไว้ลองผูกกับของจริง / ลอง QR ของร้าน
@@ -67,10 +68,7 @@ start([vite, 'preview', '--outDir', out, '--host', '--port', String(PORT.web), '
 
 /** แท่งบาร์โค้ด EAN-13 เป็น SVG */
 function ean13(code) {
-  const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
-  const P = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
-  const inv = (s) => [...s].map((x) => (x === '1' ? '0' : '1')).join(''); const rev = (s) => [...s].reverse().join('');
-  const bits = `101${[...code.slice(1, 7)].map((d, i) => (P[code[0]][i] === 'L' ? L[d] : rev(inv(L[d])))).join('')}01010${[...code.slice(7)].map((d) => inv(L[d])).join('')}101`;
+  const bits = ean13Bits(code);
   return `<svg viewBox="-10 0 115 46" width="230" height="92"><rect x="-10" width="115" height="46" fill="#fff"/>${[...bits].map((b, i) => (b === '1' ? `<rect x="${i}" y="4" width="1.02" height="38"/>` : '')).join('')}</svg>`;
 }
 // ที่อยู่ในวง Wi-Fi: ตัด adapter จำลอง (VPN, WSL, Hyper-V, VirtualBox ซึ่งใช้ 192.168.56.x) ออก

@@ -52,6 +52,11 @@ const tooBig = `ต้องไม่เกิน ${MAX_NUMERIC_10_2.toLocaleStr
 /** ตัวเลขไม่ติดลบที่ไม่เกินช่วงของ NUMERIC(10,2) (ใช้แทน z.coerce.number().nonnegative()) */
 export const money = () => z.coerce.number().nonnegative().max(MAX_NUMERIC_10_2, tooBig);
 
+/** เลขที่ใช้เป็นบาร์โค้ดสินค้าไม่ได้: QR ของร้าน (ระบบรู้จักอยู่แล้ว) และลิงก์เว็บ */
+export const barcodeRules = (schema) => schema
+  .refine((s) => !/^MY88-/i.test(s), 'QR ของร้านใช้เป็นบาร์โค้ดสินค้าไม่ได้')
+  .refine((s) => !/:\/\/|^www\./i.test(s), 'QR นี้เป็นลิงก์เว็บ กรุณาสแกนบาร์โค้ดแบบแท่งแทน');
+
 /** ราคาที่ต้องกรอก: '' / null / ไม่ส่ง = ปฏิเสธ (เดิม coerce เป็น 0 เงียบ ๆ) แต่ 0 ที่กรอกชัดเจนยังได้ (สินค้า "ใช้ในร้าน") */
 export const requiredPrice = () => z.any().transform((v, ctx) => {
   const bad = (message) => { ctx.issues.push({ code: 'custom', message, input: v }); return z.NEVER; };

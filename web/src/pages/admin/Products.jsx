@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht, qty } from '../../lib/format.js';
+import { barcodeAdvice, newShopBarcode } from '../../lib/barcode.js';
 import { ErrorText, Field, Modal, PageHeader, Spinner, StockBadge, useDialog } from '../../components/ui.jsx';
 
 const UNITS = ['ml', 'g', 'หลอด', 'ขวด', 'ชิ้น', 'ซอง'];
 const blank = { product_name: '', barcode: '', category_id: '', unit: 'ml', pack_unit: '', pack_size: 1, price: 0, cost_price: '', min_stock_level: 0, initial_stock: 0 };
+
+const ADVICE_TONE = { none: 'text-stone-600', ok: 'text-emerald-800', warn: 'font-medium text-amber-800', error: 'font-medium text-red-700' };
+const ADVICE_MARK = { none: '', ok: '✓ ', warn: '⚠️ ', error: '✕ ' };
 
 /** FR-01: เพิ่มสินค้าพร้อมหน่วยวัดและ Threshold */
 export default function Products() {
@@ -13,12 +17,17 @@ export default function Products() {
   const cats = useApi('/product-categories');
   const [f, setF, dirty] = useDraft();
   const [err, setErr] = useState(null);
-  const { ask } = useDialog();
+  const { ask, confirm } = useDialog();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const [busy, run] = useBusy();
+  const advice = barcodeAdvice(f?.barcode, data || [], f?.product_id ?? null);
   const save = async () => {
     setErr(null);
+    // เลขเดิมที่ไม่ได้แตะ ไม่ถามซ้ำทุกครั้งที่แก้อย่างอื่น
+    const changed = f.barcode.trim() !== (data?.find((p) => p.product_id === f.product_id)?.barcode || '');
+    if (changed && advice.level === 'error') { setErr({ message: `บาร์โค้ด: ${advice.text}` }); return; }
+    if (changed && advice.level === 'warn' && !(await confirm({ title: 'เลขบาร์โค้ดอาจไม่ถูก', message: `${f.barcode.trim()} — ${advice.text} ถ้าเลขผิด เครื่องสแกนจะหาสินค้านี้ไม่เจอ`, okText: 'บันทึกทั้งอย่างนี้', cancelText: 'กลับไปแก้' }))) return;
     const body = { ...f, category_id: f.category_id ? Number(f.category_id) : null, cost_price: f.cost_price === '' ? null : f.cost_price, pack_unit: f.pack_unit || null };
     try { await api(f.product_id ? `/products/${f.product_id}` : '/products', { method: f.product_id ? 'PUT' : 'POST', body }); setF(null); reload(); } catch (e) { setErr(e); }
   };
@@ -51,9 +60,19 @@ export default function Products() {
         {f && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(save); }}>
             <Field label="ชื่อสินค้า"><input className="input" value={f.product_name} onChange={set('product_name')} /></Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="label" htmlFor="product-barcode">บาร์โค้ด</label>
+              <div className="flex gap-2">
+                <input id="product-barcode" className="input" autoComplete="off" spellCheck={false} aria-describedby="barcode-advice" value={f.barcode} onChange={set('barcode')} />
+                {!f.barcode && <button type="button" className="btn-secondary shrink-0 px-3" disabled={!data} onClick={() => setF({ ...f, barcode: newShopBarcode(data) })}>สร้างเลขให้</button>}
+              </div>
+              <p id="barcode-advice" role="status" className={`mt-1 text-xs ${ADVICE_TONE[advice.level]}`}>
+                {ADVICE_MARK[advice.level]}{advice.text}{advice.level === 'ok' && f.barcode.startsWith('20') && ' · เลขของร้าน พิมพ์แท่งไปติดได้ที่หน้า “พิมพ์ QR สินค้า”'}
+                {advice.fix && <> <button type="button" className="btn-link underline" onClick={() => setF({ ...f, barcode: advice.fix })}>ใช้ {advice.fix}</button></>}
+              </p>
+            </div>
+            <div className="grid gap-3">
               <Field label="หมวด"><div className="flex gap-1"><select className="input" value={f.category_id} onChange={set('category_id')}><option value="">-</option>{cats.data?.map((c) => <option key={c.category_id} value={c.category_id}>{c.category_name}</option>)}</select><button type="button" className="btn-secondary px-2" onClick={addCat}>+</button></div></Field>
-              <Field label="บาร์โค้ด"><input className="input" value={f.barcode} onChange={set('barcode')} /></Field>
             </div>
             <div className="grid grid-cols-3 gap-3">
               <Field label="หน่วยย่อย (ตัดสต๊อก)"><select className="input" value={f.unit} onChange={set('unit')}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></Field>

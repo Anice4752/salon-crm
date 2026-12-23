@@ -210,3 +210,12 @@ test('the migration on an old database: received orders count as complete, waiti
   assert.deepEqual(await got(done), [2000]); assert.deepEqual(await got(waiting), [0]);
   assert.equal((await receive(waiting, [[b, 1000]])).status, 201);
 });
+
+test('the product form refuses a shop QR code or a web link as a bar code', async () => {
+  const body = { product_name: `เลขต้องห้าม ${RUN}`, unit: 'ชิ้น', price: 1 };
+  for (const barcode of ['MY88-0001', 'https://example.com/x']) {
+    const r = await request(app).post('/api/products').set(auth.admin).send({ ...body, barcode });
+    assert.equal(r.status, 400, barcode); assert.match(JSON.stringify(r.body), /บาร์โค้ด/);
+  }
+  assert.equal((await request(app).post('/api/products').set(auth.admin).send({ ...body, barcode: '' })).status, 201);
+});

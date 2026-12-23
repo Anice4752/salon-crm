@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
-import { parse, money, requiredPrice, MAX_NUMERIC_10_2 } from '../lib/validate.js';
+import { parse, barcodeRules, money, requiredPrice, MAX_NUMERIC_10_2 } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
 import { checkPreset, dispatchAlerts, moveStock, stockLevel } from './stock.service.js';
@@ -30,7 +30,7 @@ async function duplicateBarcode(e, barcode) {
 
 const productSchema = z.object({
   product_name: z.string().trim().min(1).max(100),
-  barcode: z.string().trim().max(50).optional().nullable().transform((v) => v || null),
+  barcode: barcodeRules(z.string().trim().max(50)).optional().nullable().transform((v) => v || null),
   category_id: z.coerce.number().int().optional().nullable(),
   unit: z.string().trim().min(1).max(20),
   pack_unit: z.string().max(20).optional().nullable(),
