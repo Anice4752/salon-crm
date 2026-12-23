@@ -19,7 +19,7 @@ const app = createApp();
 const staffOf = async (role) => (await pool.query(`SELECT s.staff_id FROM staff s JOIN roles r USING (role_id) WHERE r.role_name=$1 AND s.is_active ORDER BY 1 LIMIT 1`, [role])).rows[0].staff_id;
 const managerId = await staffOf('manager'), stylistId = await staffOf('staff');
 const auth = { Authorization: `Bearer ${signAccessToken({ kind: 'staff', sub: managerId, role: 'manager', name: 'test' })}` };
-const PHONES = Array.from({ length: 6 }, (_, i) => `09911188${String(i).padStart(2, '0')}`);
+const PHONES = Array.from({ length: 8 }, (_, i) => `09911188${String(i).padStart(2, '0')}`);
 let used = 0;
 const customer = async () => (await pool.query(`INSERT INTO customers (customer_name, phone) VALUES ('รีวิวโค้ด ทดสอบ', $1) RETURNING customer_id`, [PHONES[used++]])).rows[0].customer_id;
 
@@ -79,6 +79,21 @@ test('a manager who takes a booking cannot be booked twice at the same time; bac
 
 test('a manager\'s booking does not use up a stylist: the stylist can still be booked at that time', async () => {
   assert.equal((await book('12:00', stylistId)).status, 201);
+});
+
+// ---------- 2.1) ลูกค้ายกเลิกนัดที่เลยเวลาแล้ว (หน้าเว็บซ่อนปุ่มอยู่แล้ว แต่หน้าที่เปิดค้างไว้ยังกดได้) ----------
+test('a customer can cancel an upcoming booking, but not one whose time has passed (it must stay for the no-show count)', async () => {
+  const c = await customer();
+  const me = { Authorization: `Bearer ${signAccessToken({ kind: 'customer', sub: c, name: 'x' })}` };
+  const add = async (offset) => (await pool.query(`INSERT INTO appointments (customer_id, appointment_time, status) VALUES ($1, LOCALTIMESTAMP + $2::interval, 'CONFIRMED') RETURNING appointment_id`, [c, offset])).rows[0].appointment_id;
+  const status = async (id) => (await pool.query('SELECT status FROM appointments WHERE appointment_id=$1', [id])).rows[0].status;
+  const past = await add('-10 minutes'), next = await add('2 days');
+  const r = await request(app).post(`/api/me/appointments/${past}/cancel`).set(me);
+  assert.equal(r.status, 400);
+  assert.match(r.body.error.message, /เลยเวลานัด/);
+  assert.equal(await status(past), 'CONFIRMED');
+  assert.equal((await request(app).post(`/api/me/appointments/${next}/cancel`).set(me)).status, 200);
+  assert.equal(await status(next), 'CANCELLED');
 });
 
 // ---------- 3) แก้โปรโมชันต้องมีใน Audit Log ----------

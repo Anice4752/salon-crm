@@ -350,8 +350,8 @@ meRouter.post('/appointments', ah(async (req, res) => {
 
 meRouter.post('/appointments/:id/cancel', ah(async (req, res) => {
   const { rowCount } = await query(
-    `UPDATE appointments SET status='CANCELLED' WHERE appointment_id=$1 AND customer_id=$2 AND status IN ('PENDING','CONFIRMED')`,
+    `UPDATE appointments SET status='CANCELLED' WHERE appointment_id=$1 AND customer_id=$2 AND status IN ('PENDING','CONFIRMED') AND appointment_time > LOCALTIMESTAMP`,
     [req.params.id, req.user.sub]);
-  if (!rowCount) throw badRequest('ยกเลิกไม่ได้');
+  if (!rowCount) throw badRequest('ยกเลิกไม่ได้ นัดนี้เลยเวลานัด เริ่มบริการ หรือถูกยกเลิกไปแล้ว กรุณาติดต่อร้าน');
   res.json({ ok: true });
 }));
