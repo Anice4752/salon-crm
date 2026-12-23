@@ -20,6 +20,7 @@
   let stylistIds = [];
   let busy = { date: '', list: [] }; // ช่วงที่ช่างไม่ว่างของวันที่เลือก (GET /api/public/availability)
   let ready = false;
+  let restoreTime = draft.time; // เวลาจากร่างเดิม ใส่คืนให้ครั้งเดียวตอนเปิดหน้า
 
   // ---- ผู้จอง: ข้อมูลจากบัญชี ----
   const memberName = $('booking-member-name'), memberContact = $('booking-member-contact'), avatar = $('booking-member-avatar');
@@ -43,7 +44,7 @@
     return total || 60;
   }
   function renderTimes() {
-    const keep = timeInput.value || draft.time || '';
+    const keep = timeInput.value || restoreTime;
     const now = thailandNow();
     date.min = now.date;
     const day = date.value && date.value >= now.date ? date.value : '';
@@ -59,6 +60,7 @@
       timeInput.append(o);
     });
     timeInput.value = [...timeInput.options].some((o) => o.value === keep && !o.disabled) ? keep : '';
+    if (ready) restoreTime = '';
     date.setCustomValidity(date.value && date.value < now.date ? 'กรุณาเลือกวันที่ไม่ย้อนหลังตามเวลาประเทศไทย' : '');
   }
   async function loadBusy() {

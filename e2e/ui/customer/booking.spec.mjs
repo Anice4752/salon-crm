@@ -71,6 +71,20 @@ test.describe('customer booking @customer', () => {
     await expect(page.locator('#booking-table')).toHaveText('โต๊ะตัด/สระ');
   });
 
+  test('a time restored from an earlier visit can be cleared, and does not come back by itself @CR-24DEC', async ({ page, db, api }) => {
+    const slot = await freeSlot(db, { minutes: MINUTES, staffId: STYLIST });
+    const me = await apiRegister(await api('anon'));
+    await signIn(page, me.session);
+    await pickServicesAndTime(page, slot);
+    await page.reload();
+    await expect(page.locator('#time')).toHaveValue(slot.time); // the earlier choice is still restored
+    await page.selectOption('#time', '');
+    await expect(page.locator('#time')).toHaveValue('');
+    await page.locator(`.booking-service-card[data-service-id="${SVC.dry}"]`).click();
+    await expect(page.locator('#time')).toHaveValue('');
+    await expect(page.locator('#booking-live-date')).toContainText('ยังไม่ได้เลือกเวลา');
+  });
+
   test('letting the shop pick the table: summary after sending shows the table name, not the code (HANDOFF item) @BUG-03', async ({ page, db, api }) => {
     const anon = await api('anon');
     const slot = await freeSlot(db, { minutes: MINUTES, staffId: STYLIST, from: undefined, skip: 2 });
