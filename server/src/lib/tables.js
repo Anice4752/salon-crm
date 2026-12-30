@@ -123,7 +123,7 @@ export async function nextAppointmentsToday(db) {
 export const LATE_SQL = `CASE WHEN a.status IN ('PENDING','CONFIRMED') AND a.appointment_time::date <= CURRENT_DATE
     THEN FLOOR(EXTRACT(EPOCH FROM LOCALTIMESTAMP - a.appointment_time) / 60)::int END`;
 
-/** นัดวันนี้ของแต่ละโต๊ะที่ลูกค้าสายตั้งแต่ 15 นาที (สายสุดก่อน) — อยู่จนกว่าพนักงานจะจัดการ → Map(table_number → นัด) */
+/** นัดวันนี้ของแต่ละโต๊ะที่ลูกค้าสายตั้งแต่ 15 นาที (สายสุดก่อน) — อยู่จนกว่าพนักงานจะจัดการ หรือระบบปิดนัดเอง → Map(table_number → นัด) */
 export async function lateAppointmentsToday(db) {
   const { rows } = await db.query(
     `SELECT DISTINCT ON (a.table_number) a.table_number, a.appointment_id, ${HHMM_SQL('a.appointment_time')} AS time, c.customer_name, ${LATE_SQL} AS late_minutes
@@ -132,6 +132,29 @@ export async function lateAppointmentsToday(db) {
         AND a.appointment_time::date = CURRENT_DATE AND a.appointment_time <= LOCALTIMESTAMP - INTERVAL '15 minutes'
       ORDER BY a.table_number, a.appointment_time, a.appointment_id`);
   return new Map(rows.map(({ table_number, ...r }) => [table_number, r]));
+}
+
+/** เลยช่วงนัดแล้ว: จบเวลาบริการ และเลยเวลานัดอย่างน้อย 60 นาที (บริการสั้นยังมีเวลาให้พนักงานเลือก รอต่อ/เลื่อน) */
+export const SLOT_OVER_SQL = `GREATEST(${END_SQL}, a.appointment_time + INTERVAL '60 minutes') < LOCALTIMESTAMP`;
+
+/**
+ * ปิดนัดที่เลยช่วงนัดแล้วแต่พนักงานลืมกด (30 ธ.ค. 2026 เจ้าของร้านสั่ง) → NO_SHOW + audit AUTO_NO_SHOW
+ * ลูกค้าอยู่ในร้านตอนถึงเวลานัด (มี Session คร่อมเวลานั้น) ไม่ใช่ "ไม่มา": ยังนั่งอยู่ = รอ, ปิดบิลแล้ว = DONE
+ * เรียกก่อนอ่านนัด/โต๊ะ — ไม่ใช้ตัวตั้งเวลา เพราะ Render หลับเมื่อไม่มีคนใช้
+ */
+export async function closeMissedAppointments(db) {
+  await db.query(
+    `WITH closed AS (
+       UPDATE appointments a SET status = CASE WHEN EXISTS (
+           SELECT 1 FROM service_sessions s WHERE s.customer_id = a.customer_id AND s.status = 'COMPLETED' AND s.table_number IS NOT NULL
+              AND s.opened_at < ${END_SQL} AND s.closed_at > a.appointment_time) THEN 'DONE' ELSE 'NO_SHOW' END
+        WHERE a.status IN ('PENDING','CONFIRMED') AND a.appointment_time < LOCALTIMESTAMP - INTERVAL '60 minutes' AND ${SLOT_OVER_SQL}
+          AND NOT EXISTS (SELECT 1 FROM service_sessions s WHERE s.customer_id = a.customer_id AND s.status = 'OPEN' AND s.table_number IS NOT NULL
+              AND s.opened_at < ${END_SQL})
+       RETURNING a.appointment_id, a.status, a.appointment_time, a.table_number)
+     INSERT INTO audit_logs (action, target_type, target_id, new_value)
+     SELECT 'AUTO_NO_SHOW', 'appointments', appointment_id, json_build_object('status', status, 'appointment_time', appointment_time, 'table_number', table_number)
+       FROM closed WHERE status = 'NO_SHOW'`);
 }
 
 /** นัดในอนาคตที่ใช้โต๊ะนี้แต่โต๊ะปิดแล้ว หรือไม่รับบริการของนัดแล้ว (เรียกหลังแก้โต๊ะใน transaction เดียวกัน) */

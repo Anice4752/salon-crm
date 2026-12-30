@@ -38,7 +38,7 @@ export default function Appointments() {
     if (status === 'CANCELLED' && !(await confirm({ title: 'ยกเลิกนัด?', message: `${time(a.appointment_time)} ${a.customer_name}`, okText: 'ยกเลิกนัด', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
     try {
       await api(`/appointments/${a.appointment_id}`, { method: 'PATCH', body: { status } });
-      toast(status === 'CANCELLED' ? 'ยกเลิกนัดแล้ว' : 'ยืนยันนัดแล้ว');
+      toast({ CANCELLED: 'ยกเลิกนัดแล้ว', DONE: 'บันทึกว่าลูกค้ามาแล้ว' }[status] || 'ยืนยันนัดแล้ว');
       reload();
     } catch (e) { toast(e.message, 'error'); }
   };
@@ -93,13 +93,14 @@ export default function Appointments() {
                     {a.note && <div className="text-xs text-stone-600">📝 {a.note}</div>}
                   </td>
                   <td>{a.staff_name || '-'}</td>
-                  <td>{tableText(a) || <span className="badge bg-stone-100 text-stone-700">ยังไม่จัดโต๊ะ</span>}</td>
+                  <td>{(a.table_active !== false && tableText(a)) || <span className="badge bg-stone-100 text-stone-700">ยังไม่จัดโต๊ะ</span>}</td>
                   <td><span className={`badge ${STATUS[a.status][1]}`}>{STATUS[a.status][0]}</span> <LateBadge minutes={a.late_minutes} /></td>
                   <td className="space-x-2 whitespace-nowrap text-right">
                     {a.status === 'PENDING' && <button className="text-sm text-sky-700" onClick={() => setStatus(a, 'CONFIRMED')}>ยืนยัน</button>}
                     {lateLevel(a.late_minutes) === 'overdue' && <button className="text-sm font-semibold text-red-700" onClick={() => setLate({ appointment: a, mode: 'choose' })}>ลูกค้าไม่มา?</button>}
                     {lateLevel(a.late_minutes) === 'late' && <button className="text-sm text-stone-700" onClick={() => setLate({ appointment: a, mode: 'move' })}>เลื่อนเวลา</button>}
-                    {a.status === 'NO_SHOW' && d === today() && <button className="text-sm text-stone-700" onClick={() => setStatus(a, 'CONFIRMED')}>กดผิด แก้กลับ</button>}
+                    {a.status === 'NO_SHOW' && a.slot_over && <button className="text-sm text-stone-700" onClick={() => setStatus(a, 'DONE')}>ลูกค้ามาจริง</button>}
+                    {a.status === 'NO_SHOW' && !a.slot_over && d === today() && <button className="text-sm text-stone-700" onClick={() => setStatus(a, 'CONFIRMED')}>กดผิด แก้กลับ</button>}
                     {['PENDING', 'CONFIRMED', 'NO_SHOW'].includes(a.status) && d === today() && <button className="text-sm font-semibold text-brand-700" onClick={() => start(a)}>เริ่มบริการ</button>}
                     {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="text-sm text-stone-700" onClick={() => setTable(a)}>โต๊ะ</button>}
                     {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="btn-link-danger" onClick={() => setStatus(a, 'CANCELLED')}>ยกเลิก</button>}

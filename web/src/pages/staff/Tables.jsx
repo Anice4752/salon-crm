@@ -128,7 +128,7 @@ function OpenSessionModal({ table, onClose, onChanged }) {
       <div className="space-y-4">
         {booked.map((a) => (
           <section key={a.appointment_id} aria-label={`นัดของ ${a.customer_name}`} className="space-y-2 rounded-xl border-2 border-sky-200 bg-sky-50 p-3">
-            <p role="note" className="text-sm text-sky-900">{a.table_number ? 'โต๊ะนี้มีนัด' : 'นัดที่ยังไม่จัดโต๊ะ'} {time(a.appointment_time)} <b>{a.customer_name}</b> {a.has_allergy && <AllergyTag />} <LateBadge minutes={a.late_minutes} /></p>
+            <p role="note" className="text-sm text-sky-900">{a.table_number === table?.table_number ? 'โต๊ะนี้มีนัด' : 'นัดที่ยังไม่จัดโต๊ะ'} {time(a.appointment_time)} <b>{a.customer_name}</b> {a.has_allergy && <AllergyTag />} <LateBadge minutes={a.late_minutes} /></p>
             <div className="text-sm text-stone-700">{[a.services?.length ? a.services.join(', ') : a.service_name, a.staff_name && `ช่าง ${a.staff_name}`].filter(Boolean).join(' · ')}</div>
             <button type="button" className="btn-primary btn-lg w-full" disabled={busy} aria-label={`ลูกค้ามาแล้ว เปิดโต๊ะ: ${a.customer_name}`} onClick={() => run(() => open(a))}>ลูกค้ามาแล้ว เปิดโต๊ะ</button>
             {lateLevel(a.late_minutes) && (

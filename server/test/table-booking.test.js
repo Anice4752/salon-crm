@@ -53,13 +53,68 @@ test('a table is reserved while its booking is near, with the full name and time
   assert.equal(now.status, 'FREE'); assert.equal(now.next_appointment.due, false);
 });
 
-test('a booking nobody came for stops holding the table when its time is over, and stays on the late notice', async (t) => {
+const status = async (a) => (await pool.query('SELECT status FROM appointments WHERE appointment_id=$1', [a.appointment_id])).rows[0].status;
+const shift = (a, mins) => pool.query('UPDATE appointments SET appointment_time = LOCALTIMESTAMP + make_interval(mins => $2) WHERE appointment_id=$1', [a.appointment_id, mins]);
+const queue = async () => (await request(app).get('/api/appointments').set(auth)).body;
+const patch = (a, body) => request(app).patch(`/api/appointments/${a.appointment_id}`).set(auth).send(body);
+
+test('nobody came and staff forgot: the booking closes itself as a no-show once its time is over, and says so in the log', async (t) => {
   if (nearMidnight()) return t.skip('ใกล้เที่ยงคืน');
-  await booking(-30);
-  assert.equal((await table()).status, 'RESERVED');
-  await pool.query(`UPDATE appointments SET appointment_time = LOCALTIMESTAMP - INTERVAL '90 minutes' WHERE customer_id = ANY($1)`, [made]);
+  const a = await booking(-50);
+  const waiting = await table();
+  assert.equal(waiting.status, 'RESERVED'); assert.equal(waiting.late_appointment.late_minutes, 50); assert.equal(await status(a), 'CONFIRMED');
+  await shift(a, -61);
   const now = await table();
-  assert.equal(now.status, 'FREE'); assert.equal(now.late_appointment.late_minutes, 90);
+  assert.equal(now.status, 'FREE'); assert.equal(now.late_appointment, null); assert.equal(await status(a), 'NO_SHOW');
+  await table(); // รอบถัดไปไม่จดซ้ำ
+  const log = await pool.query(`SELECT staff_id FROM audit_logs WHERE action='AUTO_NO_SHOW' AND target_id=$1`, [a.appointment_id]);
+  assert.deepEqual(log.rows, [{ staff_id: null }]);
+  // นัดค้างจากวันก่อนก็ปิด; หน้าลูกค้าของพนักงานนับถูกโดยไม่ต้องเปิดหน้าโต๊ะก่อน
+  const old = await booking(-60 * 26);
+  assert.equal((await request(app).get(`/api/customers/${old.customer_id}`).set(auth)).body.no_show.count, 1);
+});
+
+test('a booking that closed itself: the customer can still be seated today, or be marked as having come, but it cannot wait again', async (t) => {
+  if (nearMidnight()) return t.skip('ใกล้เที่ยงคืน');
+  const a = await booking(-70); await table();
+  assert.equal((await queue()).find((x) => x.appointment_id === a.appointment_id).slot_over, true);
+  assert.equal((await patch(a, { status: 'CONFIRMED' })).status, 400);
+  const s = await request(app).post('/api/sessions').set(auth).send({ table_number: 'TB1', customer_id: a.customer_id });
+  assert.equal(s.body.appointment_id, a.appointment_id); assert.equal(await status(a), 'IN_SERVICE');
+  const b = await booking(-70, 'TB2'); await table();
+  assert.equal((await patch(b, { status: 'DONE' })).status, 200);
+  await table(); assert.equal(await status(b), 'DONE');
+});
+
+test('a customer who was in the shop at the booked time is not a no-show', async (t) => {
+  if (nearMidnight()) return t.skip('ใกล้เที่ยงคืน');
+  const a = await booking(-100, 'TB1');
+  const s = (await seat(a, 'TB1')).body;
+  await pool.query(`UPDATE service_sessions SET opened_at = LOCALTIMESTAMP - INTERVAL '100 minutes' WHERE session_id=$1`, [s.session_id]);
+  const { rows: [b] } = await pool.query(`INSERT INTO appointments (customer_id, appointment_time, status, table_number) VALUES ($1, LOCALTIMESTAMP - INTERVAL '70 minutes', 'CONFIRMED', 'TB2') RETURNING appointment_id`, [a.customer_id]);
+  await table(); assert.equal(await status(b), 'CONFIRMED'); // ยังนั่งอยู่
+  await pool.query(`UPDATE service_sessions SET status='COMPLETED', closed_at=LOCALTIMESTAMP WHERE session_id=$1`, [s.session_id]);
+  await table(); assert.equal(await status(b), 'DONE');
+});
+
+test('coming in hours early for something else leaves the later booking, its name and its table alone', async (t) => {
+  if (new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok' }) > '19:55' || nearMidnight()) return t.skip('ใกล้เที่ยงคืน');
+  const a = await booking(200);
+  const open = () => request(app).post('/api/sessions').set(auth).send({ table_number: 'TB2', customer_id: a.customer_id });
+  const s = await open();
+  assert.equal(s.body.appointment_id, null); assert.match(s.body.warning, /มีนัดวันนี้เวลา \d\d:\d\d/);
+  assert.equal(await status(a), 'CONFIRMED'); assert.equal((await table()).next_appointment.appointment_id, a.appointment_id);
+  await request(app).post(`/api/sessions/${s.body.session_id}/cancel`).set(auth).send({ reason: 'x' });
+  await shift(a, 90); // มาก่อนเวลาไม่เกิน 2 ชม. = มาตามนัด
+  assert.equal((await open()).body.appointment_id, a.appointment_id);
+});
+
+test('the queue tells when the booked table has been switched off', async (t) => {
+  if (nearMidnight()) return t.skip('ใกล้เที่ยงคืน');
+  const a = await booking(20); const active = async () => (await queue()).find((x) => x.appointment_id === a.appointment_id).table_active;
+  assert.equal(await active(), true);
+  await pool.query(`UPDATE salon_tables SET is_active=FALSE WHERE table_number='TB1'`);
+  try { assert.equal(await active(), false); } finally { await pool.query(`UPDATE salon_tables SET is_active=TRUE WHERE table_number='TB1'`); }
 });
 
 test('seating the customer at another table, or cancelling, frees the booked table by itself', async (t) => {
@@ -73,6 +128,24 @@ test('seating the customer at another table, or cancelling, frees the booked tab
   assert.equal((await table('TB1')).status, 'RESERVED');
   await request(app).patch(`/api/appointments/${b.appointment_id}`).set(auth).send({ status: 'CANCELLED' }).expect(200);
   assert.equal((await table('TB1')).status, 'FREE');
+});
+
+test('opened at the wrong table and cancelled: the booking goes back to its own table, not the wrong one', async (t) => {
+  if (nearMidnight()) return t.skip('ใกล้เที่ยงคืน');
+  const cancel = (s) => request(app).post(`/api/sessions/${s.body.session_id}/cancel`).set(auth).send({ reason: 'เปิดผิดโต๊ะ' }).expect(200);
+  const bookedAt = async (a) => (await pool.query('SELECT table_number FROM appointments WHERE appointment_id=$1', [a.appointment_id])).rows[0].table_number;
+  const a = await booking(10, 'TB1');
+  const wrong = await seat(a, 'TB2');
+  assert.equal(await bookedAt(a), 'TB2'); // ระหว่างบริการ = โต๊ะที่นั่งจริง
+  await cancel(wrong);
+  assert.equal(await status(a), 'CONFIRMED'); assert.equal(await bookedAt(a), 'TB1');
+  assert.deepEqual([(await table('TB1')).status, (await table('TB2')).status], ['RESERVED', 'FREE']);
+  // ระหว่างนั้นโต๊ะเดิมถูกจองไปแล้ว → กลับคิวแบบยังไม่จัดโต๊ะ ไม่ทับกัน
+  const again = await seat(a, 'TB2'); await booking(15, 'TB1'); await cancel(again);
+  assert.equal(await bookedAt(a), null);
+  // นัดที่ไม่เคยมีโต๊ะ ไม่ทิ้งการจองไว้บนโต๊ะที่เปิด
+  const none = await booking(12, null); await cancel(await seat(none, 'TB2'));
+  assert.equal(await bookedAt(none), null); assert.equal((await table('TB2')).status, 'FREE');
 });
 
 test('the old note-only reservation needs a name and cannot be put on a table in use', async (t) => {

@@ -205,10 +205,10 @@ test.describe('front desk: walk-ins and table rules @staff', () => {
 
     const table = await pickFreeTable(db);
     const cust = await newCustomer(api, { label: 'ยกเลิกคืนสต๊อก' });
-    // a confirmed appointment today (any time): opening the table from the Tables page links it automatically
+    // a confirmed appointment within 2 hours: opening the table from the Tables page links it automatically
     const { rows: [appt] } = await db.query(
-      `INSERT INTO appointments (customer_id, service_id, appointment_time, status) VALUES ($1, 8, $2, 'CONFIRMED') RETURNING appointment_id`,
-      [cust.customerId, `${bangkokToday()} 23:00:00`]);
+      `INSERT INTO appointments (customer_id, service_id, appointment_time, status)
+       VALUES ($1, 8, LEAST(LOCALTIMESTAMP + INTERVAL '1 hour', CURRENT_DATE + TIME '23:59'), 'CONFIRMED') RETURNING appointment_id`, [cust.customerId]);
     try {
       const sessionId = await openTableFromUi(page, { table, customerPhone: cust.phone });
       opened.push(sessionId);

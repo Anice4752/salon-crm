@@ -5,10 +5,10 @@ import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { assertWithinHours, localTimestamp } from '../lib/hours.js';
-import { LATE_SQL, assertTableFree, lateAppointmentsToday, nextAppointmentsToday, sessionTableWarning, tableIsCompatible } from '../lib/tables.js';
+import { LATE_SQL, SLOT_OVER_SQL, assertTableFree, closeMissedAppointments, lateAppointmentsToday, nextAppointmentsToday, sessionTableWarning, tableIsCompatible } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
-import { claimAppointment, linkTodaysAppointment, releaseAppointment } from '../lib/appointment-link.js';
+import { claimAppointment, laterAppointmentNotice, linkTodaysAppointment, moveToTable, releaseAppointment } from '../lib/appointment-link.js';
 import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-services.js';
 import { assertBookable, bookingMinutes, lockBookings } from '../lib/availability.js';
 import { todayInBangkok, withBirthday } from '../lib/birthday.js';
@@ -20,6 +20,7 @@ export const router = Router();
 
 // ---------------- Tables (FR-13) — หน้าเว็บ Poll ทุก 5 วินาที ----------------
 router.get('/tables', requireStaff(), ah(async (_req, res) => {
+  await closeMissedAppointments({ query });
   const { rows } = await query(
     `SELECT t.table_number, t.display_name, t.is_reserved, t.reserved_note,
             s.session_id, s.opened_at, s.customer_id, s.staff_id, s.order_id,
@@ -79,10 +80,13 @@ export async function openSession(db, d, { staffId: actorId, ip }) {
 
     // ส่ง appointment_id มา (กด "เริ่มบริการ" ในหน้าคิวนัด) → ต้องเป็นคิววันนี้ของลูกค้าคนนี้ที่ยังไม่เริ่ม
     // ไม่ได้ส่งมา (เปิดจากหน้าโต๊ะ) → ผูกกับคิวที่ลูกค้าจองไว้วันนี้ให้เอง
-    const warning = await sessionTableWarning(db, { tableNumber: d.table_number, customerId: d.customer_id });
+    const tableWarning = await sessionTableWarning(db, { tableNumber: d.table_number, customerId: d.customer_id });
     const appointmentId = d.appointment_id
-      ? await claimAppointment(db, d.appointment_id, d.customer_id, d.table_number)
-      : await linkTodaysAppointment(db, d.customer_id, d.table_number);
+      ? await claimAppointment(db, d.appointment_id, d.customer_id)
+      : await linkTodaysAppointment(db, d.customer_id);
+    // จำโต๊ะที่จองไว้เดิมใน audit ของการเปิดโต๊ะ: ถ้ายกเลิก Session นัดต้องกลับไปโต๊ะนั้น ไม่ใช่โต๊ะที่เปิดผิด
+    const bookedTable = appointmentId ? await moveToTable(db, appointmentId, d.table_number) : null;
+    const warning = [tableWarning, appointmentId ? null : await laterAppointmentNotice(db, d.customer_id)].filter(Boolean).join(' · ');
     const { rows: [s] } = await db.query(
       `INSERT INTO service_sessions (table_number, customer_id, staff_id, appointment_id) VALUES ($1,$2,$3,$4) RETURNING *`,
       [d.table_number, d.customer_id, staffId, appointmentId]);
@@ -91,7 +95,7 @@ export async function openSession(db, d, { staffId: actorId, ip }) {
       [d.customer_id, s.session_id]);
     await db.query('UPDATE service_sessions SET order_id=$1 WHERE session_id=$2', [o.order_id, s.session_id]);
     await db.query('UPDATE salon_tables SET is_reserved=FALSE, reserved_note=NULL WHERE table_number=$1', [d.table_number]);
-    await audit(db, { staffId: actorId, action: 'OPEN_SESSION', targetType: 'service_sessions', targetId: s.session_id, newValue: { ...d, appointment_id: appointmentId }, ip });
+    await audit(db, { staffId: actorId, action: 'OPEN_SESSION', targetType: 'service_sessions', targetId: s.session_id, newValue: { ...d, appointment_id: appointmentId, booked_table: bookedTable }, ip });
     return { ...s, order_id: o.order_id, ...(warning ? { warning } : {}) };
 }
 
@@ -227,7 +231,8 @@ router.post('/sessions/:id/cancel', requireStaff(), ah(async (req, res) => {
     if (lines.rowCount) throw badRequest('มีรายการบริการแล้ว ให้ Manager ยกเลิกรายการก่อน');
     await db.query(`UPDATE service_sessions SET status='CANCELLED', closed_at=NOW() WHERE session_id=$1`, [s.session_id]);
     await db.query(`UPDATE orders SET status='CANCELLED' WHERE order_id=$1`, [s.order_id]);
-    await releaseAppointment(db, s.appointment_id);
+    const { rows: [opened] } = await db.query(`SELECT new_value FROM audit_logs WHERE action='OPEN_SESSION' AND target_type='service_sessions' AND target_id=$1 LIMIT 1`, [s.session_id]);
+    await releaseAppointment(db, s.appointment_id, opened?.new_value?.booked_table);
     await audit(db, { staffId: req.user.sub, action: 'CANCEL_SESSION', targetType: 'service_sessions', targetId: s.session_id, newValue: { reason }, ip: req.ip });
   });
   res.json({ ok: true });
@@ -238,9 +243,10 @@ router.get('/appointments', requireStaff(), ah(async (req, res) => {
   const day = z.iso.date(); // ปฏิเสธวันที่ไม่มีจริง เช่น 2026-02-31 (เดิมได้ 500)
   const { from, to } = parse(z.object({ from: day.optional(), to: day.optional() })
     .refine((q) => Boolean(q.from) === Boolean(q.to), 'ต้องระบุ from และ to พร้อมกัน'), req.query);
+  await closeMissedAppointments({ query });
   const cols = `SELECT a.*, c.customer_name, c.phone, ${ALERT_SQL('c')} AS allergy_alert,
-            s.service_name, s.duration_minutes, st.staff_name, tb.display_name AS table_display_name, ${SERVICES_SQL},
-            ${LATE_SQL} AS late_minutes,
+            s.service_name, s.duration_minutes, st.staff_name, tb.display_name AS table_display_name, tb.is_active AS table_active, ${SERVICES_SQL},
+            ${LATE_SQL} AS late_minutes, ${SLOT_OVER_SQL} AS slot_over,
             (SELECT count(*)::int FROM appointments n WHERE n.customer_id = a.customer_id AND n.status = 'NO_SHOW') AS no_show_count
        FROM appointments a
        JOIN customers c USING (customer_id)
@@ -307,6 +313,10 @@ router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
       if (!due) throw badRequest('ยังไม่ถึงเวลานัด');
     }
     const moved = d.appointment_time ? localTimestamp(d.appointment_time) : null;
+    if (!moved && !active(old.status) && ['PENDING', 'CONFIRMED'].includes(d.status)) {
+      const { rowCount: over } = await db.query(`SELECT 1 FROM appointments a WHERE a.appointment_id=$1 AND ${SLOT_OVER_SQL}`, [old.appointment_id]);
+      if (over) throw badRequest('เลยช่วงนัดแล้ว กลับไปรอไม่ได้ ถ้าลูกค้ามาแล้วให้กด "เริ่มบริการ" หรือ "ลูกค้ามาจริง"');
+    }
     if (d.appointment_time) {
       if (!moved) throw badRequest('เวลานัดไม่ถูกต้อง');
       if (!waiting || (d.status && !active(d.status))) throw badRequest('เลื่อนได้เฉพาะนัดที่ยังไม่เริ่มบริการ');
@@ -349,6 +359,9 @@ router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
     if (d.status === 'NO_SHOW' || moved) {
       await audit(db, { staffId: req.user.sub, action: moved ? 'RESCHEDULE_APPOINTMENT' : 'MARK_NO_SHOW', targetType: 'appointments', targetId: old.appointment_id,
         oldValue: { status: old.status, appointment_time: old.appointment_time, table_number: old.table_number }, newValue: { status: row.status, appointment_time: row.appointment_time, table_number: row.table_number }, ip: req.ip });
+    }
+    if (old.status === 'NO_SHOW' && d.status === 'DONE') {
+      await audit(db, { staffId: req.user.sub, action: 'NO_SHOW_CORRECTED', targetType: 'appointments', targetId: old.appointment_id, oldValue: { status: old.status }, newValue: { status: row.status }, ip: req.ip });
     }
     return warning ? { ...row, warning } : row;
   });

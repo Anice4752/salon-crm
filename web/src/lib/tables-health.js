@@ -24,11 +24,16 @@ export function healthAnswerRows(h) {
   return rows;
 }
 
-/** เริ่มบริการจากนัด: ค่าเริ่มต้น = โต๊ะที่ลูกค้าจองไว้ (ถ้ายังว่าง) ไม่งั้นโต๊ะว่างตัวแรก */
+/** เริ่มบริการจากนัด: ค่าเริ่มต้น = โต๊ะที่ลูกค้าจองไว้ (ถ้ายังว่าง) ไม่งั้นโต๊ะแรกที่ไม่มีใครจอง · โต๊ะที่คนอื่นจองไว้เลือกได้แต่บอกชื่อ */
 export function startTableChoice(appointment, free) {
   const booked = appointment?.table_number;
+  const keptFor = (t) => {
+    const n = t.next_appointment;
+    if (n?.due && n.appointment_id !== appointment?.appointment_id) return ` (จองไว้ ${n.time} ${n.customer_name})`;
+    return t.is_reserved ? ` (จองไว้ ${t.reserved_note || 'ไม่ได้ระบุชื่อ'})` : '';
+  };
   return {
-    defaultValue: free.some((t) => t.table_number === booked) ? booked : free[0]?.table_number,
-    options: free.map((t) => ({ value: t.table_number, label: t.display_name ? `โต๊ะ ${t.table_number} — ${t.display_name}` : `โต๊ะ ${t.table_number}` })),
+    defaultValue: free.some((t) => t.table_number === booked) ? booked : (free.find((t) => !keptFor(t)) || free[0])?.table_number,
+    options: free.map((t) => ({ value: t.table_number, label: `โต๊ะ ${t.table_number}${t.display_name ? ` — ${t.display_name}` : ''}${keptFor(t)}` })),
   };
 }

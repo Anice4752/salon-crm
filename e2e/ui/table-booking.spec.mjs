@@ -74,4 +74,31 @@ test.describe('booking a table @staff', () => {
     await list.getByRole('link', { name: 'ไปจัดโต๊ะที่คิวนัดหมาย' }).click();
     await expect(page).toHaveURL(/\/appointments$/);
   });
+
+  test('nobody came and nobody pressed anything: the card is free, the queue says no-show, and a mistake can be corrected', async ({ page, api, db }) => {
+    test.skip(hhmm() < '01:20', 'must stay the same day');
+    const c = await person(api, 'ลืมกด'); const table = await pickFreeTable(db);
+    const id = await insert(db, c, table, -70);
+    await page.goto('/tables');
+    await expect(card(page, table)).toContainText('ว่าง'); await expect(card(page, table)).not.toContainText(c.name);
+    await page.goto('/appointments');
+    const row = page.getByRole('row').filter({ hasText: c.phone });
+    await expect(row).toContainText('ไม่มาตามนัด'); await expect(row).toContainText('เคยไม่มาตามนัด 1 ครั้ง');
+    await expect(row.getByRole('button', { name: 'กดผิด แก้กลับ' })).toHaveCount(0);
+    await expect(row.getByRole('button', { name: 'เริ่มบริการ' })).toBeVisible();
+    await row.getByRole('button', { name: 'ลูกค้ามาจริง' }).click();
+    await expect(row).toContainText('เสร็จ'); await expect(row).not.toContainText('เคยไม่มาตามนัด');
+    expect((await db.query('SELECT status FROM appointments WHERE appointment_id=$1', [id])).rows[0].status).toBe('DONE');
+  });
+
+  test('starting from the queue names the customer a table is kept for and suggests another one', async ({ page, api, db }) => {
+    test.skip(hhmm() > '23:20' || hhmm() < '00:10', 'must stay the same day');
+    const owner = await person(api, 'เจ้าของโต๊ะ'), c = await person(api, 'ยังไม่มีโต๊ะ'); const table = await pickFreeTable(db);
+    await insert(db, owner, table, 20); await insert(db, c, null, 5);
+    await page.goto('/appointments');
+    await page.getByRole('row').filter({ hasText: c.phone }).getByRole('button', { name: 'เริ่มบริการ' }).click();
+    const select = page.getByRole('dialog', { name: /^เริ่มบริการ/ }).getByRole('combobox');
+    await expect(select.locator(`option[value="${table}"]`)).toContainText(owner.name);
+    await expect(select).not.toHaveValue(table);
+  });
 });

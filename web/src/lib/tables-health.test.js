@@ -42,3 +42,14 @@ test('start service: booked table busy or none booked -> first free table', () =
   assert.equal(startTableChoice({ table_number: null }, free).defaultValue, 'T02');
   assert.deepEqual(startTableChoice({}, free).options, [{ value: 'T02', label: 'โต๊ะ T02' }]);
 });
+
+test('start service: a table kept for somebody else is marked and is not the first suggestion', () => {
+  const kept = { table_number: 'T01', status: 'RESERVED', next_appointment: { appointment_id: 9, due: true, time: '14:00', customer_name: 'คุณเอ' } };
+  const noted = { table_number: 'T02', status: 'RESERVED', is_reserved: true, reserved_note: 'คุณบี' };
+  const r = startTableChoice({ appointment_id: 1, table_number: null }, [kept, noted, { table_number: 'T03', status: 'FREE' }]);
+  assert.equal(r.defaultValue, 'T03');
+  assert.deepEqual(r.options.map((o) => o.label), ['โต๊ะ T01 (จองไว้ 14:00 คุณเอ)', 'โต๊ะ T02 (จองไว้ คุณบี)', 'โต๊ะ T03']);
+  const own = startTableChoice({ appointment_id: 9, table_number: 'T01' }, [kept]);
+  assert.equal(own.defaultValue, 'T01'); assert.equal(own.options[0].label, 'โต๊ะ T01');
+  assert.equal(startTableChoice({ appointment_id: 1 }, [kept]).defaultValue, 'T01'); // เหลือแต่โต๊ะที่จองไว้
+});

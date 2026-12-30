@@ -53,7 +53,7 @@ export function LateDialog({ late, onClose, onChanged }) {
               <button type="button" className="btn-secondary btn-lg w-full" onClick={onClose}>รอต่อ</button>
               <button type="button" className="btn-secondary btn-lg w-full" onClick={() => setMode('move')}>เลื่อนเวลา</button>
               <button type="button" className="btn-danger btn-lg w-full" disabled={busy} onClick={() => patch({ status: 'NO_SHOW' }, 'บันทึกว่าไม่มาตามนัดแล้ว')}>ไม่มาตามนัด</button>
-              <p className="text-xs text-stone-600">กด “ไม่มาตามนัด” แล้วคิวนี้จะว่างให้คนอื่นจอง และจดไว้ในประวัติลูกค้า ถ้าลูกค้ามาทีหลังวันนี้ยังเปิดโต๊ะให้ได้</p>
+              <p className="text-xs text-stone-600">กด “ไม่มาตามนัด” แล้วคิวนี้จะว่างให้คนอื่นจอง และจดไว้ในประวัติลูกค้า ถ้าลูกค้ามาทีหลังวันนี้ยังเปิดโต๊ะให้ได้ · ถ้าไม่กดอะไร ระบบจะปิดนัดให้เองเมื่อเลยช่วงนัด</p>
             </div>
           ) : (
             <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); patch({ appointment_time: `${f.date}T${f.time}:00` }, 'เลื่อนนัดแล้ว'); }}>

@@ -18,4 +18,8 @@ test('who may be sitting down: this table first, then bookings without a table n
   assert.deepEqual(ids(null, 'T01'), []);
   assert.deepEqual(withoutTable(list).map((x) => x.id), [1, 4]);
   assert.deepEqual(withoutTable(null), []);
+  // โต๊ะที่จองไว้ถูกปิดใช้งาน = ไม่มีโต๊ะ: ต้องยังเห็นชื่อ และเปิดให้ที่โต๊ะอื่นได้
+  const off = [{ ...a(7, 'T09', 0), table_active: false }, { ...a(8, 'T01', 0), table_active: true }];
+  assert.deepEqual(withoutTable(off).map((x) => x.id), [7]);
+  assert.deepEqual(ids(off, 'T01'), [8, 7]);
 });

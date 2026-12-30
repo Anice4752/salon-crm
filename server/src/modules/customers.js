@@ -7,7 +7,7 @@ import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse, hhmm } from '../lib/validate.js';
 import { assertWithinHours, localTimestamp } from '../lib/hours.js';
-import { resolveTable, tableOptions } from '../lib/tables.js';
+import { closeMissedAppointments, resolveTable, tableOptions } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
 import { requireCustomer, requireStaff } from '../middleware/auth.js';
 import { deletePhotos, savePhoto } from '../lib/photos.js';
@@ -141,6 +141,7 @@ router.get('/:id', requireStaff(), ah(async (req, res) => {
   const id = Number(req.params.id);
   const profile = await customerProfile(id);
   // เฉพาะพนักงาน (ไม่อยู่ใน GET /me)
+  await closeMissedAppointments({ query });
   const { rows: [noShow] } = await query(`SELECT count(*)::int AS count, max(appointment_time) AS last_at FROM appointments WHERE customer_id=$1 AND status='NO_SHOW'`, [id]);
   res.json({ ...profile, health_records: await healthHistory({ query }, id), no_show: noShow });
 }));
@@ -251,6 +252,7 @@ const MY_APPOINTMENT_SQL = `SELECT a.*, s.service_name, st.staff_name, t.display
        LEFT JOIN salon_tables t ON t.table_number = a.table_number`;
 
 meRouter.get('/appointments', ah(async (req, res) => {
+  await closeMissedAppointments({ query });
   const { rows } = await query(`${MY_APPOINTMENT_SQL} WHERE a.customer_id=$1 ORDER BY a.appointment_time DESC LIMIT 50`, [req.user.sub]);
   res.json(rows);
 }));
