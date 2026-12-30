@@ -38,18 +38,27 @@ router.get('/tables', requireStaff(), ah(async (_req, res) => {
   res.json(rows.map(({ dob, ...r }) => ({
     ...withBirthday({ ...r, dob }, today), dob: undefined,
     has_allergy: Boolean(r.allergy_alert),
-    status: r.session_id ? 'BUSY' : r.is_reserved ? 'RESERVED' : 'FREE',
+    // "จอง" มาจากนัดจริงที่ใกล้ถึงเวลา (หายเองเมื่อเปิดโต๊ะ ยกเลิก หรือเลยช่วงนัด) หรือธงจองแบบเก่า
+    status: r.session_id ? 'BUSY' : r.is_reserved || next.get(r.table_number)?.due ? 'RESERVED' : 'FREE',
     next_appointment: next.get(r.table_number) || null,
     late_appointment: late.get(r.table_number) || null,
   })));
 }));
 
+// ธงจองแบบเก่า (ข้อความอย่างเดียว ไม่มีลูกค้า/เวลา ไม่หมดอายุเอง) — หน้าเว็บจองเป็นนัดจริงผ่าน POST /appointments แล้ว
+// คงไว้ให้ยกเลิกธงที่ค้าง และหน้าจอเก่าที่ยังไม่รีเฟรช
 router.put('/tables/:no/reserve', requireStaff(), ah(async (req, res) => {
-  const d = parse(z.object({ is_reserved: z.boolean(), reserved_note: z.string().max(200).optional().nullable() }), req.body);
-  const { rows: [t] } = await query(
-    'UPDATE salon_tables SET is_reserved=$1, reserved_note=$2 WHERE table_number=$3 RETURNING *',
-    [d.is_reserved, d.is_reserved ? d.reserved_note ?? null : null, req.params.no]);
-  if (!t) throw notFound('ไม่พบโต๊ะ');
+  const d = parse(z.object({ is_reserved: z.boolean(), reserved_note: z.string().trim().max(200).optional().nullable() }), req.body);
+  if (d.is_reserved && !d.reserved_note) throw badRequest('ต้องระบุชื่อผู้จอง');
+  const t = await withTransaction(async (db) => {
+    const { rows: [found] } = await db.query('SELECT 1 FROM salon_tables WHERE table_number=$1 FOR UPDATE', [req.params.no]);
+    if (!found) throw notFound('ไม่พบโต๊ะ');
+    if (d.is_reserved && (await db.query(`SELECT 1 FROM service_sessions WHERE table_number=$1 AND status='OPEN'`, [req.params.no])).rowCount) throw conflict('โต๊ะนี้กำลังให้บริการอยู่');
+    const { rows: [row] } = await db.query(
+      'UPDATE salon_tables SET is_reserved=$1, reserved_note=$2 WHERE table_number=$3 RETURNING *',
+      [d.is_reserved, d.is_reserved ? d.reserved_note : null, req.params.no]);
+    return row;
+  });
   res.json(t);
 }));
 

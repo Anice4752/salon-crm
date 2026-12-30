@@ -8,9 +8,14 @@ export const OVERDUE_AFTER = 30;
 export const lateLevel = (m) => (m == null || m < LATE_AFTER ? null : m < OVERDUE_AFTER ? 'late' : 'overdue');
 export const lateText = (m) => (m >= 1440 ? 'เลยวันนัดแล้ว' : `สาย ${minutes(m)}`);
 
+const isWaiting = (a) => ['PENDING', 'CONFIRMED'].includes(a.status) && a.late_minutes != null;
+
+/** นัดวันนี้ที่ยังรอลูกค้าอยู่แต่ยังไม่มีโต๊ะ — หน้าโต๊ะต้องแสดงด้วย ไม่งั้นไม่มีใครเห็นการจองนี้ */
+export const withoutTable = (appointments) => (appointments || []).filter((a) => isWaiting(a) && !a.table_number);
+
 /** นัดวันนี้ที่น่าจะเป็นคนที่มานั่งโต๊ะนี้: นัดของโต๊ะนี้ก่อน แล้วนัดที่ยังไม่จัดโต๊ะซึ่งใกล้เวลา (±60 นาที) — ไม่เกิน 3 */
 export function arrivals(appointments, tableNumber) {
-  const waiting = (appointments || []).filter((a) => ['PENDING', 'CONFIRMED'].includes(a.status) && a.late_minutes != null);
+  const waiting = (appointments || []).filter(isWaiting);
   return [
     ...waiting.filter((a) => a.table_number === tableNumber),
     ...waiting.filter((a) => !a.table_number && Math.abs(a.late_minutes) <= 60),

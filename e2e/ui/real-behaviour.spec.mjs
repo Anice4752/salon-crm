@@ -311,7 +311,7 @@ test.describe('real behaviour: Refresh and Back (staff) @staff', () => {
 // backdrop and the ✕ button; "กลับไปกรอกต่อ" must keep the typed data; "ปิดและทิ้งข้อมูล" must close.
 const DIRTY_CASES = [
   { id: 'tables', role: 'staff', title: /^โต๊ะ / , open: async (page, ctx) => { await page.goto('/tables'); await page.getByRole('button', { name: new RegExp(`^${ctx.table}(?!\\d)`) }).click(); },
-    dirty: async (d) => { await d.getByRole('textbox', { name: 'หมายเหตุการจอง' }).fill('คุณเอ 14:00'); }, keep: (d) => d.getByRole('textbox', { name: 'หมายเหตุการจอง' }) },
+    dirty: async (d) => { await d.getByRole('button', { name: '+ ลูกค้าใหม่' }).click(); await d.getByLabel('ชื่อ-นามสกุล').fill('คุณเอ ทดสอบพิมพ์ค้าง'); }, keep: (d) => d.getByLabel('ชื่อ-นามสกุล') },
   { id: 'appointments', role: 'staff', title: /^เพิ่มนัด/, open: async (page) => { await page.goto('/appointments'); await page.getByRole('button', { name: '+ เพิ่มนัด' }).click(); },
     dirty: async (d) => { await d.locator('input[type=time]').fill('17:15'); }, keep: (d) => d.locator('input[type=time]') },
   { id: 'customer-edit', role: 'staff', title: 'แก้ไขข้อมูลลูกค้า', open: async (page, ctx) => { await page.goto(`/customers/${ctx.customerId}`); await page.getByRole('button', { name: 'แก้ไขข้อมูล' }).click(); },

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrivals, lateLevel, lateText } from './late.js';
+import { arrivals, lateLevel, lateText, withoutTable } from './late.js';
 
 test('late from 15 minutes, overdue from 30; not yet due or not waiting = nothing', () => {
   assert.deepEqual([null, undefined, -20, 0, 14, 15, 29, 30, 500].map(lateLevel), [null, null, null, null, null, 'late', 'late', 'overdue', 'overdue']);
@@ -16,4 +16,6 @@ test('who may be sitting down: this table first, then bookings without a table n
   assert.deepEqual(ids(list, 'T01'), [2, 1]);
   assert.deepEqual(ids([1, 2, 3, 4].map((i) => a(i, 'T01', 0)), 'T01'), [1, 2, 3]);
   assert.deepEqual(ids(null, 'T01'), []);
+  assert.deepEqual(withoutTable(list).map((x) => x.id), [1, 4]);
+  assert.deepEqual(withoutTable(null), []);
 });

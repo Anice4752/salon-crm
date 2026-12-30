@@ -53,6 +53,7 @@
 | 39 | 24 ธ.ค. 2026 | `backup/before-receive-goods` | `882b958` | `salon-crm-before-receive-goods-882b958.zip` + `neon-data-before-receive-goods.json` + `neon-schema-before-receive-goods.json` | ก่อนทำสแกนรับของเข้าร้าน — ดู `CHANGES-2026-12.md` ข้อ 32 |
 | 40 | 24 ธ.ค. 2026 | `release/receive-goods` | (commit ที่ tag ชี้) | `salon-crm-release-receive-goods-<sha7>.zip` + `neon-data-before-push-receive-goods.json` + `neon-schema-before-push-receive-goods.json` | สแกนรับของเข้าร้าน + พิมพ์ QR สินค้า ขึ้นเว็บจริง — ดู `CHANGES-2026-12.md` ข้อ 32 |
 | 41 | 24 ธ.ค. 2026 | `release/own-barcodes` | (commit ที่ tag ชี้) | `salon-crm-release-own-barcodes-<sha7>.zip` + `neon-data-before-push-own-barcodes.json` + `neon-schema-before-push-own-barcodes.json` | ตั้งเลขบาร์โค้ดเอง + เตือนเลขผิด + พิมพ์แท่ง ขึ้นเว็บจริง (ไม่แก้ฐานข้อมูล) — ดู `CHANGES-2026-12.md` ข้อ 33 |
+| 42 | 30 ธ.ค. 2026 | `backup/before-table-booking-link` | `057b69f` | `before-table-booking-link-057b69f.zip` + `neon-data-before-table-booking-link.json` + `neon-schema-before-table-booking-link.json` | ก่อนเชื่อมการจองกับสถานะโต๊ะ และก่อนทดสอบบน Neon (ไม่แก้โครงฐานข้อมูล) — ดู `CHANGES-2026-12.md` ข้อ 34 |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 

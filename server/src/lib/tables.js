@@ -104,10 +104,14 @@ export async function sessionTableWarning(db, { tableNumber, customerId }) {
   return a ? `โต๊ะ ${tableNumber} มีนัดของ ${a.customer_name} เวลา ${a.time}` : null;
 }
 
-/** นัดถัดไปวันนี้ของแต่ละโต๊ะ (ยังไม่เริ่มหรือกำลังอยู่ในช่วงนัด) → Map(table_number → { appointment_id, time, customer_name }) */
+/**
+ * นัดถัดไปวันนี้ของแต่ละโต๊ะ (ยังไม่เริ่มหรือกำลังอยู่ในช่วงนัด) → Map(table_number → { appointment_id, time, customer_name, due })
+ * due = อยู่ในช่วงนัดหรือจะเริ่มภายใน 60 นาที → โต๊ะขึ้นสถานะ "จอง" (เกณฑ์เดียวกับ sessionTableWarning)
+ */
 export async function nextAppointmentsToday(db) {
   const { rows } = await db.query(
-    `SELECT DISTINCT ON (a.table_number) a.table_number, a.appointment_id, ${HHMM_SQL('a.appointment_time')} AS time, c.customer_name
+    `SELECT DISTINCT ON (a.table_number) a.table_number, a.appointment_id, ${HHMM_SQL('a.appointment_time')} AS time, c.customer_name,
+            a.appointment_time < LOCALTIMESTAMP + INTERVAL '60 minutes' AS due
        FROM appointments a JOIN customers c USING (customer_id)
       WHERE a.table_number IS NOT NULL AND a.status IN ('PENDING','CONFIRMED')
         AND a.appointment_time::date = CURRENT_DATE AND ${END_SQL} > LOCALTIMESTAMP

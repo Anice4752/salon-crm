@@ -17,8 +17,8 @@ export function CallLink({ phone, className = '' }) {
   return <a href={`tel:${phone}`} className={`font-medium text-sky-800 underline underline-offset-2 ${className}`}>📞 โทร {phone}</a>;
 }
 
-/** เวลาถัดไปที่ลงตัวครึ่งชั่วโมง (ค่าเริ่มต้นของการเลื่อน) */
-const nextHalfHour = () => new Date(Math.ceil((Date.now() + 60000) / 1800000) * 1800000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+/** เวลาถัดไปที่ลงตัวครึ่งชั่วโมง (ค่าเริ่มต้นของการเลื่อน/จองโต๊ะ) */
+export const nextHalfHour = () => new Date(Math.ceil((Date.now() + 60000) / 1800000) * 1800000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 /** ลูกค้ายังไม่มา: รอต่อ / เลื่อนเวลา / ไม่มาตามนัด — late = { appointment, mode: 'choose' | 'move' } หรือ null */
 export function LateDialog({ late, onClose, onChanged }) {

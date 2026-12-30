@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { minutes, time, today } from '../../lib/format.js';
-import { arrivals, lateLevel } from '../../lib/late.js';
-import { CallLink, LateBadge, LateDialog } from '../../components/LateAppointment.jsx';
+import { arrivals, lateLevel, withoutTable } from '../../lib/late.js';
+import { CallLink, LateBadge, LateDialog, nextHalfHour } from '../../components/LateAppointment.jsx';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
 import { firstMissing } from '../../lib/missing.js';
 import { AllergyTag, BirthdayTag, ErrorText, Field, FieldGroup, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
@@ -20,6 +20,8 @@ const LABEL = { FREE: 'ว่าง', BUSY: 'กำลังบริการ',
 export default function Tables() {
   // FR-13: Polling ทุก 5 วินาที
   const { data, error, reload } = useApi('/tables', { intervalMs: 5000 });
+  const appts = useApi(`/appointments?date=${today()}`, { intervalMs: 15000 });
+  const noTable = withoutTable(appts.data);
   const [picked, setPicked] = useState(null);
   const nav = useNavigate();
 
@@ -29,6 +31,12 @@ export default function Tables() {
   return (
     <>
       <PageHeader title="สถานะโต๊ะ" subtitle={`ว่าง ${counts.FREE || 0} · กำลังบริการ ${counts.BUSY || 0} · จอง ${counts.RESERVED || 0} (อัปเดตอัตโนมัติทุก 5 วินาที)`} />
+      {noTable.length > 0 && (
+        <section aria-label="นัดวันนี้ที่ยังไม่จัดโต๊ะ" className="mb-4 rounded-2xl border-2 border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+          <div className="flex flex-wrap items-center justify-between gap-2"><b>นัดวันนี้ที่ยังไม่จัดโต๊ะ {noTable.length} คิว</b><Link className="btn-link underline" to="/appointments">ไปจัดโต๊ะที่คิวนัดหมาย</Link></div>
+          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">{noTable.map((a) => <li key={a.appointment_id}>{time(a.appointment_time)} {a.customer_name} <LateBadge minutes={a.late_minutes} /></li>)}</ul>
+        </section>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {data?.map((t) => (
           <button key={t.table_number} onClick={() => (t.status === 'BUSY' ? nav(`/sessions/${t.session_id}`) : setPicked(t))}
@@ -44,18 +52,23 @@ export default function Tables() {
                 <div className="text-stone-600">⏱ {minutes(t.elapsed_minutes)}</div>
               </div>
             )}
-            {t.status === 'RESERVED' && <div className="mt-3 text-sm text-amber-800">{t.reserved_note || 'จองไว้'}</div>}
+            {t.status === 'RESERVED' && (
+              <div className="mt-3 space-y-1 text-sm text-amber-900">
+                {t.next_appointment?.due && <><div className="font-semibold">{t.next_appointment.customer_name}</div><div>จองไว้ {t.next_appointment.time} น.</div></>}
+                {t.is_reserved && <div>{t.reserved_note || 'จองไว้ (ไม่ได้ระบุชื่อ)'}</div>}
+              </div>
+            )}
             {t.status === 'FREE' && <div className="mt-6 text-sm text-emerald-700">แตะเพื่อเปิด Session</div>}
             {t.late_appointment && (
               <div className={`mt-2 rounded-lg px-2 py-1 text-xs font-semibold ${lateLevel(t.late_appointment.late_minutes) === 'overdue' ? 'bg-red-100 text-red-800' : 'bg-orange-100 text-orange-900'}`}>
-                นัด {t.late_appointment.time} {t.late_appointment.customer_name} · สาย {minutes(t.late_appointment.late_minutes)}
+                {t.status === 'RESERVED' && t.next_appointment?.due && t.next_appointment.appointment_id === t.late_appointment.appointment_id ? '' : `นัด ${t.late_appointment.time} ${t.late_appointment.customer_name} · `}สาย {minutes(t.late_appointment.late_minutes)}
               </div>
             )}
-            {t.next_appointment && t.next_appointment.appointment_id !== t.late_appointment?.appointment_id && <div className="mt-2 text-xs font-semibold text-sky-800">นัดถัดไป {t.next_appointment.time} {t.next_appointment.customer_name}</div>}
+            {t.next_appointment && !(t.status === 'RESERVED' && t.next_appointment.due) && t.next_appointment.appointment_id !== t.late_appointment?.appointment_id && <div className="mt-2 text-xs font-semibold text-sky-800">นัดถัดไป {t.next_appointment.time} {t.next_appointment.customer_name}</div>}
           </button>
         ))}
       </div>
-      <OpenSessionModal table={picked} onClose={() => setPicked(null)} onChanged={reload} />
+      <OpenSessionModal table={picked} onClose={() => setPicked(null)} onChanged={() => { reload(); appts.reload(); }} />
     </>
   );
 }
@@ -68,13 +81,14 @@ function OpenSessionModal({ table, onClose, onChanged }) {
   const [late, setLate] = useState(null);
   const [customer, setCustomer] = useState(null);
   const [staffId, setStaffId] = useState('');
-  const [note, setNote] = useState('');
+  const [bookTime, setBookTime] = useState('');
   const [pickerDirty, setPickerDirty] = useState(false);
   const [err, setErr] = useState(null);
   const nav = useNavigate();
   const toast = useToast();
 
-  const close = () => { setCustomer(null); setStaffId(''); setErr(null); setNote(''); onClose(); };
+  useEffect(() => { if (table) setBookTime(nextHalfHour()); }, [table]);
+  const close = () => { setCustomer(null); setStaffId(''); setErr(null); onClose(); };
   const [busy, run] = useBusy();
   /** a = นัดของลูกค้าที่มาแล้ว (กดปุ่มเดียว); ไม่มี = ลูกค้าที่เลือกเอง */
   const open = async (a) => {
@@ -87,14 +101,30 @@ function OpenSessionModal({ table, onClose, onChanged }) {
     } catch (e) { setErr(e); }
   };
   const { confirm } = useDialog();
-  const reserve = async (is_reserved) => {
-    if (!is_reserved && !(await confirm({ title: `ยกเลิกการจองโต๊ะ ${table.table_number}?`, message: table.reserved_note ? `การจอง: ${table.reserved_note}` : 'โต๊ะจะกลับเป็นว่าง', okText: 'ยกเลิกการจอง', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
-    try { await api(`/tables/${table.table_number}/reserve`, { method: 'PUT', body: { is_reserved, reserved_note: note } }); onChanged(); close(); } catch (e) { setErr(e); }
+  /** จองโต๊ะ = นัดจริงของลูกค้าวันนี้ (มีชื่อและเวลา ขึ้นที่คิวนัดด้วย); ช่าง = ใส่เฉพาะเมื่อเลือกเอง */
+  const book = async () => {
+    setErr(null);
+    try {
+      const r = await api('/appointments', { method: 'POST', body: { customer_id: customer.customer_id, staff_id: staffId ? Number(staffId) : null, appointment_time: `${today()}T${bookTime}:00`, table_number: table.table_number } });
+      toast(r.warning || `จองโต๊ะ ${table.table_number} ให้ ${customer.customer_name} เวลา ${bookTime} แล้ว`, r.warning ? 'warning' : undefined);
+      onChanged(); close();
+    } catch (e) { setErr(e); }
   };
+  const cancelBooking = async (a) => {
+    if (!(await confirm({ title: 'ยกเลิกนัด?', message: `${time(a.appointment_time)} ${a.customer_name}`, okText: 'ยกเลิกนัด', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
+    setErr(null);
+    try { await api(`/appointments/${a.appointment_id}`, { method: 'PATCH', body: { status: 'CANCELLED' } }); toast('ยกเลิกนัดแล้ว'); appts.reload(); onChanged(); } catch (e) { setErr(e); }
+  };
+  const unreserve = async () => {
+    if (!(await confirm({ title: `ยกเลิกการจองโต๊ะ ${table.table_number}?`, message: table.reserved_note ? `การจอง: ${table.reserved_note}` : 'โต๊ะจะกลับเป็นว่าง', okText: 'ยกเลิกการจอง', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
+    try { await api(`/tables/${table.table_number}/reserve`, { method: 'PUT', body: { is_reserved: false } }); onChanged(); close(); } catch (e) { setErr(e); }
+  };
+
+  const bookBlocked = firstMissing([[customer, 'เลือกลูกค้าก่อน จึงจะจองโต๊ะได้'], [bookTime, 'ใส่เวลาก่อน'], [bookTime > time(new Date()), 'เลือกเวลาหลังจากนี้']]);
 
   return (
     <>
-    <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close} dirty={Boolean(customer || note.trim() || pickerDirty)}>
+    <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close} dirty={Boolean(customer || pickerDirty)}>
       <div className="space-y-4">
         {booked.map((a) => (
           <section key={a.appointment_id} aria-label={`นัดของ ${a.customer_name}`} className="space-y-2 rounded-xl border-2 border-sky-200 bg-sky-50 p-3">
@@ -107,9 +137,10 @@ function OpenSessionModal({ table, onClose, onChanged }) {
                 <button type="button" className="btn-secondary" onClick={() => setLate({ appointment: a, mode: lateLevel(a.late_minutes) === 'overdue' ? 'choose' : 'move' })}>{lateLevel(a.late_minutes) === 'overdue' ? 'ลูกค้าไม่มา?' : 'เลื่อนเวลา'}</button>
               </div>
             )}
+            <div className="text-right"><button type="button" className="btn-link-danger" aria-label={`ยกเลิกนัด: ${a.customer_name}`} onClick={() => cancelBooking(a)}>ยกเลิกนัด</button></div>
           </section>
         ))}
-        {table?.status === 'RESERVED' && <p role="note" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">โต๊ะนี้จองไว้: <b>{table.reserved_note || 'ไม่ได้ระบุชื่อ'}</b> — ถ้าเปิดโต๊ะ การจองนี้จะถูกลบ</p>}
+        {table?.is_reserved && <p role="note" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">โต๊ะนี้จองไว้: <b>{table.reserved_note || 'ไม่ได้ระบุชื่อ'}</b> — ถ้าเปิดโต๊ะ การจองนี้จะถูกลบ</p>}
         <FieldGroup label={booked.length ? 'หรือเลือกลูกค้าคนอื่น' : 'ลูกค้า'}><CustomerPicker value={customer} onChange={setCustomer} onDirtyChange={setPickerDirty} /></FieldGroup>
         <Field label="ช่างผู้รับผิดชอบ">
           <select className="input" value={staffId || user.sub} onChange={(e) => setStaffId(e.target.value)}>
@@ -122,12 +153,15 @@ function OpenSessionModal({ table, onClose, onChanged }) {
           <WhyDisabled reason={firstMissing([[customer, 'ค้นหาแล้วแตะชื่อลูกค้าในรายการก่อน จึงจะเปิด Session ได้']])} />
         </div>
         <div className="border-t border-stone-100 pt-3">
-          {table?.status === 'RESERVED' ? (
-            <button className="btn-secondary w-full" onClick={() => reserve(false)}>ยกเลิกการจองโต๊ะ</button>
+          {table?.is_reserved ? (
+            <button className="btn-secondary w-full" onClick={unreserve}>ยกเลิกการจองโต๊ะ</button>
           ) : (
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); reserve(true); }}>
-              <input className="input" aria-label="หมายเหตุการจอง" placeholder="หมายเหตุการจอง เช่น คุณเอ 14:00" value={note} onChange={(e) => setNote(e.target.value)} />
-              <button type="submit" className="btn-secondary shrink-0">จองโต๊ะ</button>
+            <form onSubmit={(e) => { e.preventDefault(); if (!bookBlocked) run(book); }}>
+              <div className="flex items-end gap-2">
+                <Field label="หรือจองโต๊ะไว้วันนี้ เวลา"><input type="time" className="input" value={bookTime} onChange={(e) => setBookTime(e.target.value)} /></Field>
+                <button type="submit" className="btn-secondary shrink-0" disabled={busy || Boolean(bookBlocked)}>จองโต๊ะ</button>
+              </div>
+              <WhyDisabled reason={bookBlocked} />
             </form>
           )}
         </div>

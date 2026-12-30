@@ -20,7 +20,7 @@ export default function Tables() {
       ListEmptyComponent={<Empty>ยังไม่มีโต๊ะ ให้ Admin เพิ่มโต๊ะในเว็บ</Empty>}
       ListHeaderComponent={<Muted>อัปเดตอัตโนมัติทุก 5 วินาที · แตะโต๊ะว่างเพื่อเปิด Session</Muted>}
       renderItem={({ item: t }) => (
-        <Pressable onPress={() => (t.status === 'BUSY' ? router.push(`/session/${t.session_id}`) : router.push({ pathname: '/open-session', params: { table: t.table_number, reserved: t.status === 'RESERVED' ? '1' : '' } }))}
+        <Pressable onPress={() => (t.status === 'BUSY' ? router.push(`/session/${t.session_id}`) : router.push({ pathname: '/open-session', params: { table: t.table_number, reserved: t.is_reserved ? '1' : '' } }))}
           style={{ flex: 1, minHeight: 130, borderRadius: 16, borderWidth: 2, padding: 12, backgroundColor: ST[t.status].bg, borderColor: ST[t.status].border }}>
           <View style={s.row}><Text style={{ fontSize: 22, fontWeight: '800' }}>{t.table_number}</Text><Text style={{ fontSize: 12 }}>{ST[t.status].label}</Text></View>
           {t.status === 'BUSY' && (
@@ -30,7 +30,7 @@ export default function Tables() {
               <Muted>⏱ {minutes(t.elapsed_minutes)}</Muted>
             </View>
           )}
-          {t.status === 'RESERVED' && <Text style={{ marginTop: 8, color: C.amber }}>{t.reserved_note || 'จองไว้'}</Text>}
+          {t.status === 'RESERVED' && <Text style={{ marginTop: 8, color: C.amber }}>{t.next_appointment?.due ? `${t.next_appointment.time} ${t.next_appointment.customer_name}` : t.reserved_note || 'จองไว้'}</Text>}
         </Pressable>
       )}
     />

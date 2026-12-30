@@ -111,7 +111,7 @@ test.describe('front desk: walk-ins and table rules @staff', () => {
     try {
       await page.goto('/tables');
       if (iso.slice(0, 10) === bangkokToday()) {
-        await expect(card(page, table)).toContainText(`นัดถัดไป ${hhmm} ${booked.name}`);
+        for (const text of [booked.name, `จองไว้ ${hhmm} น.`]) await expect(card(page, table)).toContainText(text);
       }
       await card(page, table).click();
       const dialog = page.getByRole('dialog', { name: `โต๊ะ ${table}` });
