@@ -444,3 +444,37 @@ ALTER TABLE service_chemical_usages ADD CONSTRAINT service_chemical_usages_prese
 -- [EXT] 2026-12-22 BUG-09 ลูกค้า 1 คนเปิดโต๊ะได้ครั้งละ 1 โต๊ะ — ตรงกับ migrations/2026-12-22-open-session-per-customer.sql
 CREATE UNIQUE INDEX uq_open_session_per_customer ON service_sessions(customer_id)
   WHERE status = 'OPEN' AND customer_id IS NOT NULL AND table_number IS NOT NULL;
+
+-- [EXT] 2026-12-31 รอบแก้ A1–B12 — ตรงกับ migrations/2026-12-31-fix-all.sql
+-- แจ้งเตือนการจอง: shop = ลูกค้าจอง/เลื่อน/ยกเลิกเอง (staff_ids ว่าง = ทุกคนเห็น), customer = ร้านยืนยัน/แก้/ยกเลิก
+CREATE TABLE notifications (
+  notification_id SERIAL PRIMARY KEY,
+  audience       VARCHAR(10) NOT NULL CHECK (audience IN ('shop','customer')),
+  kind           VARCHAR(30) NOT NULL,
+  appointment_id INT REFERENCES appointments(appointment_id) ON DELETE CASCADE,
+  customer_id    INT REFERENCES customers(customer_id) ON DELETE CASCADE,
+  staff_ids      INT[] NOT NULL DEFAULT '{}',
+  data           JSONB NOT NULL DEFAULT '{}',
+  read_at        TIMESTAMP,                        -- ลูกค้าอ่านแล้ว (ฝั่งร้านอ่านแยกคนใน notification_reads)
+  created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_notifications_audience ON notifications(audience, created_at DESC);
+CREATE INDEX idx_notifications_customer ON notifications(customer_id, created_at DESC);
+CREATE TABLE notification_reads (
+  notification_id INT REFERENCES notifications(notification_id) ON DELETE CASCADE,
+  staff_id        INT REFERENCES staff(staff_id),
+  read_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (notification_id, staff_id)
+);
+ALTER TABLE services   ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;   -- FALSE = เลิกทำ/เลิกขาย/หยุดโปรฯ (ประวัติเดิมยังอยู่)
+ALTER TABLE products   ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE promotions ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE orders ADD COLUMN cash_received NUMERIC(10,2);                   -- เงินสดที่รับมา (ทอน = รับมา − ส่วนที่จ่ายเงินสด)
+-- บิลที่จ่ายสองวิธี (orders.payment_method = 'SPLIT') แต่ละวิธีเท่าไร
+CREATE TABLE order_payments (
+  order_id       INT REFERENCES orders(order_id) ON DELETE CASCADE,
+  payment_method VARCHAR(30) NOT NULL,
+  amount         NUMERIC(10,2) NOT NULL CHECK (amount > 0),
+  PRIMARY KEY (order_id, payment_method)
+);
+ALTER TABLE inventory_logs ADD COLUMN unit_cost NUMERIC(12,4);               -- ทุนต่อหน่วยย่อย ณ ตอนที่ของขยับ (รายงานกำไร)

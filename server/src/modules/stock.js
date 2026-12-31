@@ -5,19 +5,20 @@ import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse, barcodeRules, money, requiredPrice, MAX_NUMERIC_10_2 } from '../lib/validate.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
-import { checkPreset, dispatchAlerts, moveStock, stockLevel } from './stock.service.js';
+import { addAlert, checkPreset, dispatchAlerts, moveStock, settleAlerts, stockLevel } from './stock.service.js';
 import { lockOpenOrder, receiveGoods, remaining } from './receiving.js';
 
 export const router = Router();
 const num = z.coerce.number();
 const big = 'ต้องไม่เกิน 99,999,999.99';
-export const UNITS = ['ml', 'g', 'หลอด', 'ขวด', 'ชิ้น', 'unit', 'ซอง'];
+export const UNITS = ['ml', 'g', 'หลอด', 'ขวด', 'ชิ้น', 'unit', 'ซอง', 'กระปุก', 'แผ่น'];
 
 // ---------------- Products (FR-01) ----------------
+// สินค้าที่เลิกใช้ไม่ขึ้นในช่องเลือก/หน้าสต๊อก — หน้าจัดการสินค้าและประวัติขอทั้งหมดด้วย ?all=1
 router.get('/products', requireStaff(), ah(async (req, res) => {
   const { rows } = await query(
     `SELECT p.*, c.category_name FROM products p LEFT JOIN product_categories c USING (category_id)
-      ORDER BY p.product_name`);
+      ${req.query.all === '1' ? '' : 'WHERE p.is_active'} ORDER BY p.product_name`);
   res.json(rows.map((p) => ({ ...p, stock_status: stockLevel(p.current_stock, p.min_stock_level) })));
 }));
 
@@ -58,6 +59,7 @@ router.post('/products', requireStaff('admin'), ah(async (req, res) => {
 
 router.put('/products/:id', requireStaff('admin'), ah(async (req, res) => {
   const d = parse(productSchema, req.body);
+  let alert = null;
   const row = await withTransaction(async (db) => {
     const { rows: [old] } = await db.query('SELECT * FROM products WHERE product_id=$1 FOR UPDATE', [req.params.id]);
     if (!old) throw notFound();
@@ -70,9 +72,33 @@ router.put('/products/:id', requireStaff('admin'), ah(async (req, res) => {
         WHERE product_id=$10 RETURNING *`,
       [d.product_name, d.barcode, d.category_id ?? null, d.unit, d.pack_unit ?? null, d.pack_size, d.price, d.cost_price ?? null, d.min_stock_level, old.product_id]);
     await audit(db, { staffId: req.user.sub, action: 'UPDATE_PRODUCT', targetType: 'products', targetId: p.product_id, oldValue: old, newValue: p, ip: req.ip });
+    // เปลี่ยนเกณฑ์: ตั้งสูงกว่าของที่มี = เตือนเลย (เดิมเตือนเฉพาะตอนของลด), ตั้งต่ำลงจนพอ = คำเตือนเก่าหาย
+    alert = null;
+    if (p.is_active && Number(p.min_stock_level) > Number(old.min_stock_level) && stockLevel(p.current_stock, p.min_stock_level) === 'WARNING') alert = await addAlert(db, p, 'WARNING');
+    else if (Number(p.min_stock_level) < Number(old.min_stock_level)) await settleAlerts(db, p);
     return p;
   }).catch((e) => duplicateBarcode(e, d.barcode));
+  dispatchAlerts(alert ? [alert] : []);
   res.json(row);
+}));
+
+// เลิกใช้/กลับมาใช้สินค้า — ประวัติและสต๊อกที่เหลือยังอยู่ ลบไม่ได้เพราะบิลเก่าอ้างถึง
+router.patch('/products/:id', requireStaff('admin'), ah(async (req, res) => {
+  const { is_active: active } = parse(z.object({ is_active: z.boolean() }), req.body);
+  res.json(await withTransaction(async (db) => {
+    const { rows: [old] } = await db.query('SELECT * FROM products WHERE product_id=$1 FOR UPDATE', [req.params.id]);
+    if (!old) throw notFound('ไม่พบสินค้า');
+    if (!active) {
+      const { rows: presets } = await db.query('SELECT DISTINCT p.preset_name FROM preset_items i JOIN presets p USING (preset_id) WHERE i.product_id=$1 AND p.is_active ORDER BY 1', [old.product_id]);
+      if (presets.length) throw conflict(`สินค้านี้อยู่ใน Preset ที่ใช้งานอยู่: ${presets.map((p) => p.preset_name).join(', ')} — เอาออกจาก Preset ก่อน`, 'IN_PRESET');
+      const { rows: [po] } = await db.query(`SELECT po.po_number FROM purchase_order_details d JOIN purchase_orders po USING (po_id) WHERE d.product_id=$1 AND po.status IN ('ORDERED','PARTIAL') LIMIT 1`, [old.product_id]);
+      if (po) throw conflict(`สินค้านี้ยังรอรับอยู่ในใบสั่งซื้อ ${po.po_number} — รับของหรือปิดใบก่อน`, 'IN_ORDER');
+      await db.query('UPDATE stock_alerts SET is_read=TRUE WHERE product_id=$1 AND NOT is_read', [old.product_id]);
+    }
+    const { rows: [p] } = await db.query('UPDATE products SET is_active=$2 WHERE product_id=$1 RETURNING *', [old.product_id, active]);
+    if (old.is_active !== active) await audit(db, { staffId: req.user.sub, action: active ? 'RESUME_PRODUCT' : 'STOP_PRODUCT', targetType: 'products', targetId: p.product_id, newValue: { product_name: p.product_name }, ip: req.ip });
+    return p;
+  }));
 }));
 
 router.get('/product-categories', requireStaff(), ah(async (_req, res) => {
@@ -110,7 +136,7 @@ router.post('/products/:id/adjust', requireStaff(), ah(async (req, res) => {
 router.get('/presets', requireStaff(), ah(async (req, res) => {
   const activeOnly = req.query.all !== '1';
   const { rows } = await query(
-    `SELECT p.*, s.service_name, s.price AS service_price,
+    `SELECT p.*, s.service_name, s.price AS service_price, COALESCE(s.is_active, TRUE) AS service_active,
             COALESCE(json_agg(json_build_object(
               'preset_item_id', pi.preset_item_id, 'product_id', pi.product_id, 'product_name', pr.product_name,
               'quantity_used', pi.quantity_used, 'unit', pi.unit, 'current_stock', pr.current_stock,
@@ -121,7 +147,7 @@ router.get('/presets', requireStaff(), ah(async (req, res) => {
        LEFT JOIN preset_items pi USING (preset_id)
        LEFT JOIN products pr ON pr.product_id = pi.product_id
       ${activeOnly ? 'WHERE p.is_active' : ''}
-      GROUP BY p.preset_id, s.service_name, s.price
+      GROUP BY p.preset_id, s.service_name, s.price, s.is_active
       ORDER BY p.preset_name`);
   res.json(rows.map((p) => ({
     ...p,
@@ -205,9 +231,9 @@ router.get('/presets/:id/check', requireStaff(), ah(async (req, res) => {
 }));
 
 // ---------------- Alerts (FR-05) ----------------
-// Warning: เห็นทั้ง Admin และพนักงาน | Critical: Admin เท่านั้น (URD 5.3)
+// Warning: ทุกคนเห็น | Critical: ผู้จัดการขึ้นไป (31 ธ.ค. 2026 — ผู้จัดการเป็นคนสั่งของ เดิมเห็นแค่ Admin)
 router.get('/alerts', requireStaff(), ah(async (req, res) => {
-  const isAdmin = req.user.role === 'admin';
+  const isAdmin = req.user.role !== 'staff';
   const { rows } = await query(
     `SELECT a.*, p.product_name, p.unit, p.current_stock FROM stock_alerts a JOIN products p USING (product_id)
       WHERE ($1 OR a.level = 'WARNING') AND ($2 OR NOT a.is_read)
@@ -216,7 +242,7 @@ router.get('/alerts', requireStaff(), ah(async (req, res) => {
 }));
 router.post('/alerts/read', requireStaff(), ah(async (req, res) => {
   const { ids } = parse(z.object({ ids: z.array(z.number().int()).optional() }), req.body);
-  const isAdmin = req.user.role === 'admin';
+  const isAdmin = req.user.role !== 'staff';
   await query(
     `UPDATE stock_alerts SET is_read=TRUE WHERE NOT is_read AND ($1 OR level='WARNING') AND ($2::int[] IS NULL OR alert_id = ANY($2))`,
     [isAdmin, ids?.length ? ids : null]);
@@ -250,7 +276,7 @@ router.get('/inventory-logs', requireStaff('manager'), ah(async (req, res) => {
 export async function usageReport(r, db = { query }) {
   // ปริมาณต่างหน่วยรวมกันไม่ได้ จึงแยกแถวตามสินค้าเสมอ
   const label = {
-    staff: "COALESCE(s.staff_name, '-')",
+    staff: "COALESCE(w.staff_name, s.staff_name, '-')", // ช่างที่ทำ (จากประวัติบริการ) — ขายหน้าร้าน/ปรับยอด = คนที่กด
     preset: "COALESCE(pr.preset_name, '(ไม่ระบุ)')",
     product: 'p.product_name',
     day: "to_char(l.created_at, 'YYYY-MM-DD')",
@@ -261,6 +287,8 @@ export async function usageReport(r, db = { query }) {
        FROM inventory_logs l
        JOIN products p USING (product_id)
        LEFT JOIN staff s ON s.staff_id = l.created_by
+       LEFT JOIN service_history h ON h.history_id = l.history_id
+       LEFT JOIN staff w ON w.staff_id = h.staff_id
        LEFT JOIN presets pr ON pr.preset_id = l.preset_id
       WHERE l.transaction_type IN ('USAGE', 'RETURN')
         AND ($1::date IS NULL OR l.created_at >= $1::date)

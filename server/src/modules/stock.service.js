@@ -9,6 +9,7 @@ import { conflict, notFound, badRequest } from '../lib/errors.js';
 import { linePush } from '../lib/line.js';
 import { round2 } from '../lib/money.js';
 import { audit } from '../lib/audit.js';
+import { assertStaffWorking } from '../lib/stylists.js';
 
 /** สถานะสต๊อกของสินค้า (URD 5.3) */
 export function stockLevel(stock, threshold) {
@@ -68,13 +69,37 @@ export async function checkPreset(presetId) {
   };
 }
 
+/** ทุนต่อหน่วยย่อย (cost_price เป็นราคาต่อแพ็ก); ยังไม่ใส่ทุน → null */
+export const unitCost = (p) => (Number(p.cost_price) > 0 ? Math.round((Number(p.cost_price) / (Number(p.pack_size) || 1)) * 10000) / 10000 : null);
+
+/**
+ * ของเข้าแล้ว หรือลดเกณฑ์แล้ว: คำเตือนเก่าที่ไม่จริงแล้วถือว่าอ่านแล้ว (p = สินค้าหลังเปลี่ยน)
+ * เคยหมดแต่เติมมายังไม่ถึงเกณฑ์ → เปลี่ยนจาก "หมด" เป็น "ใกล้หมด"
+ */
+export async function settleAlerts(db, p) {
+  const level = stockLevel(p.current_stock, p.min_stock_level);
+  if (level === 'CRITICAL') return;
+  const { rows: closed } = await db.query(
+    `UPDATE stock_alerts SET is_read=TRUE WHERE product_id=$1 AND NOT is_read AND ($2 OR level='CRITICAL') RETURNING level`, [p.product_id, level === 'OK']);
+  if (level === 'WARNING' && closed.length) await addAlert(db, p, 'WARNING');
+}
+
+/** เพิ่มคำเตือน ถ้ายังไม่มีคำเตือนระดับเดียวกันที่ยังไม่อ่าน; มีแล้ว → null */
+export async function addAlert(db, p, level) {
+  const { rows: [a] } = await db.query(
+    `INSERT INTO stock_alerts (product_id, level, stock_at, threshold)
+     SELECT $1,$2::varchar,$3,$4 WHERE NOT EXISTS (SELECT 1 FROM stock_alerts WHERE product_id=$1 AND level=$2::varchar AND NOT is_read) RETURNING *`,
+    [p.product_id, level, p.current_stock, p.min_stock_level]);
+  return a ? { ...a, product_name: p.product_name, unit: p.unit } : null;
+}
+
 /**
  * บันทึกการเปลี่ยนแปลงสต๊อก 1 สินค้า + inventory_log + ตรวจ threshold
  * ต้องเรียกภายใน Transaction และแถวสินค้าถูกล็อกแล้ว
  */
 export async function moveStock(db, { productId, delta, type, staffId, note, orderId, historyId, poId, presetId, sessionId }) {
   const { rows: [p] } = await db.query(
-    'SELECT product_id, product_name, unit, current_stock, min_stock_level FROM products WHERE product_id=$1 FOR UPDATE',
+    'SELECT product_id, product_name, unit, current_stock, min_stock_level, cost_price, pack_size FROM products WHERE product_id=$1 FOR UPDATE',
     [productId]);
   if (!p) throw notFound('ไม่พบสินค้า');
   const before = Number(p.current_stock);
@@ -85,9 +110,10 @@ export async function moveStock(db, { productId, delta, type, staffId, note, ord
   }
   await db.query('UPDATE products SET current_stock=$1 WHERE product_id=$2', [after, productId]);
   await db.query(
-    `INSERT INTO inventory_logs (product_id, transaction_type, quantity, stock_after, order_id, history_id, po_id, preset_id, session_id, note, created_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-    [productId, type, round2(delta), after, orderId ?? null, historyId ?? null, poId ?? null, presetId ?? null, sessionId ?? null, note ?? null, staffId ?? null]);
+    `INSERT INTO inventory_logs (product_id, transaction_type, quantity, stock_after, order_id, history_id, po_id, preset_id, session_id, note, created_by, unit_cost)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    [productId, type, round2(delta), after, orderId ?? null, historyId ?? null, poId ?? null, presetId ?? null, sessionId ?? null, note ?? null, staffId ?? null, unitCost(p)]);
+  if (Number(delta) > 0) await settleAlerts(db, { ...p, current_stock: after });
 
   // P4.4 ตรวจ Threshold — แจ้งเฉพาะตอน "ข้ามเกณฑ์" เพื่อกันแจ้งซ้ำ (TechStack ข้อ 9)
   const threshold = Number(p.min_stock_level);
@@ -104,14 +130,24 @@ export async function moveStock(db, { productId, delta, type, staffId, note, ord
 }
 
 /**
+ * ช่างที่ได้ยอดงาน/ค่าคอมของรายการ: คนที่เลือกในรายการ → ช่างของโต๊ะ → คนที่กด
+ * (เครื่องหน้าร้านล็อกอินเป็นเจ้าของร้าน คนที่กดจึงไม่ใช่คนทำ — คนที่กดยังอยู่ใน log สต๊อกและ audit)
+ */
+export async function lineWorker(db, session, { workerId, staffId }) {
+  if (workerId != null) { await assertStaffWorking(db, workerId); return workerId; }
+  return session.staff_id ?? staffId;
+}
+
+/**
  * FR-03/04/05/06: ยืนยัน Preset ใน Session → ตัดสต๊อกทุกรายการพร้อมกันแบบ Atomic
  */
-export async function applyPreset(db, { sessionId, presetId, staffId }) {
+export async function applyPreset(db, { sessionId, presetId, staffId, workerId = null }) {
   const { rows: [session] } = await db.query(
     'SELECT * FROM service_sessions WHERE session_id=$1 FOR UPDATE', [sessionId]);
   if (!session) throw notFound('ไม่พบ Session');
   if (session.status !== 'OPEN') throw badRequest('Session นี้ปิดไปแล้ว');
 
+  const worker = await lineWorker(db, session, { workerId, staffId });
   const { preset, items } = await loadPresetForUpdate(db, presetId, true);
 
   // P4.2 — ถ้ารายการใดไม่พอ บล็อกทั้งหมด (FR-06) ไม่มีการตัดครึ่งทาง
@@ -125,13 +161,13 @@ export async function applyPreset(db, { sessionId, presetId, staffId }) {
   const { rows: [detail] } = await db.query(
     `INSERT INTO order_details (order_id, item_type, service_id, preset_id, quantity, unit_price, subtotal, staff_id)
      VALUES ($1,'SERVICE',$2,$3,1,$4,$4,$5) RETURNING *`,
-    [session.order_id, preset.service_id, preset.preset_id, price, staffId]);
+    [session.order_id, preset.service_id, preset.preset_id, price, worker]);
 
   const formulaNotes = items.map((i) => `${i.product_name} ${i.quantity_used} ${i.product_unit}`).join(', ');
   const { rows: [history] } = await db.query(
     `INSERT INTO service_history (customer_id, order_detail_id, staff_id, preset_id, session_id, formula_notes)
      VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-    [session.customer_id, detail.order_detail_id, staffId, preset.preset_id, sessionId, `${preset.preset_name}: ${formulaNotes}`]);
+    [session.customer_id, detail.order_detail_id, worker, preset.preset_id, sessionId, `${preset.preset_name}: ${formulaNotes}`]);
 
   const alerts = [];
   for (const it of items) {
@@ -160,20 +196,21 @@ export async function applyPreset(db, { sessionId, presetId, staffId }) {
  * เพิ่มบริการในบิลโดยไม่ต้องมี Preset (เช่น ตัดผม) — ราคาตามเมนูปัจจุบัน ไม่ตัดสต๊อก
  * เขียน service_history (formula_notes = ชื่อบริการ) ให้เห็นในประวัติลูกค้าเหมือนบริการที่ใช้ Preset
  */
-export async function addServiceLine(db, { sessionId, serviceId, staffId }) {
+export async function addServiceLine(db, { sessionId, serviceId, staffId, workerId = null }) {
   const { rows: [session] } = await db.query('SELECT * FROM service_sessions WHERE session_id=$1 FOR UPDATE', [sessionId]);
   if (!session) throw notFound('ไม่พบ Session');
   if (session.status !== 'OPEN') throw badRequest('Session นี้ปิดไปแล้ว');
   const { rows: [service] } = await db.query('SELECT service_id, service_name, price FROM services WHERE service_id=$1', [serviceId]);
   if (!service) throw notFound('ไม่พบบริการ');
+  const worker = await lineWorker(db, session, { workerId, staffId });
   const { rows: [detail] } = await db.query(
     `INSERT INTO order_details (order_id, item_type, service_id, quantity, unit_price, subtotal, staff_id)
      VALUES ($1,'SERVICE',$2,1,$3,$3,$4) RETURNING *`,
-    [session.order_id, service.service_id, service.price, staffId]);
+    [session.order_id, service.service_id, service.price, worker]);
   const { rows: [history] } = await db.query(
     `INSERT INTO service_history (customer_id, order_detail_id, staff_id, session_id, formula_notes)
      VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-    [session.customer_id, detail.order_detail_id, staffId, sessionId, service.service_name]);
+    [session.customer_id, detail.order_detail_id, worker, sessionId, service.service_name]);
   await refreshOrderTotals(db, session.order_id);
   return { order_detail: detail, history };
 }
@@ -289,11 +326,11 @@ export async function reverseServiceLine(db, { orderDetailId, staffId, reason })
   for (const u of usages) {
     await moveStock(db, {
       productId: u.product_id, delta: u.quantity_used, type: 'RETURN', staffId,
-      orderId: d.order_id, presetId: d.preset_id, sessionId: d.session_id, note: `ยกเลิกรายการ: ${reason}`,
+      orderId: d.order_id, historyId: u.history_id, presetId: d.preset_id, sessionId: d.session_id, note: `ยกเลิกรายการ: ${reason}`,
     });
   }
   const retail = await returnRetail(db, { lines: [d], orderId: d.order_id, sessionId: d.session_id, staffId, note: `ยกเลิกรายการ: ${reason}` });
-  await db.query('UPDATE service_history SET order_detail_id=NULL, formula_notes = formula_notes || $2 WHERE order_detail_id=$1',
+  await db.query(`UPDATE service_history SET order_detail_id=NULL, formula_notes = COALESCE(formula_notes, '') || $2 WHERE order_detail_id=$1`,
     [orderDetailId, ` [ยกเลิก: ${reason}]`]);
   await db.query('DELETE FROM order_details WHERE order_detail_id=$1', [orderDetailId]);
   await refreshOrderTotals(db, d.order_id);

@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
-import { parse, hhmm } from '../lib/validate.js';
+import { parse, hhmm, money } from '../lib/validate.js';
 import { assertWithinHours, localTimestamp } from '../lib/hours.js';
 import { closeMissedAppointments, resolveTable, tableOptions } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
@@ -17,6 +17,8 @@ import { dobSchema, PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from 
 import { SERVICES_SQL, saveAppointmentServices } from '../lib/appointment-services.js';
 import { assertBookable, bookingMinutes, lockBookings } from '../lib/availability.js';
 import { listStylists } from '../lib/stylists.js';
+import { NOT_CANCELLED_SQL } from '../lib/service-history.js';
+import { bookingSnapshot, customerNotices, dispatchBookingNotice, noticeBooking, readCustomerNotices } from '../lib/notices.js';
 import { healthSchema } from '../lib/health-answers.js';
 import { ALERT_SQL, addHealthRecord, assertHealthConsent, healthHistory, latestHealth } from '../lib/health-records.js';
 
@@ -35,13 +37,16 @@ async function customerProfile(id) {
   if (!c) throw notFound('ไม่พบลูกค้า');
   const [history, vouchers] = await Promise.all([
     query(
-      `SELECT h.*, s.staff_name, p.preset_name,
+      `SELECT h.*, s.staff_name, p.preset_name, COALESCE(sv.service_name, ps.service_name) AS service_name,
               COALESCE((SELECT json_agg(json_build_object('product_name', pr.product_name, 'quantity_used', u.quantity_used, 'unit', u.unit))
                           FROM service_chemical_usages u JOIN products pr USING (product_id) WHERE u.history_id = h.history_id), '[]') AS chemicals
          FROM service_history h
          LEFT JOIN staff s USING (staff_id)
          LEFT JOIN presets p USING (preset_id)
-        WHERE h.customer_id=$1 ORDER BY h.created_at DESC LIMIT 50`, [id]),
+         LEFT JOIN services ps ON ps.service_id = p.service_id
+         LEFT JOIN order_details od ON od.order_detail_id = h.order_detail_id
+         LEFT JOIN services sv ON sv.service_id = od.service_id
+        WHERE h.customer_id=$1 AND ${NOT_CANCELLED_SQL} ORDER BY h.created_at DESC LIMIT 50`, [id]),
     customerVouchers(id),
   ]);
   return { ...withAlertFlag(withBirthday(c)), history: history.rows, vouchers };
@@ -73,19 +78,22 @@ export async function customerVouchers(customerId, db = { query }) {
 export const sellVoucherBody = (body) => parse(z.object({
   voucher_id: z.coerce.number().int(),
   payment_method: z.enum(['CASH', 'TRANSFER', 'PROMPTPAY']),
+  cash_received: money().optional().nullable(), // เงินสดที่รับมา (ให้ใบเสร็จแสดงเงินทอน)
 }), body);
 
 /** ขายแพ็กเกจ: คัดลอกบริการ/จำนวนครั้ง, หมดอายุ = วันนี้ + อายุ (เดือน), บันทึกยอดขายเป็นบิลแยก */
-export async function sellPackage(db, { customerId, voucherId, paymentMethod, staffId, ip }) {
+export async function sellPackage(db, { customerId, voucherId, paymentMethod, cashReceived = null, staffId, ip }) {
   const { rows: [v] } = await db.query('SELECT * FROM vouchers WHERE voucher_id=$1', [voucherId]);
   if (!v) throw notFound('ไม่พบ Voucher');
   if (!v.is_active) throw badRequest('Voucher นี้หยุดขายแล้ว');
   if (v.service_id == null) throw badRequest('แพ็กเกจนี้ขายไม่ได้ (Voucher แบบเก่า)');
   const { rows: [c] } = await db.query('SELECT customer_id FROM customers WHERE customer_id=$1', [customerId]);
   if (!c) throw notFound('ไม่พบลูกค้า');
+  const cash = paymentMethod === 'CASH' ? cashReceived : null;
+  if (cash != null && cash < Number(v.price)) throw badRequest(`รับเงินสดมาไม่พอ ต้องรับอย่างน้อย ${Number(v.price)} บาท`);
   const { rows: [sale] } = await db.query(
-    `INSERT INTO orders (customer_id, total_amount, net_amount, payment_method, status, paid_confirmed_by)
-     VALUES ($1,$2,$2,$3,'COMPLETED',$4) RETURNING order_id`, [c.customer_id, v.price, paymentMethod, staffId]);
+    `INSERT INTO orders (customer_id, total_amount, net_amount, payment_method, status, paid_confirmed_by, cash_received)
+     VALUES ($1,$2,$2,$3,'COMPLETED',$4,$5) RETURNING order_id`, [c.customer_id, v.price, paymentMethod, staffId, cash]);
   // sold_order_id: ถอยบิลขายแล้วยกเลิกบัตรใบนี้ได้ (BUG-06)
   const { rows: [row] } = await db.query(
     `INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, total_uses, service_id, expired_at, sold_order_id)
@@ -143,7 +151,12 @@ router.get('/:id', requireStaff(), ah(async (req, res) => {
   // เฉพาะพนักงาน (ไม่อยู่ใน GET /me)
   await closeMissedAppointments({ query });
   const { rows: [noShow] } = await query(`SELECT count(*)::int AS count, max(appointment_time) AS last_at FROM appointments WHERE customer_id=$1 AND status='NO_SHOW'`, [id]);
-  res.json({ ...profile, health_records: await healthHistory({ query }, id), no_show: noShow });
+  const { rows: appointments } = await query(
+    `${MY_APPOINTMENT_SQL} WHERE a.customer_id=$1 AND a.status IN ('PENDING','CONFIRMED','IN_SERVICE') ORDER BY a.appointment_time LIMIT 20`, [id]);
+  // บิลย้อนหลังเห็นได้เฉพาะผู้จัดการขึ้นไป (กติกาเดียวกับหน้าบิล)
+  const bills = req.user.role === 'staff' ? null : (await query(
+    `SELECT order_id, order_date, net_amount, payment_method, status FROM orders WHERE customer_id=$1 AND status IN ('COMPLETED','VOIDED') ORDER BY order_date DESC LIMIT 20`, [id])).rows;
+  res.json({ ...profile, health_records: await healthHistory({ query }, id), no_show: noShow, appointments, bills });
 }));
 
 // ลืมรหัสผ่าน: ลูกค้าแจ้งพนักงานที่ร้าน พนักงานตั้งรหัสใหม่ให้ (ไม่มีระบบส่ง SMS/อีเมล)
@@ -206,7 +219,7 @@ router.get('/:id/vouchers', requireStaff(), ah(async (req, res) => res.json(awai
 router.post('/:id/vouchers', requireStaff(), ah(async (req, res) => {
   const d = sellVoucherBody(req.body);
   const cv = await withTransaction(async (db) => {
-    const row = await sellPackage(db, { customerId: Number(req.params.id), voucherId: d.voucher_id, paymentMethod: d.payment_method, staffId: req.user.sub, ip: req.ip });
+    const row = await sellPackage(db, { customerId: Number(req.params.id), voucherId: d.voucher_id, paymentMethod: d.payment_method, cashReceived: d.cash_received, staffId: req.user.sub, ip: req.ip });
     return row;
   });
   res.status(201).json(cv);
@@ -257,6 +270,17 @@ meRouter.get('/appointments', ah(async (req, res) => {
   res.json(rows);
 }));
 
+// ร้านยืนยัน/แก้/ยกเลิกนัด → ลูกค้าเห็นที่หน้าบัญชี
+meRouter.get('/notifications', ah(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await customerNotices({ query }, req.user.sub));
+}));
+meRouter.post('/notifications/read', ah(async (req, res) => {
+  const { up_to: upTo } = parse(z.object({ up_to: z.coerce.number().int().optional() }), req.body || {});
+  await readCustomerNotices({ query }, req.user.sub, upTo);
+  res.json({ ok: true });
+}));
+
 meRouter.get('/vouchers', ah(async (req, res) => res.json(await customerVouchers(req.user.sub))));
 
 /** นัดของลูกค้าคนนี้ หรือ 404 */
@@ -292,16 +316,17 @@ meRouter.patch('/appointments/:id', ah(async (req, res) => {
   }), req.body);
   const start = localTimestamp(d.appointment_time);
   if (new Date(start.replace(' ', 'T')) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
-  const row = await withTransaction(async (db) => {
+  const { row, notice } = await withTransaction(async (db) => {
     await lockBookings(db);
     const old = await myAppointment(db, Number(req.params.id), req.user.sub, true);
+    const before = await bookingSnapshot(db, old.appointment_id);
     if (!['PENDING', 'CONFIRMED'].includes(old.status) || new Date(old.appointment_time) < new Date()) throw badRequest('เลื่อนนัดนี้ไม่ได้');
     const staffId = d.staff_id !== undefined ? d.staff_id : old.staff_id;
     if (staffId != null && staffId !== old.staff_id && !(await listStylists(db)).some((s) => s.staff_id === staffId)) throw badRequest('เลือกช่างไม่ถูกต้อง');
     const serviceIds = await myServiceIds(db, old);
     const minutes = await bookingMinutes(db, serviceIds);
     assertWithinHours(start, minutes);
-    await assertBookable(db, { start, minutes, staffId, excludeId: old.appointment_id, customerId: req.user.sub });
+    await assertBookable(db, { start, minutes, staffId, excludeId: old.appointment_id, customerId: req.user.sub, withSessions: true });
     const mode = d.table_mode ?? old.table_mode ?? 'auto';
     const tableNumber = d.table_number !== undefined ? d.table_number : old.table_number;
     const table = await resolveTable(db, { mode, tableNumber, start, minutes, serviceIds, excludeId: old.appointment_id });
@@ -309,8 +334,12 @@ meRouter.patch('/appointments/:id', ah(async (req, res) => {
       `UPDATE appointments SET appointment_time=$1, staff_id=$2, table_number=$3, table_mode=$4, status='PENDING' WHERE appointment_id=$5`,
       [start, staffId, table, mode, old.appointment_id]);
     const { rows: [updated] } = await db.query(`${MY_APPOINTMENT_SQL} WHERE a.appointment_id=$1`, [old.appointment_id]);
-    return updated;
+    await audit(db, { action: 'RESCHEDULE_APPOINTMENT', targetType: 'appointments', targetId: old.appointment_id,
+      oldValue: { status: old.status, appointment_time: old.appointment_time, table_number: old.table_number, staff_id: old.staff_id },
+      newValue: { by: 'customer', status: updated.status, appointment_time: updated.appointment_time, table_number: updated.table_number, staff_id: updated.staff_id }, ip: req.ip });
+    return { row: updated, notice: await noticeBooking(db, { audience: 'shop', kind: 'BOOKING_MOVED', appointmentId: old.appointment_id, before }) };
   });
+  dispatchBookingNotice(notice); // ส่ง LINE หลัง COMMIT เท่านั้น
   res.json(row);
 }));
 
@@ -328,15 +357,15 @@ meRouter.post('/appointments', ah(async (req, res) => {
   const serviceIds = [...new Set(d.service_ids ?? [d.service_id])];
   const start = localTimestamp(d.appointment_time);
   if (new Date(start.replace(' ', 'T')) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
-  const a = await withTransaction(async (db) => {
-    const { rows: found } = await db.query('SELECT service_id FROM services WHERE service_id = ANY($1)', [serviceIds]);
+  const { a, notice } = await withTransaction(async (db) => {
+    const { rows: found } = await db.query('SELECT service_id FROM services WHERE service_id = ANY($1) AND is_active', [serviceIds]);
     if (found.length !== serviceIds.length) throw badRequest('ไม่พบบริการที่เลือก');
     if (d.staff_id != null && !(await listStylists(db)).some((s) => s.staff_id === d.staff_id)) throw badRequest('เลือกช่างไม่ถูกต้อง');
     // ทำทีละการจอง กันกดยืนยันซ้ำ หรือสองคนจองช่าง/โต๊ะเดียวกันพร้อมกัน
     await lockBookings(db);
     const minutes = await bookingMinutes(db, serviceIds);
     assertWithinHours(start, minutes);
-    await assertBookable(db, { start, minutes, staffId: d.staff_id ?? null, customerId: req.user.sub });
+    await assertBookable(db, { start, minutes, staffId: d.staff_id ?? null, customerId: req.user.sub, withSessions: true });
     const table = await resolveTable(db, { mode: d.table_mode, tableNumber: d.table_number || null, start, minutes, serviceIds });
     const { rows: [row] } = await db.query(
       `INSERT INTO appointments (customer_id, service_id, staff_id, appointment_time, note, table_number, table_mode)
@@ -345,15 +374,22 @@ meRouter.post('/appointments', ah(async (req, res) => {
     await saveAppointmentServices(db, row.appointment_id, serviceIds);
     // คืนแถวแบบเดียวกับ GET /me/appointments (มี table_display_name) เพื่อให้หน้าสรุปแสดงชื่อโต๊ะที่ลูกค้าเห็น
     const { rows: [full] } = await db.query(`${MY_APPOINTMENT_SQL} WHERE a.appointment_id=$1`, [row.appointment_id]);
-    return full;
+    return { a: full, notice: await noticeBooking(db, { audience: 'shop', kind: 'BOOKING_NEW', appointmentId: row.appointment_id }) };
   });
+  dispatchBookingNotice(notice);
   res.status(201).json(a);
 }));
 
 meRouter.post('/appointments/:id/cancel', ah(async (req, res) => {
-  const { rowCount } = await query(
-    `UPDATE appointments SET status='CANCELLED' WHERE appointment_id=$1 AND customer_id=$2 AND status IN ('PENDING','CONFIRMED') AND appointment_time > LOCALTIMESTAMP`,
-    [req.params.id, req.user.sub]);
-  if (!rowCount) throw badRequest('ยกเลิกไม่ได้ นัดนี้เลยเวลานัด เริ่มบริการ หรือถูกยกเลิกไปแล้ว กรุณาติดต่อร้าน');
+  const notice = await withTransaction(async (db) => {
+    const { rows: [old] } = await db.query('SELECT status FROM appointments WHERE appointment_id=$1 AND customer_id=$2 FOR UPDATE', [req.params.id, req.user.sub]);
+    const { rows: [row] } = await db.query(
+      `UPDATE appointments SET status='CANCELLED' WHERE appointment_id=$1 AND customer_id=$2 AND status IN ('PENDING','CONFIRMED') AND appointment_time > LOCALTIMESTAMP RETURNING appointment_id`,
+      [req.params.id, req.user.sub]);
+    if (!row) throw badRequest('ยกเลิกไม่ได้ นัดนี้เลยเวลานัด เริ่มบริการ หรือถูกยกเลิกไปแล้ว กรุณาติดต่อร้าน');
+    await audit(db, { action: 'CANCEL_APPOINTMENT', targetType: 'appointments', targetId: row.appointment_id, oldValue: { status: old.status }, newValue: { status: 'CANCELLED', by: 'customer' }, ip: req.ip });
+    return noticeBooking(db, { audience: 'shop', kind: 'BOOKING_CANCELLED', appointmentId: row.appointment_id });
+  });
+  dispatchBookingNotice(notice);
   res.json({ ok: true });
 }));

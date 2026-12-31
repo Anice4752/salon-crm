@@ -32,7 +32,9 @@ function mustBeOpen(po) {
 }
 
 const orderLines = async (db, poId) => (await db.query(
-  `SELECT d.po_detail_id, d.product_id, d.quantity_received AS received, ${ORDERED}::numeric AS ordered
+  `SELECT d.po_detail_id, d.product_id, d.quantity_received AS received, ${ORDERED}::numeric AS ordered,
+          -- ราคาซื้อเป็นราคาต่อแพ็ก (cost_price ของสินค้าเป็นราคาต่อแพ็กเสมอ)
+          LEAST(d.unit_cost * CASE WHEN d.unit_type = 'PACK' THEN 1 ELSE COALESCE(p.pack_size, 1) END, 99999999.99)::numeric(10,2) AS pack_cost, p.cost_price
      FROM purchase_order_details d JOIN products p USING (product_id) WHERE d.po_id=$1 ORDER BY d.po_detail_id`, [poId])).rows;
 
 /** ของที่ยังไม่มาของใบสั่งซื้อ (POST /purchase-orders/:id/receive) */
@@ -46,14 +48,17 @@ export async function remaining(db, poId) {
 }
 
 /** ลงจำนวนที่รับในบรรทัดของใบ: เติมบรรทัดที่ยังขาดก่อน ที่เกินไปอยู่บรรทัดสุดท้ายของสินค้านั้น
- *  ของที่ไม่อยู่ในใบไม่ลงบรรทัดไหน · คืนสถานะใบ */
+ *  ของที่ไม่อยู่ในใบไม่ลงบรรทัดไหน · ราคาทุนของสินค้าเปลี่ยนตามราคาซื้อล่าสุด (ของแถมราคา 0 ไม่เปลี่ยน)
+ *  คืน { status: สถานะใบ, costs: ราคาทุนที่เปลี่ยน } */
 async function fillOrder(db, poId, items) {
   const lines = await orderLines(db, poId);
+  const newCost = new Map();
   for (const it of items) {
     const own = lines.filter((l) => l.product_id === it.product_id);
     let left = it.quantity;
     own.forEach((l, i) => {
       const take = i === own.length - 1 ? left : Math.min(left, Math.max(0, round2(l.ordered - l.received)));
+      if (take > 0 && Number(l.pack_cost) > 0) newCost.set(it.product_id, { from: l.cost_price == null ? null : Number(l.cost_price), to: Number(l.pack_cost) });
       l.received = round2(l.received + take);
       left = round2(left - take);
     });
@@ -61,7 +66,9 @@ async function fillOrder(db, poId, items) {
   }
   const status = lines.every((l) => l.received >= l.ordered) ? 'RECEIVED' : lines.some((l) => l.received > 0) ? 'PARTIAL' : 'ORDERED';
   await db.query(`UPDATE purchase_orders SET status=$2::varchar, received_date=CASE WHEN $2::varchar='RECEIVED' THEN NOW() END WHERE po_id=$1`, [poId, status]);
-  return status;
+  const costs = [...newCost].filter(([, c]) => c.from !== c.to).map(([product_id, c]) => ({ product_id, ...c }));
+  for (const c of costs) await db.query('UPDATE products SET cost_price=$2 WHERE product_id=$1', [c.product_id, c.to]);
+  return { status, costs };
 }
 
 /** รับของหนึ่งชุดใน Transaction ของผู้เรียก — ล็อกใบสั่งซื้อก่อน แล้วสินค้าตามลำดับ product_id (กัน deadlock) */
@@ -75,8 +82,8 @@ export async function receiveGoods(db, { po, items, staffId, ip, action = 'RECEI
     });
     out.push({ product_id: it.product_id, product_name: p.product_name, unit: p.unit, quantity: it.quantity, before: p.before, after: p.after });
   }
-  const poStatus = po ? await fillOrder(db, po.po_id, sorted) : null;
-  await audit(db, { staffId, action, targetType: po ? 'purchase_orders' : 'products', targetId: po?.po_id ?? null, newValue: { receipt_id: receiptId, po_status: poStatus, items: out }, ip });
+  const { status: poStatus = null, costs = [] } = po ? await fillOrder(db, po.po_id, sorted) : {};
+  await audit(db, { staffId, action, targetType: po ? 'purchase_orders' : 'products', targetId: po?.po_id ?? null, newValue: { receipt_id: receiptId, po_status: poStatus, items: out, ...(costs.length ? { cost_changes: costs } : {}) }, ip });
   return { po_id: po?.po_id ?? null, po_number: po?.po_number ?? null, po_status: poStatus, items: out };
 }
 

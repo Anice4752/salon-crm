@@ -4,13 +4,7 @@
 //   + เฉพาะการจองวันนี้: Session ที่เปิดอยู่ (ถือว่าไม่ว่างถึง max(เปิด + เวลาบริการใน Session, ตอนนี้ + 60 นาที)) และธง is_reserved
 // ทุกฟังก์ชันรับ db (pool หรือ client ใน transaction); ผู้เรียกต้องถือ lockBookings ก่อนบันทึก
 import { conflict, HttpError } from './errors.js';
-import { ACTIVE, END_SQL } from './availability.js';
-
-const SESSION_END_SQL = `GREATEST(
-    s.opened_at + make_interval(mins => COALESCE(
-      (SELECT sum(COALESCE(sv.duration_minutes, 60)) FROM order_details od JOIN services sv USING (service_id)
-        WHERE od.order_id = s.order_id AND od.service_id IS NOT NULL), 60)::int),
-    LOCALTIMESTAMP + INTERVAL '60 minutes')`;
+import { ACTIVE, END_SQL, SESSION_END_SQL } from './availability.js';
 
 /** โต๊ะที่เปิดใช้และรับบริการทุกหมวดใน serviceIds (เรียงตามเลขโต๊ะ) */
 export async function compatibleTables(db, serviceIds) {

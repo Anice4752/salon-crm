@@ -16,12 +16,13 @@ export const router = Router();
 export async function popularServiceIds(db, limit = 3) {
   const { rows } = await db.query(
     `SELECT x.service_id FROM appointment_services x JOIN appointments a USING (appointment_id)
+      JOIN services s ON s.service_id = x.service_id AND s.is_active
       WHERE a.status NOT IN ('CANCELLED','NO_SHOW') AND a.appointment_time >= NOW() - INTERVAL '90 days'
       GROUP BY x.service_id ORDER BY count(*) DESC, x.service_id LIMIT $1`, [limit]);
   const ids = rows.map((r) => r.service_id);
   if (ids.length < limit) {
     const { rows: more } = await db.query(
-      'SELECT service_id FROM services WHERE NOT (service_id = ANY($1)) ORDER BY service_id LIMIT $2', [ids, limit - ids.length]);
+      'SELECT service_id FROM services WHERE is_active AND NOT (service_id = ANY($1)) ORDER BY service_id LIMIT $2', [ids, limit - ids.length]);
     ids.push(...more.map((r) => r.service_id));
   }
   return ids;
@@ -30,16 +31,19 @@ export async function popularServiceIds(db, limit = 3) {
 export async function buildCatalog(db) {
   // ทีละคำสั่ง: db อาจเป็น client เดียวใน transaction (เทสต์) ซึ่งรันคำสั่งพร้อมกันไม่ได้
   const categories = await db.query(`SELECT DISTINCT c.category_id, c.category_name FROM service_categories c
-                JOIN services s USING (category_id) ORDER BY c.category_id`);
-  const services = await db.query('SELECT service_id, service_name, category_id, price, duration_minutes FROM services ORDER BY service_id');
+                JOIN services s USING (category_id) WHERE s.is_active ORDER BY c.category_id`);
+  const services = await db.query('SELECT service_id, service_name, category_id, price, duration_minutes FROM services WHERE is_active ORDER BY service_id');
   // แพ็กเกจที่เปิดขาย (แบบเก่า A/B/C ไม่แสดง) + ราคาปกติ = ราคาบริการ × จำนวนครั้ง
   const vouchers = await db.query(`SELECT v.voucher_id, v.voucher_name, v.price, s.service_name, v.uses, v.validity_months, v.description,
                        (s.price * v.uses) AS regular_price
                   FROM vouchers v JOIN services s USING (service_id)
-                 WHERE v.is_active ORDER BY v.price, v.voucher_id`);
-  const products = await db.query(`SELECT p.product_id, p.product_name, c.category_name, p.price, p.unit
+                 WHERE v.is_active AND s.is_active ORDER BY v.price, v.voucher_id`);
+  const products = await db.query(`SELECT p.product_id, p.product_name, c.category_name, p.price, p.unit, (p.current_stock > 0) AS in_stock
                 FROM products p LEFT JOIN product_categories c USING (category_id)
-               WHERE p.price > 0 ORDER BY c.category_name NULLS LAST, p.product_name`);
+               WHERE p.price > 0 AND p.is_active ORDER BY c.category_name NULLS LAST, p.product_name`);
+  // โปรโมชันที่ใช้ได้วันนี้ (ใช้ที่ร้านตอนชำระเงิน)
+  const promotions = await db.query(`SELECT promo_id, promo_name, discount_type, discount_value, min_spend, to_char(end_date, 'YYYY-MM-DD') AS end_date
+                FROM promotions WHERE is_active AND NOW() BETWEEN start_date AND end_date ORDER BY end_date, promo_id`);
   const stylists = await listStylists(db);
   const popular = await popularServiceIds(db);
   return {
@@ -49,6 +53,7 @@ export async function buildCatalog(db) {
     popular_service_ids: popular,
     vouchers: vouchers.rows,
     products: products.rows,
+    promotions: promotions.rows,
     stylists,
   };
 }

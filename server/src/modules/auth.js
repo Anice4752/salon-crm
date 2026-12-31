@@ -157,8 +157,15 @@ router.post('/staff/change-password', authenticate, ah(async (req, res) => {
   if (req.user.kind !== 'staff') throw badRequest('ใช้ได้เฉพาะพนักงาน');
   const { oldPassword, newPassword } = parse(z.object({ oldPassword: z.string(), newPassword: z.string().min(8) }), req.body);
   const { rows: [cred] } = await query('SELECT * FROM staff_credentials WHERE staff_id=$1', [req.user.sub]);
-  if (!cred || !(await bcrypt.compare(oldPassword, cred.password_hash))) throw unauthorized('รหัสผ่านเดิมไม่ถูกต้อง');
-  await query('UPDATE staff_credentials SET password_hash=$1 WHERE staff_id=$2', [await bcrypt.hash(newPassword, 10), req.user.sub]);
-  await query('UPDATE refresh_tokens SET revoked_at=NOW() WHERE staff_id=$1 AND revoked_at IS NULL', [req.user.sub]);
-  res.json({ ok: true });
+  if (!cred || !(await bcrypt.compare(oldPassword, cred.password_hash))) throw badRequest('รหัสผ่านเดิมไม่ถูกต้อง'); // 400: ถ้าเป็น 401 หน้าเว็บจะเข้าใจว่าหมดเวลาเข้าสู่ระบบ
+  const hash = await bcrypt.hash(newPassword, 10);
+  // เครื่องอื่นที่ล็อกอินค้างไว้หลุดทั้งหมด เครื่องนี้ได้ token ใหม่ ใช้งานต่อได้เลย
+  const session = await withTransaction(async (db) => {
+    await db.query('UPDATE staff_credentials SET password_hash=$1 WHERE staff_id=$2', [hash, req.user.sub]);
+    await db.query('UPDATE refresh_tokens SET revoked_at=NOW() WHERE staff_id=$1 AND revoked_at IS NULL', [req.user.sub]);
+    await audit(db, { staffId: req.user.sub, action: 'CHANGE_PASSWORD', targetType: 'staff', targetId: req.user.sub, ip: req.ip });
+    const { rows: [s] } = await db.query('SELECT s.staff_id, s.staff_name, r.role_name FROM staff s JOIN roles r USING (role_id) WHERE s.staff_id=$1', [req.user.sub]);
+    return { ...(await issueTokens(db, { staffId: s.staff_id }, staffClaims(s))), user: staffClaims(s) };
+  });
+  res.json({ ok: true, ...session });
 }));
