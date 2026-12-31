@@ -176,7 +176,7 @@ test.describe('front desk: walk-ins and table rules @staff', () => {
     const sale = page.getByRole('dialog', { name: 'ขายสินค้าหน้าร้าน' });
     const option = sale.getByRole('option', { name: new RegExp(ZERO_PRODUCT) });
     await expect(option).toContainText('คงเหลือ 0 ชิ้น'); // the list already shows there is none
-    await sale.getByRole('combobox').selectOption(String(zeroId));
+    await sale.getByLabel('สินค้า', { exact: false }).first().selectOption(String(zeroId));
     await sale.getByRole('button', { name: 'เพิ่มในบิล' }).click();
     await expect(sale.getByRole('alert')).toContainText(`สต๊อก ${ZERO_PRODUCT} ไม่เพียงพอ`);
     await expect(sale.getByRole('alert')).toContainText('คงเหลือ 0');

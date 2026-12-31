@@ -175,7 +175,7 @@ test.describe('real behaviour: double clicks (front desk) @staff', () => {
     await page.goto(`/sessions/${sessionId}`);
     await page.getByRole('button', { name: /ขายสินค้าหน้าร้าน/ }).click();
     const dialog = page.getByRole('dialog', { name: 'ขายสินค้าหน้าร้าน' });
-    await dialog.locator('select').selectOption(String(productId));
+    await dialog.locator('select').first().selectOption(String(productId));
     await dialog.getByRole('button', { name: 'เพิ่มในบิล' }).dblclick();
     await expect(dialog).toBeHidden();      // saved (slow remote DB: wait for the real finish, then give a 2nd request time to show up)
     await page.waitForTimeout(1000);
@@ -399,7 +399,7 @@ test.describe('real behaviour: two tabs on one bill @staff', () => {
     // tab B (stale): add a product
     await tabB.getByRole('button', { name: /ขายสินค้าหน้าร้าน/ }).click();
     const dialog = tabB.getByRole('dialog', { name: 'ขายสินค้าหน้าร้าน' });
-    await dialog.locator('select').selectOption(String(productId));
+    await dialog.locator('select').first().selectOption(String(productId));
     await dialog.getByRole('button', { name: 'เพิ่มในบิล' }).click();
     await tabB.waitForTimeout(800);
     expect(await count(db, `SELECT count(*)::int AS n FROM order_details d JOIN orders o USING (order_id) WHERE o.session_id=$1`, [sessionId])).toBe(linesBefore);

@@ -13,7 +13,7 @@ export default function InventoryLogs() {
   const [productId, setProductId] = useState('');
   const bad = rangeError(from, to);
   const { data, error, reload } = useApi(bad ? null : `/inventory-logs?from=${from}&to=${to}${type ? `&type=${type}` : ''}${productId ? `&product_id=${productId}` : ''}`);
-  const products = useApi('/products');
+  const products = useApi('/products?all=1');
   return (
     <>
       <PageHeader title="Log การเบิกสินค้า" subtitle="บันทึกถาวร แก้ไข/ลบไม่ได้ (Immutable)"

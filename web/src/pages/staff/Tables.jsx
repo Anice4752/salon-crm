@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { minutes, time, today } from '../../lib/format.js';
 import { arrivals, lateLevel, withoutTable } from '../../lib/late.js';
 import { CallLink, LateBadge, LateDialog, nextHalfHour } from '../../components/LateAppointment.jsx';
+import { CHOOSE_STYLIST, StylistSelect, useAskStylist } from '../../components/StylistSelect.jsx';
+import { defaultStylist } from '../../lib/stylist.js';
 import CustomerPicker from '../../components/CustomerPicker.jsx';
 import { firstMissing } from '../../lib/missing.js';
 import { AllergyTag, BirthdayTag, ErrorText, Field, FieldGroup, Modal, PageHeader, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
@@ -24,6 +26,9 @@ export default function Tables() {
   const noTable = withoutTable(appts.data);
   const [picked, setPicked] = useState(null);
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const forId = params.get('customer'); // มาจากปุ่ม "เปิดโต๊ะ" ในหน้าลูกค้า: เลือกลูกค้าไว้ให้แล้ว
+  const forCustomer = useApi(forId ? `/customers/${forId}` : null).data;
 
   if (!data) return <Spinner error={error} onRetry={reload} />;
   const counts = (data || []).reduce((a, t) => ({ ...a, [t.status]: (a[t.status] || 0) + 1 }), {});
@@ -31,6 +36,9 @@ export default function Tables() {
   return (
     <>
       <PageHeader title="สถานะโต๊ะ" subtitle={`ว่าง ${counts.FREE || 0} · กำลังบริการ ${counts.BUSY || 0} · จอง ${counts.RESERVED || 0} (อัปเดตอัตโนมัติทุก 5 วินาที)`} />
+      {forId && forCustomer && (
+        <p role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-brand-300 bg-brand-50 p-3 text-sm"><span>เปิดโต๊ะให้ <b>{forCustomer.customer_name}</b> — แตะโต๊ะที่ว่าง</span><Link className="btn-link underline" to="/tables">ยกเลิก</Link></p>
+      )}
       {noTable.length > 0 && (
         <section aria-label="นัดวันนี้ที่ยังไม่จัดโต๊ะ" className="mb-4 rounded-2xl border-2 border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
           <div className="flex flex-wrap items-center justify-between gap-2"><b>นัดวันนี้ที่ยังไม่จัดโต๊ะ {noTable.length} คิว</b><Link className="btn-link underline" to="/appointments">ไปจัดโต๊ะที่คิวนัดหมาย</Link></div>
@@ -68,14 +76,14 @@ export default function Tables() {
           </button>
         ))}
       </div>
-      <OpenSessionModal table={picked} onClose={() => setPicked(null)} onChanged={() => { reload(); appts.reload(); }} />
+      <OpenSessionModal table={picked} preset={forId ? forCustomer : null} onClose={() => setPicked(null)} onChanged={() => { reload(); appts.reload(); }} />
     </>
   );
 }
 
-function OpenSessionModal({ table, onClose, onChanged }) {
+function OpenSessionModal({ table, preset, onClose, onChanged }) {
   const { user } = useAuth();
-  const staff = useApi(table ? '/staff' : null);
+  const staff = useApi(table ? '/staff?active=1' : null);
   const appts = useApi(table ? `/appointments?date=${today()}` : null);
   const booked = arrivals(appts.data, table?.table_number);
   const [late, setLate] = useState(null);
@@ -87,14 +95,20 @@ function OpenSessionModal({ table, onClose, onChanged }) {
   const nav = useNavigate();
   const toast = useToast();
 
-  useEffect(() => { if (table) setBookTime(nextHalfHour()); }, [table]);
+  useEffect(() => { if (table) { setBookTime(nextHalfHour()); if (preset) setCustomer(preset); } }, [table]); // eslint-disable-line react-hooks/exhaustive-deps
+  const askStylist = useAskStylist();
+  const stylist = staffId || defaultStylist(user);
   const close = () => { setCustomer(null); setStaffId(''); setErr(null); onClose(); };
   const [busy, run] = useBusy();
   /** a = นัดของลูกค้าที่มาแล้ว (กดปุ่มเดียว); ไม่มี = ลูกค้าที่เลือกเอง */
   const open = async (a) => {
     setErr(null);
+    // ช่าง: ที่เลือกเอง → ช่างของนัด → ช่างที่ล็อกอินอยู่; เครื่องหน้าร้าน (ผู้ดูแล) กับนัดที่ไม่ระบุช่าง = ถาม
+    const chosen = Number(a ? staffId || defaultStylist(user, a.staff_id, staff.data) : stylist)
+      || await askStylist({ title: `ใครดูแล ${a.customer_name}?`, message: 'ยอดงานและค่าคอมมิชชันเป็นของช่างที่เลือก', okText: 'เปิดโต๊ะ' });
+    if (!chosen) return;
     try {
-      const s = await api('/sessions', { method: 'POST', body: { table_number: table.table_number, ...(a ? { customer_id: a.customer_id, appointment_id: a.appointment_id, staff_id: Number(staffId || a.staff_id || user.sub) } : { customer_id: customer.customer_id, staff_id: Number(staffId || user.sub) }) } });
+      const s = await api('/sessions', { method: 'POST', body: { table_number: table.table_number, staff_id: chosen, ...(a ? { customer_id: a.customer_id, appointment_id: a.appointment_id } : { customer_id: customer.customer_id }) } });
       // โต๊ะมีนัดของลูกค้าคนอื่นใกล้ถึงเวลา → เตือน (เปิดได้ตามปกติ)
       toast(s.warning || `เปิด Session โต๊ะ ${table.table_number} แล้ว`, s.warning ? 'warning' : undefined);
       close(); nav(`/sessions/${s.session_id}`);
@@ -124,7 +138,7 @@ function OpenSessionModal({ table, onClose, onChanged }) {
 
   return (
     <>
-    <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close} dirty={Boolean(customer || pickerDirty)}>
+    <Modal open={Boolean(table)} title={`โต๊ะ ${table?.table_number || ''}`} onClose={close} dirty={Boolean((customer && customer.customer_id !== preset?.customer_id) || pickerDirty)}>
       <div className="space-y-4">
         {booked.map((a) => (
           <section key={a.appointment_id} aria-label={`นัดของ ${a.customer_name}`} className="space-y-2 rounded-xl border-2 border-sky-200 bg-sky-50 p-3">
@@ -142,15 +156,11 @@ function OpenSessionModal({ table, onClose, onChanged }) {
         ))}
         {table?.is_reserved && <p role="note" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">โต๊ะนี้จองไว้: <b>{table.reserved_note || 'ไม่ได้ระบุชื่อ'}</b> — ถ้าเปิดโต๊ะ การจองนี้จะถูกลบ</p>}
         <FieldGroup label={booked.length ? 'หรือเลือกลูกค้าคนอื่น' : 'ลูกค้า'}><CustomerPicker value={customer} onChange={setCustomer} onDirtyChange={setPickerDirty} /></FieldGroup>
-        <Field label="ช่างผู้รับผิดชอบ">
-          <select className="input" value={staffId || user.sub} onChange={(e) => setStaffId(e.target.value)}>
-            {staff.data?.map((s) => <option key={s.staff_id} value={s.staff_id}>{s.staff_name}</option>)}
-          </select>
-        </Field>
+        <StylistSelect value={stylist} onChange={setStaffId} staff={staff.data} />
         <ErrorText error={err} />
         <div>
-          <button className="btn-primary btn-lg w-full" disabled={busy || !customer} onClick={() => run(() => open())}>{busy ? 'กำลังบันทึก…' : 'เปิด Session บริการ'}</button>
-          <WhyDisabled reason={firstMissing([[customer, 'ค้นหาแล้วแตะชื่อลูกค้าในรายการก่อน จึงจะเปิด Session ได้']])} />
+          <button className="btn-primary btn-lg w-full" disabled={busy || !customer || !stylist} onClick={() => run(() => open())}>{busy ? 'กำลังบันทึก…' : 'เปิด Session บริการ'}</button>
+          <WhyDisabled reason={firstMissing([[customer, 'ค้นหาแล้วแตะชื่อลูกค้าในรายการก่อน จึงจะเปิด Session ได้'], [stylist, CHOOSE_STYLIST]])} />
         </div>
         <div className="border-t border-stone-100 pt-3">
           {table?.is_reserved ? (

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
-import { dateTime, ROLE_LABEL } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader, Spinner } from '../../components/ui.jsx';
+import { date, dateTime, ROLE_LABEL, time } from '../../lib/format.js';
+import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog } from '../../components/ui.jsx';
 
 export default function StaffAdmin() {
   const { data, error, reload } = useApi('/staff');
@@ -10,11 +10,18 @@ export default function StaffAdmin() {
   const [err, setErr] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const [busy, run] = useBusy();
+  const { confirm } = useDialog();
   const save = async () => {
     setErr(null);
     const body = { staff_name: f.staff_name, phone: f.phone, role: f.role_name, is_active: f.is_active, line_user_id: f.line_user_id, username: f.username, unlock: f.unlock };
     if (f.password) body.password = f.password;
-    try { await api(f.staff_id ? `/staff/${f.staff_id}` : '/staff', { method: f.staff_id ? 'PUT' : 'POST', body }); setF(null); reload(); } catch (e) { setErr(e); }
+    try {
+      // ปิดบัญชีช่างที่ยังมีคิว/โต๊ะค้าง: บอกก่อน จะได้ย้ายไปให้ช่างคนอื่น
+      if (f.staff_id && !f.is_active && data?.find((s) => s.staff_id === f.staff_id)?.is_active) {
+        const w = await api(`/staff/${f.staff_id}/waiting`);
+        const list = [...w.sessions.map((s) => `กำลังบริการ โต๊ะ ${s.table_number || '-'} ${s.customer_name}`), ...w.appointments.map((a) => `นัด ${date(a.appointment_time)} ${time(a.appointment_time)} ${a.customer_name}`)];
+        if (list.length && !(await confirm({ title: `${f.staff_name} ยังมีงานรออยู่ ${list.length} รายการ`, message: `${list.slice(0, 8).join(' · ')}${list.length > 8 ? ' · …' : ''} — ปิดบัญชีแล้วงานเหล่านี้ยังอยู่ ให้เปลี่ยนช่างที่หน้าคิวนัดหมาย/หน้าโต๊ะ`, okText: 'ปิดบัญชีเลย', cancelText: 'กลับไปย้ายงานก่อน', danger: true }))) return;
+      } await api(f.staff_id ? `/staff/${f.staff_id}` : '/staff', { method: f.staff_id ? 'PUT' : 'POST', body }); setF(null); reload(); } catch (e) { setErr(e); }
   };
   return (
     <>
@@ -42,7 +49,7 @@ export default function StaffAdmin() {
               <Field label="ชื่อผู้ใช้"><input className="input" autoComplete="off" value={f.username} onChange={set('username')} /></Field>
               <Field label={f.staff_id ? 'รหัสผ่านใหม่ (เว้นว่างได้)' : 'รหัสผ่าน (≥ 8 ตัว)'}><input className="input" type="password" autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
             </div>
-            <Field label="LINE userId (รับแจ้งเตือนสต๊อก)" hint="สำหรับ Admin: ได้จาก webhook ของ LINE OA หลังเพิ่มเพื่อน"><input className="input" value={f.line_user_id} onChange={set('line_user_id')} /></Field>
+            <Field label="LINE userId (รับแจ้งเตือนสต๊อก/การจอง)" hint="ผู้ดูแลระบบได้ทุกเรื่อง ช่างได้เฉพาะการจองของตัวเอง — รหัสได้จาก webhook ของ LINE OA หลังเพิ่มเพื่อน"><input className="input" value={f.line_user_id} onChange={set('line_user_id')} /></Field>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.is_active} onChange={set('is_active')} /> เปิดใช้งาน (ปิด = ยกเลิกการเข้าระบบทันที)</label>
             {f.is_locked && <label className="flex items-center gap-2 text-sm text-red-700"><input type="checkbox" checked={Boolean(f.unlock)} onChange={set('unlock')} /> ปลดล็อกบัญชี</label>}
             <ErrorText error={err} />

@@ -7,7 +7,14 @@
       return prices.length ? { id: c.category_id, name: c.category_name, minPrice: Math.min(...prices) } : null;
     }).filter(Boolean);
   }
-  window.MY88Home = Object.freeze({ categorySummaries });
+  const money = (n) => '฿' + Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  /** รายละเอียดโปรโมชัน: ลดเท่าไร ขั้นต่ำ (ถ้ามี) และวันสุดท้าย */
+  const promotionLines = (p) => [
+    'ลด ' + (p.discount_type === 'PERCENT' ? Number(p.discount_value) + '%' : money(p.discount_value)),
+    Number(p.min_spend) > 0 ? 'เมื่อใช้บริการครบ ' + money(p.min_spend) : null,
+    'ถึง ' + new Date(p.end_date + 'T12:00:00Z').toLocaleDateString('th-TH', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }),
+  ].filter(Boolean);
+  window.MY88Home = Object.freeze({ categorySummaries, promotionLines });
 
   const serviceGrid = document.getElementById('home-service-grid'), teamGrid = document.getElementById('team-grid');
   if (!serviceGrid || !teamGrid) return;
@@ -54,6 +61,16 @@
     return card;
   }
 
+  function renderPromotions(list) {
+    const section = document.getElementById('home-promotions'); if (!section) return;
+    section.hidden = !list?.length;
+    document.getElementById('home-promotion-list').replaceChildren(...(list || []).map((p) => {
+      const card = el('li', 'home-promotion'), [off, ...rest] = promotionLines(p);
+      card.append(el('strong', null, p.promo_name), el('span', 'home-promotion-off', off), ...rest.map((t) => el('span', null, t)));
+      return card;
+    }));
+  }
+
   async function init() {
     serviceGrid.replaceChildren(el('p', 'catalog-loading', 'กำลังโหลดบริการ…'));
     teamGrid.replaceChildren(el('p', 'catalog-loading', 'กำลังโหลดทีมช่าง…'));
@@ -61,6 +78,7 @@
       const cat = await C.load();
       serviceGrid.replaceChildren(...categorySummaries(cat).map(categoryCard));
       teamGrid.replaceChildren(...cat.stylists.map(teamCard));
+      renderPromotions(cat.promotions);
     } catch (error) {
       C.renderLoadError(serviceGrid, init, error);
       teamGrid.replaceChildren();

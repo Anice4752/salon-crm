@@ -2,7 +2,7 @@
 (() => {
   const root = document.getElementById('panel-service-history') || document.getElementById('service-history'); if (!root || !window.SalonMe) return;
   const $ = (id) => document.getElementById(id), list = $('service-history-list'), status = $('service-history-status'), filters = $('service-history-filters'), summary = $('service-history-summary'), dialog = $('service-history-dialog');
-  let records = null, trigger = null;
+  let records = null, visits = 0, trigger = null;
   const TZ = 'Asia/Bangkok';
   const date = (value) => new Date(value + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
   const node = (tag, text, cls) => { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; };
@@ -10,7 +10,7 @@
 
   function toRecord(h) {
     const at = new Date(h.created_at);
-    const service = h.preset_name || 'บริการทำผม';
+    const service = window.MY88Notices.serviceName(h);
     return {
       id: h.history_id, service, category: service, stylist: h.staff_name || 'ไม่ระบุช่าง',
       date: at.toLocaleDateString('sv-SE', { timeZone: TZ }),
@@ -53,7 +53,7 @@
     summary.replaceChildren();
     if (!records.length) { summary.hidden = true; return; }
     const latest = [...records].sort((a, b) => b.date.localeCompare(a.date))[0];
-    [['จำนวนครั้ง', records.length + ' ครั้ง'], ['บริการล่าสุด', date(latest.date)]].forEach(([label, value]) => {
+    [['จำนวนครั้ง', visits + ' ครั้ง'], ['บริการล่าสุด', date(latest.date)]].forEach(([label, value]) => {
       const box = node('div', undefined, 'history-stat'); box.append(node('span', label), node('strong', value)); summary.append(box);
     });
     summary.hidden = false;
@@ -66,7 +66,7 @@
     status.textContent = 'กำลังโหลดประวัติ'; list.replaceChildren(node('div', 'กำลังโหลดข้อมูล…', 'history-skeleton')); summary.hidden = true; filters.hidden = true;
     try {
       const me = await window.SalonMe;
-      records = (me.history || []).map(toRecord);
+      records = (me.history || []).map(toRecord); visits = window.MY88Notices.visitCount(me.history);
       status.textContent = ''; filters.hidden = false; fillCategories(); renderSummary(); render();
     } catch (_) {
       records = null; list.replaceChildren(); status.textContent = 'ไม่สามารถโหลดข้อมูลได้ กรุณาลองอีกครั้ง';

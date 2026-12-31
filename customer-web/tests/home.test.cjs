@@ -25,3 +25,10 @@ test('each category shows its lowest price, in catalog order, skipping empty cat
     { id: 1, name: 'ผม', minPrice: 350 },
   ]);
 });
+
+test('a promotion says how much, from what amount, and until when', () => {
+  const { promotionLines } = load();
+  const lines = (p) => JSON.parse(JSON.stringify(promotionLines(p)));
+  assert.deepEqual(lines({ discount_type: 'PERCENT', discount_value: '10.00', min_spend: '500', end_date: '2027-01-31' }), ['ลด 10%', 'เมื่อใช้บริการครบ ฿500', 'ถึง 31 ม.ค. 2570']);
+  assert.deepEqual(lines({ discount_type: 'FIXED', discount_value: 1200, min_spend: 0, end_date: '2027-01-31' }), ['ลด ฿1,200', 'ถึง 31 ม.ค. 2570']);
+});

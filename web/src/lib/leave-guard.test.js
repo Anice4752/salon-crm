@@ -51,3 +51,41 @@ test('save then navigate: the new page is not pulled back, and Back from it retu
   assert.equal(w.page(), 'form');
   assert.equal(w.depth(), 1);
 });
+
+/** เบราว์เซอร์จริง: history.back() ทำงานทีหลัง (ไม่ทันที) และ setTimeout มีเวลา */
+function slowWindow() {
+  const w = fakeWindow(); const jumps = []; const timers = [];
+  const now = w.win.history.back.bind(w.win.history);
+  w.win.history.back = () => { jumps.push(now); };
+  w.win.setTimeout = (f, ms) => { timers.push({ f, ms }); return timers.length; };
+  const run = (list) => { const x = list.splice(0); x.forEach((j) => (j.f || j)()); };
+  return { ...w, timers: () => run(timers.filter((t) => !t.ms).map((t) => { timers.splice(timers.indexOf(t), 1); return t; })), land: () => run(jumps), userBack: now, late: () => run(timers) };
+}
+
+test('A15: opening a dialog right after closing one is not mistaken for the user pressing Back', () => {
+  const w = slowWindow(); const g = createLeaveGuard(w.win); let asked = 0;
+  const first = g.add(() => {}); w.timers();
+  first(); w.timers(); // ปิดกล่องแรก: ระบบสั่งถอยเอง แต่เบราว์เซอร์ยังไม่ทำ
+  g.add(() => { asked += 1; }); w.timers();
+  w.land(); w.timers();
+  assert.equal(asked, 0);
+  w.userBack();
+  assert.equal(asked, 1);
+  assert.equal(w.page(), 'form');
+});
+
+test('A15: Back pressed in the instant a dialog closes still leaves the page', () => {
+  const w = slowWindow(); const g = createLeaveGuard(w.win);
+  const close = g.add(() => {}); w.timers();
+  close(); w.userBack(); w.land(); w.timers();
+  assert.equal(w.page(), 'home');
+});
+
+test('A15: if the browser drops our own step back, the next Back of the user still works', () => {
+  const w = slowWindow(); const g = createLeaveGuard(w.win); let asked = 0;
+  const close = g.add(() => {}); w.timers(); close(); w.timers(); // คำสั่งถอยหาย ไม่มี popstate
+  w.late();
+  g.add(() => { asked += 1; }); w.timers();
+  w.userBack();
+  assert.equal(asked, 1);
+});

@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { useApi, ALERTS_CHANGED } from '../lib/hooks.js';
 import { ROLE_LABEL } from '../lib/format.js';
 import { useDialogFocus } from './ui.jsx';
+import ChangePassword from './ChangePassword.jsx';
 
 // เมนูแยก 4 กลุ่มตาม TechStack ข้อ 1: Staff Operations / Management / System Admin
 const MENU = [
@@ -28,14 +29,17 @@ export default function Layout() {
   const drawer = useRef(null);
   useDialogFocus(open, () => setOpen(false), drawer);
   const alerts = useApi('/alerts', { intervalMs: 30000 });
-  const reloadAlerts = alerts.reload;
+  const notices = useApi('/notifications', { intervalMs: 30000 }); // ลูกค้าจอง/เลื่อน/ยกเลิกเองจากเว็บ
+  const reloadAlerts = alerts.reload, reloadNotices = notices.reload;
   useEffect(() => {
-    window.addEventListener(ALERTS_CHANGED, reloadAlerts);
-    return () => window.removeEventListener(ALERTS_CHANGED, reloadAlerts);
-  }, [reloadAlerts]);
+    const again = () => { reloadAlerts(); reloadNotices(); };
+    window.addEventListener(ALERTS_CHANGED, again);
+    return () => window.removeEventListener(ALERTS_CHANGED, again);
+  }, [reloadAlerts, reloadNotices]);
+  const [password, setPassword] = useState(false);
   const birthdays = useApi('/customers/birthdays', { intervalMs: 600000 });
   // ไม่มีสถานะอ่านแล้วสำหรับวันเกิด: นับเฉพาะวันนี้ พรุ่งนี้หายเอง
-  const unread = (alerts.data?.length || 0) + (birthdays.data?.filter((b) => b.birthday_today).length || 0);
+  const unread = (alerts.data?.length || 0) + (notices.data?.length || 0) + (birthdays.data?.filter((b) => b.birthday_today).length || 0);
 
   const loc = useLocation();
   const mainRef = useRef(null);
@@ -69,7 +73,8 @@ export default function Layout() {
       </nav>
       <div className="m-3 flex items-center gap-3 rounded-2xl bg-white p-3 text-ink">
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 font-semibold text-white">{(user?.name || "?").replace(/^[เแโใไ]/, "")[0]}</div>
-        <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{user?.name}</div><div className="text-xs text-stone-500">{ROLE_LABEL[user?.role]}</div></div>
+        <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{user?.name}</div><div className="text-xs text-stone-500">{ROLE_LABEL[user?.role]}</div>
+          <button type="button" className="text-xs text-brand-700 underline" onClick={() => { setOpen(false); setPassword(true); }}>เปลี่ยนรหัสผ่าน</button></div>
       </div>
     </div>
   );
@@ -97,6 +102,7 @@ export default function Layout() {
         </header>
         <main ref={mainRef} id="main" tabIndex={-1} className="mx-auto max-w-7xl p-4 lg:p-8"><Outlet /></main>
       </div>
+      <ChangePassword open={password} onClose={() => setPassword(false)} />
     </div>
   );
 }

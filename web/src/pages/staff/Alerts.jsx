@@ -2,13 +2,20 @@ import { api } from '../../lib/api.js';
 import { useApi, ALERTS_CHANGED } from '../../lib/hooks.js';
 import { Link } from 'react-router';
 import { dateTime, qty } from '../../lib/format.js';
+import { NOTICE_ICON, shopNoticeText } from '../../lib/notices.js';
+import ExpiringPackages from '../../components/ExpiringPackages.jsx';
 import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 export default function Alerts() {
   const { data, error, reload } = useApi('/alerts?all=1');
+  const notices = useApi('/notifications?all=1', { intervalMs: 30000 });
   const birthdays = useApi('/customers/birthdays');
   const todays = birthdays.data?.filter((b) => b.birthday_today) || [];
-  const markAll = async () => { await api('/alerts/read', { method: 'POST', body: {} }); reload(); window.dispatchEvent(new Event(ALERTS_CHANGED)); };
+  // up_to = ใบล่าสุดที่เห็นบนจอ: การจองที่เข้ามาระหว่างกดยังนับเป็นยังไม่อ่าน
+  const markAll = async () => {
+    await Promise.all([api('/alerts/read', { method: 'POST', body: {} }), notices.data?.length && api('/notifications/read', { method: 'POST', body: { up_to: notices.data[0].notification_id } })]);
+    reload(); notices.reload(); window.dispatchEvent(new Event(ALERTS_CHANGED));
+  };
   return (
     <>
       <PageHeader title="แจ้งเตือน" actions={<button className="btn-secondary" onClick={markAll}>อ่านทั้งหมดแล้ว</button>} />
@@ -25,6 +32,26 @@ export default function Alerts() {
           </div>
         </section>
       )}
+      <section className="mb-5" aria-labelledby="notices-h">
+        <h2 id="notices-h" className="mb-2 font-semibold">📅 การจองจากลูกค้า</h2>
+        {!notices.data && <Spinner error={notices.error} onRetry={notices.reload} />}
+        {notices.data?.length === 0 && <Empty>ยังไม่มีลูกค้าจองหรือแก้นัดจากเว็บ</Empty>}
+        <div className="space-y-2">
+          {notices.data?.map((n) => {
+            const t = shopNoticeText(n);
+            return (
+              <div key={n.notification_id} className={`card flex flex-wrap items-center justify-between gap-2 ${n.is_read ? 'bg-stone-50' : 'border-sky-300'}`}>
+                <div>
+                  <div className="font-semibold">{NOTICE_ICON[n.kind]} {t.title} {n.is_read && <span className="badge ml-1 bg-stone-200 font-normal text-stone-700">อ่านแล้ว</span>}</div>
+                  <div className="text-sm text-stone-600">{t.detail}</div>
+                </div>
+                <div className="text-right text-xs text-stone-600">{dateTime(n.created_at)}<Link className="btn-link block underline" to={`/appointments?date=${t.day}`}>ดูคิววันนั้น</Link></div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      <div className="mb-5 empty:hidden"><ExpiringPackages hideEmpty /></div>
       <h2 className="mb-2 font-semibold">สต๊อก</h2>
       {!data && <Spinner error={error} onRetry={reload} />}
       <div className="space-y-2">

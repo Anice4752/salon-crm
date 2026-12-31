@@ -63,9 +63,10 @@ test('a customer can reschedule a booking whose stylist is a Manager or a resign
       const c = await newCustomer(api, { label: `API เลื่อนนัด ${who === 'Manager' ? 'ผจก' : 'ช่างออก'}` });
       const me = await customerCtx(playwright, _guardStore, c.session);
       const slot = await freeSlot(db, { minutes: 45, skip: made.length * 2 });
-      // the front desk books it with that person as the stylist (allowed: staff may pick anyone)
-      const a = await okJson(await staff.post('/api/appointments', { data: { customer_id: c.customerId, service_id: SVC_HAIRCUT, staff_id: stylist, appointment_time: at(slot) } }), 201);
+      // booked while that person still worked here (since A7 nobody can be booked with a closed account)
+      const a = await okJson(await staff.post('/api/appointments', { data: { customer_id: c.customerId, service_id: SVC_HAIRCUT, appointment_time: at(slot) } }), 201);
       made.push(a.appointment_id);
+      await db.query('UPDATE appointments SET staff_id=$2 WHERE appointment_id=$1', [a.appointment_id, stylist]);
       const later = await freeSlot(db, { minutes: 45, from: `${addMinutes(slot, 60).date}T${addMinutes(slot, 60).time}` });
       const move = await me.patch(`/api/me/appointments/${a.appointment_id}`, { data: { appointment_time: at(later) } });
       expect.soft(move.status(), `${who}: customer reschedule (not touching the stylist) -> ${await move.text()}`).toBe(200);

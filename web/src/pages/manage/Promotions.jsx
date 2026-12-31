@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api.js';
 import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht, date, today } from '../../lib/format.js';
-import { ErrorText, Field, Modal, PageHeader, Spinner } from '../../components/ui.jsx';
+import { ErrorText, Field, Modal, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 
 const blank = () => ({ promo_name: '', discount_type: 'PERCENT', discount_value: '', min_spend: 0, start_date: today(), end_date: today() });
 
@@ -11,6 +11,13 @@ export default function Promotions() {
   const [f, setF, dirty] = useDraft();
   const [err, setErr] = useState(null);
   const [busy, run] = useBusy();
+  const { confirm } = useDialog();
+  const toast = useToast();
+  const toggle = async (p) => {
+    const stop = p.is_active;
+    if (!(await confirm({ title: stop ? `หยุดโปรโมชัน ${p.promo_name}?` : `เปิดโปรโมชัน ${p.promo_name} ต่อ?`, message: stop ? 'จะเลือกใช้ตอนเช็คบิลไม่ได้และหายจากเว็บลูกค้า บิลที่ใช้ไปแล้วไม่เปลี่ยน' : 'ใช้ได้ในช่วงวันที่ที่ตั้งไว้เดิม', okText: stop ? 'หยุด' : 'เปิดต่อ', cancelText: 'กลับ', danger: stop }))) return;
+    try { await api(`/promotions/${p.promo_id}`, { method: 'PATCH', body: { is_active: !stop } }); toast(stop ? 'หยุดโปรโมชันแล้ว' : 'เปิดโปรโมชันแล้ว'); reload(); } catch (e) { toast(e.message, 'error'); }
+  };
   const save = async () => {
     setErr(null);
     const body = { ...f, start_date: `${f.start_date}T00:00:00`, end_date: `${f.end_date}T23:59:59` };
@@ -31,8 +38,8 @@ export default function Promotions() {
               <td className="font-medium">{p.promo_name}</td>
               <td>{p.discount_type === 'PERCENT' ? `${p.discount_value}%` : baht(p.discount_value)}</td>
               <td>{baht(p.min_spend)}</td><td>{date(`${p.start_date}T00:00:00`)} – {date(`${p.end_date}T00:00:00`)}</td>
-              <td>{p.is_current ? <span className="badge bg-emerald-100 text-emerald-700">ใช้งานอยู่</span> : <span className="badge bg-stone-100">ไม่อยู่ในช่วง</span>}</td>
-              <td><button className="btn-link" onClick={() => setF({ ...p, start_date: p.start_date.slice(0, 10), end_date: p.end_date.slice(0, 10) })}>แก้ไข</button></td>
+              <td>{p.is_current ? <span className="badge bg-emerald-100 text-emerald-700">ใช้งานอยู่</span> : !p.is_active ? <span className="badge bg-stone-200 text-stone-700">หยุดแล้ว</span> : <span className="badge bg-stone-100">ไม่อยู่ในช่วง</span>}</td>
+              <td><button className="btn-link" onClick={() => setF({ ...p, start_date: p.start_date.slice(0, 10), end_date: p.end_date.slice(0, 10) })}>แก้ไข</button>{' '}<button className="btn-link" onClick={() => toggle(p)}>{p.is_active ? 'หยุด' : 'เปิดต่อ'}</button></td>
             </tr>
           ))}</tbody>
         </table>

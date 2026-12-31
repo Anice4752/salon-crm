@@ -3,11 +3,12 @@
  * - ข้อมูลสุขภาพ: แก้ได้ ต้องติ๊กยินยอมทุกครั้ง => PUT /api/me/health เก็บเป็นฉบับใหม่ (ร้านเห็นประวัติทุกฉบับ)
  * - การจอง: GET /api/me/appointments, เลื่อนนัด PATCH /api/me/appointments/:id (+ โต๊ะว่างจาก /me/appointments/:id/tables), ยกเลิก POST …/cancel
  * - บัตรของขวัญ: GET /api/me/vouchers
+ * - แจ้งเตือนจากร้าน (ยืนยัน/แก้/ยกเลิกนัด): GET /api/me/notifications, กดรับทราบ POST …/read
  * window.SalonMe = Promise ของ GET /me (service-history.js ใช้ร่วม)
  */
 (() => {
   if (!window.SalonApi.requireLogin()) { window.SalonMe = new Promise(() => {}); return; }
-  const A = window.SalonApi, C = window.SalonCatalog, R = window.MY88BookingRules, H = window.MY88HealthForm;
+  const A = window.SalonApi, C = window.SalonCatalog, R = window.MY88BookingRules, H = window.MY88HealthForm, N = window.MY88Notices;
   const $ = (id) => document.getElementById(id);
   const TZ = 'Asia/Bangkok';
   const STATUS = { PENDING: 'รอร้านยืนยัน', CONFIRMED: 'ร้านยืนยันแล้ว', IN_SERVICE: 'กำลังรับบริการ', DONE: 'เสร็จแล้ว', CANCELLED: 'ยกเลิกแล้ว', NO_SHOW: 'ไม่ได้มาตามนัด' };
@@ -392,6 +393,8 @@
           item.append(node('p', `ใช้ไปแล้วมูลค่า ${C.baht(v.used_value)}`));
         }
         item.append(node('small', (new Date(v.expired_at) < new Date() ? 'หมดอายุเมื่อ ' : 'ใช้ได้ถึง ') + dateText(v.expired_at)));
+        const soon = v.usable ? N.expiryText(v.expired_at) : '';
+        if (soon) item.append(node('span', soon, 'account-voucher-soon'));
         if (v.description) item.append(node('small', v.description));
         if (v.uses_history?.length) {
           const uses = node('ul', null, 'account-voucher-uses');
@@ -405,9 +408,33 @@
     } catch (e) { retryBox(voucherBox, 'โหลดบัตรของขวัญไม่สำเร็จ (' + e.message + ')', loadVouchers); }
   }
 
+  // ================= แจ้งเตือนจากร้าน =================
+  const noticeBox = $('account-notices');
+  async function loadNotices() {
+    let unread;
+    try { unread = (await A.api('/me/notifications')).filter((n) => !n.is_read); } catch (_) { return; } // ไม่ใช่เนื้อหาหลัก: โหลดไม่ได้ให้หน้าเดิมใช้ต่อได้
+    noticeBox.hidden = !unread.length;
+    if (!unread.length) { noticeBox.replaceChildren(); return; }
+    const list = node('ul');
+    unread.forEach((n) => {
+      const t = N.noticeText(n), li = node('li'); li.append(node('strong', t.title), ...t.lines.map((x) => node('span', x)));
+      if (n.kind !== 'BOOKING_CONFIRMED') li.append(node('span', 'มีข้อสงสัย โทรหาร้านได้ที่ 099 239 9535'));
+      list.append(li);
+    });
+    const ok = node('button', 'รับทราบ', 'outline-button'); ok.type = 'button';
+    ok.addEventListener('click', async () => {
+      ok.disabled = true;
+      try { await A.api('/me/notifications/read', { method: 'POST', body: { up_to: unread[0].notification_id } }); await loadNotices(); } catch (_) { ok.disabled = false; }
+    });
+    noticeBox.replaceChildren(node('h2', 'แจ้งเตือนจากร้าน'), list, ok);
+  }
+  // เปิดหน้าค้างไว้แล้วกลับมาดู: โหลดแจ้งเตือนและสถานะนัดล่าสุด
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadNotices(); loadBookings(); } });
+
   window.SalonMe.then((data) => { me = data; updateHeader(); renderSections(); })
     .catch((e) => { $('profile-status').textContent = 'โหลดข้อมูลสมาชิกไม่สำเร็จ (' + e.message + ') กรุณารีเฟรชหน้า'; });
   document.addEventListener('my88-languagechange', () => { if (me) { updateHeader(); renderSections(); } });
   loadBookings();
   loadVouchers();
+  loadNotices();
 })();

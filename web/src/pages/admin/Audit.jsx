@@ -3,7 +3,7 @@ import { useApi } from '../../lib/hooks.js';
 import { dateTime, today } from '../../lib/format.js';
 import { Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 import { rangeError } from '../../lib/date-range.js';
-import { actionLabel } from '../../lib/audit-labels.js';
+import { actionLabel, actorName } from '../../lib/audit-labels.js';
 
 export default function Audit() {
   const [from, setFrom] = useState(today());
@@ -24,7 +24,7 @@ export default function Audit() {
           <table className="table table-actions"><thead><tr><th scope="col">เวลา</th><th scope="col">พนักงาน</th><th scope="col">Action</th><th scope="col">เป้าหมาย</th><th scope="col">IP</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
             <tbody>{data?.map((a) => (
               <tr key={a.audit_id}>
-                <td className="whitespace-nowrap">{dateTime(a.acted_at)}</td><td>{a.staff_name || '-'}</td><td><div>{actionLabel(a.action)}</div><code className="text-xs text-stone-600">{a.action}</code></td>
+                <td className="whitespace-nowrap">{dateTime(a.acted_at)}</td><td>{actorName(a)}</td><td><div>{actionLabel(a.action)}</div><code className="text-xs text-stone-600">{a.action}</code></td>
                 <td>{a.target_type} #{a.target_id}</td><td className="text-xs text-stone-600">{a.ip_address}</td>
                 <td>{(a.old_value || a.new_value) && <button className="btn-link" onClick={() => setOpen(open === a.audit_id ? null : a.audit_id)}>รายละเอียด</button>}
                   {open === a.audit_id && <pre className="mt-1 max-w-md overflow-auto rounded bg-stone-50 p-2 text-xs">{JSON.stringify({ before: a.old_value, after: a.new_value }, null, 2)}</pre>}</td>

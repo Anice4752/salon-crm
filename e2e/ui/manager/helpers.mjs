@@ -3,7 +3,7 @@
 import { expect } from '@playwright/test';
 import { ensureStock, pickFreeTable, r2, setStock } from '../frontdesk/helpers.mjs';
 
-export { NAME_PREFIX, baht, qtyText, r2, stockOf, setStock, ensureStock, ensureProduct, pickFreeTable, newCustomer, pageAs, roleCtx, cleanSession, reapTestSessions } from '../frontdesk/helpers.mjs';
+export { NAME_PREFIX, baht, openTableFromUi, qtyText, r2, stockOf, setStock, ensureStock, ensureProduct, pickFreeTable, newCustomer, pageAs, roleCtx, cleanSession, reapTestSessions } from '../frontdesk/helpers.mjs';
 
 export const receiptNo = (id) => `R${String(id).padStart(6, '0')}`;
 export const PRESET_WASH = 'สระไดร์';

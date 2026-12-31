@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router';
 import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/hooks.js';
 import { useAuth } from '../../lib/auth.jsx';
-import { baht, dateTime, PAYMENT_LABEL, today } from '../../lib/format.js';
+import { baht, dateTime, today } from '../../lib/format.js';
 import { Empty, PageHeader, Spinner, useDialog, useToast } from '../../components/ui.jsx';
 import { receiptNo, voidLine } from '../../lib/bills.js';
+import { paymentText } from '../../lib/payment.js';
 import { rangeError } from '../../lib/date-range.js';
 
 export default function Orders() {
@@ -48,7 +49,7 @@ export default function Orders() {
                     {o.corrects_order_id && <div className="text-xs text-stone-600">แก้ไขจาก <Link className="underline" to={`/receipt/${o.corrects_order_id}`}>{receiptNo(o.corrects_order_id)}</Link></div>}
                   </td>
                   <td>{dateTime(o.order_date)}</td><td>{o.customer_name || '-'}</td><td>{o.table_number || (o.corrects_order_id ? 'บิลแก้ไข' : !o.session_id ? 'ขายแพ็กเกจ' : '-')}</td>
-                  <td className={`text-right ${o.status === 'VOIDED' ? 'line-through' : ''}`}>{baht(o.net_amount)}</td><td>{PAYMENT_LABEL[o.payment_method] || o.payment_method}</td><td>{o.cashier_name || '-'}</td>
+                  <td className={`text-right ${o.status === 'VOIDED' ? 'line-through' : ''}`}>{baht(o.net_amount)}</td><td>{paymentText(o)}</td><td>{o.cashier_name || '-'}</td>
                   <td className="text-right">
                     {o.status === 'COMPLETED' && can('manager') && <span className="whitespace-nowrap">{o.session_id && <button className="btn-link" onClick={() => correctOrder(o)}>แก้ไขบิล</button>}{' '}<button className="btn-link-danger" onClick={() => voidOrder(o)}>ถอยบิล (คืนเงิน)</button></span>}
                     {o.status === 'IN_SERVICE' && <Link to={`/sessions/${o.session_id}`} className="badge bg-amber-100 text-amber-900">บิลแก้ไขค้างจ่าย</Link>}

@@ -57,6 +57,7 @@
 | 43 | 30 ธ.ค. 2026 | (โค้ด = `580ad9b`) | `580ad9b` | `neon-data-before-auto-no-show.json` + `neon-schema-before-auto-no-show.json` | ก่อนระบบปิดนัดที่ไม่มาเองทำงานบน Neon ครั้งแรก (ปิดนัดทดสอบที่ค้าง 25 นัด) — ดู `CHANGES-2026-12.md` ข้อ 35 |
 | 44 | 30 ธ.ค. 2026 | `release/table-booking-link` | (commit ที่ tag ชี้) | `salon-crm-release-table-booking-link-<sha7>.zip` + `neon-data-before-push-table-booking-link.json` + `neon-schema-before-push-table-booking-link.json` | การจองเชื่อมกับสถานะโต๊ะ + ปิดนัดที่ไม่มาเอง ขึ้นเว็บจริง (ไม่แก้โครงฐานข้อมูล) — ดู `CHANGES-2026-12.md` ข้อ 34–35 |
 | 45 | 31 ธ.ค. 2026 | (โค้ด = `d7fd046`) | `d7fd046` | `neon-data-before-full-web-test-2026-12-31.json` + `neon-schema-before-full-web-test-2026-12-31.json` | ก่อนทดสอบเว็บทั้งระบบบน Neon (ไม่แก้โค้ดแอปและไม่แก้โครงฐานข้อมูล) |
+| 46 | 31 ธ.ค. 2026 | `backup/before-fix-all-2026-12-31` | `9f91b12` | `before-fix-all-2026-12-31-9f91b12.zip` | ก่อนแก้ A1–A15 / B1–B12 (งานในเครื่อง Neon ไม่ถูกแก้ จึงใช้ dump ข้อ 45) · **ก่อน push ต้อง dump Neon ใหม่ แล้วรัน `2026-12-31-fix-all.sql`** — ดู `CHANGES-2026-12.md` ข้อ 36 |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 

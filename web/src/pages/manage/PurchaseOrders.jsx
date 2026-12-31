@@ -95,7 +95,7 @@ function CreatePo({ open, onClose, onSaved }) {
         })}
         <button type="button" className="btn-link underline" onClick={() => setItems([...items, { product_id: '', unit_type: 'PACK', quantity_ordered: 1, unit_cost: 0 }])}>+ เพิ่มรายการ</button>
         {items.length > 0 && <div className="flex justify-between border-t border-stone-200 pt-2 font-semibold"><span>รวม</span><span>{baht(total)}</span></div>}
-        {zero.length > 0 && <p role="status" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">⚠️ รายการที่ {zero.join(', ')} ราคา ฿0 — ต้นทุนในรายงานจะผิด ถ้าไม่ใช่ของแถมให้ใส่ราคาก่อนบันทึก</p>}
+        {zero.length > 0 && <p role="status" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">⚠️ รายการที่ {zero.join(', ')} ราคา ฿0 — ระบบถือเป็นของแถม ทุนของสินค้าจะไม่เปลี่ยน ถ้าไม่ใช่ของแถมให้ใส่ราคาก่อนบันทึก</p>}
         <ErrorText error={err} />
         <div>
           <button type="submit" className="btn-primary w-full" disabled={busy || items.length === 0 || items.some((x) => !x.product_id)}>{busy ? 'กำลังบันทึก…' : 'บันทึก PO'}</button>

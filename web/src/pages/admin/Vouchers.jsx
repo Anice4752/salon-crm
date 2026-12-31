@@ -11,7 +11,7 @@ import { packageSavings } from '../../lib/packages.js';
 
 export default function Vouchers() {
   const { data, error, reload } = useApi('/vouchers/all');
-  const services = useApi('/services');
+  const services = useApi('/services?all=1');
   const [f, setF, dirty] = useDraft(); // { id?, sold?, legacy?, ...form }
   const [err, setErr] = useState(null);
   const { confirm } = useDialog();
@@ -99,7 +99,7 @@ export default function Vouchers() {
             <Field label="บริการ">
               <select className="input" value={f.service_id} disabled={Boolean(f.id && f.sold > 0)} onChange={(e) => set('service_id', e.target.value)}>
                 <option value="">— เลือกบริการ —</option>
-                {services.data?.map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name} ({baht(s.price)})</option>)}
+                {services.data?.filter((s) => s.is_active || String(s.service_id) === f.service_id).map((s) => <option key={s.service_id} value={s.service_id}>{s.service_name} ({baht(s.price)})</option>)}
               </select>
             </Field>
             <div className="grid grid-cols-3 gap-3">

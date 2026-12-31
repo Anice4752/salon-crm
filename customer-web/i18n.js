@@ -2,6 +2,17 @@
   // Explicit translations keep the original Thai text and form values intact.
   const pairs = `
 รหัสผ่าน *	Password *
+แจ้งเตือนจากร้าน	Messages from the salon
+รับทราบ	Got it
+ร้านยืนยันนัดของคุณแล้ว	The salon confirmed your booking
+ร้านเปลี่ยนแปลงนัดของคุณ	The salon changed your booking
+ร้านยกเลิกนัดของคุณ	The salon cancelled your booking
+มีการเปลี่ยนแปลงนัดของคุณ	Your booking was changed
+มีข้อสงสัย โทรหาร้านได้ที่ 099 239 9535	Questions? Call the salon on 099 239 9535
+หมดอายุวันนี้	Expires today
+สินค้าหมดชั่วคราว	Temporarily out of stock
+โปรโมชันตอนนี้	Current promotions
+แจ้งพนักงานตอนชำระเงินที่ร้านเพื่อใช้โปรโมชัน	Tell our staff when you pay at the salon to use a promotion.
 สมัครสมาชิก	Sign up
 ปี (พ.ศ. หรือ ค.ศ.)	Year (B.E. or A.D.)
 กรุณากรอกวันเกิดให้ครบ วัน เดือน ปี	Please enter your full birthday: day, month and year.
@@ -1146,6 +1157,10 @@ MY 88 by อ.รัตน์ เป็นร้านทำผมและคว
       else if ((match = key.match(/^รหัสอ้างอิง (.+)$/))) result = `Reference ${match[1]}`;
       else if ((match = key.match(/^ช่าง (.+)$/))) result = `Stylist ${dictionary.get(match[1]) || match[1]}`;
       else if ((match = key.match(/^แสดง (\d+) รายการ$/))) result = `Showing ${match[1]} items`;
+      else if ((match = key.match(/^เหลืออีก (\d+) วัน$/))) result = `${match[1]} day${match[1] === '1' ? '' : 's'} left`;
+      else if ((match = key.match(/^ลด ([\d,.]+%|฿[\d,.]+)$/))) result = `${match[1]} off`;
+      else if ((match = key.match(/^เมื่อใช้บริการครบ (฿[\d,.]+)$/))) result = `When you spend ${match[1]} or more`;
+      else if ((match = key.match(/^ถึง (\d+ .+ \d{4})$/))) result = `Until ${match[1]}`;
       else if ((match = key.match(/^(\d+) ครั้ง$/))) result = `${match[1]} visits`;
       else if ((match = key.match(/^(\d+) คะแนน$/))) result = `${match[1]} points`;
       else if ((match = key.match(/^(.+) — (฿[\d,]+)$/))) result = `${serviceItem(match[1])} — ${match[2]}`;

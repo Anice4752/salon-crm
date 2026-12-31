@@ -11,6 +11,7 @@
   const node = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const categoryOf = (p) => p.category_name || 'สินค้าอื่น ๆ';
   const priceText = (p) => C.baht(p.price) + (p.unit ? ' / ' + p.unit : '');
+  const OUT = 'สินค้าหมดชั่วคราว';
   let category = 'all', trigger = null;
 
   /** ยังไม่มีรูปสินค้าในระบบ => กรอบสีพร้อมตัวอักษรแรกของชื่อสินค้า */
@@ -24,7 +25,7 @@
     trigger = button;
     const copy = node('div', null, 'product-detail-copy');
     const heading = node('h2', p.product_name); heading.id = 'product-dialog-title'; heading.tabIndex = -1;
-    copy.append(node('p', categoryOf(p), 'product-detail-type'), heading, node('strong', priceText(p), 'product-detail-price'),
+    copy.append(node('p', categoryOf(p), 'product-detail-type'), heading, node('strong', priceText(p), 'product-detail-price'), ...(p.in_stock === false ? [node('p', OUT, 'product-out')] : []),
       node('p', 'มีจำหน่ายที่ร้าน MY88 SALON สอบถามสินค้าและราคาล่าสุดได้ทาง LINE', 'product-detail-description'), lineLink('สอบถามทาง LINE'));
     const main = node('div', null, 'product-detail-main'); main.append(frame(p), copy);
     details.replaceChildren(main);
@@ -34,8 +35,9 @@
     const b = node('button', null, 'showcase-card'); b.type = 'button'; b.dataset.category = categoryOf(p);
     const body = node('span', null, 'showcase-card-copy');
     body.append(node('span', categoryOf(p), 'showcase-type'), node('strong', p.product_name, 'showcase-name'), node('span', priceText(p), 'showcase-price'), node('span', 'ดูรายละเอียด', 'showcase-detail'));
+    if (p.in_stock === false) body.insertBefore(node('span', OUT, 'product-out'), body.lastChild);
     b.append(frame(p), body);
-    b.setAttribute('aria-label', `${p.product_name} ${priceText(p)} ดูรายละเอียด`);
+    b.setAttribute('aria-label', `${p.product_name} ${priceText(p)}${p.in_stock === false ? ' ' + OUT : ''} ดูรายละเอียด`);
     b.addEventListener('click', () => showDetail(p, b));
     return b;
   }

@@ -230,7 +230,7 @@ test.describe('front desk: appointment to bill @staff', () => {
     const sale = page.getByRole('dialog', { name: 'ขายสินค้าหน้าร้าน' });
     await expect(sale.getByRole('button', { name: 'เพิ่มในบิล' })).toBeDisabled();
     await expect(sale.getByText('เลือกสินค้าก่อน')).toBeVisible(); // says why
-    await sale.getByRole('combobox').selectOption(String(S.retailId));
+    await sale.getByLabel('สินค้า', { exact: false }).first().selectOption(String(S.retailId));
     await sale.getByRole('button', { name: 'เพิ่มในบิล' }).click();
     await expect(sale).toBeHidden();
     await expect(lineOf(page, RETAIL)).toContainText(baht(prices.retail));

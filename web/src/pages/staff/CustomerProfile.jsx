@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { firstMissing } from '../../lib/missing.js';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
-import { baht, date, dateTime, PAYMENT_LABEL, qty } from '../../lib/format.js';
+import { baht, date, dateTime, PAYMENT_LABEL, qty, time } from '../../lib/format.js';
 import { healthAnswerRows, healthSourceText } from '../../lib/tables-health.js';
+import { cashStatus } from '../../lib/payment.js';
+import { receiptNo } from '../../lib/bills.js';
+import { mediaConsent } from '../../lib/consent.js';
 import { cardSummary } from '../../lib/packages.js';
 import { AllergyBanner, BirthdayTag, Empty, ErrorText, Field, Modal, PageHeader, PhotoThumb, Spinner, useDialog, useToast, WhyDisabled } from '../../components/ui.jsx';
 
@@ -26,10 +29,23 @@ export default function CustomerProfile() {
   return (
     <div className="space-y-4">
       <PageHeader title={<>{c.customer_name} <BirthdayTag today={c.birthday_today} month={c.birthday_month} /></>} subtitle={`${c.phone} · วันเกิด ${date(c.dob)} ${c.has_account ? '· ลงทะเบียนผ่าน QR แล้ว' : ''}`}
-        actions={<>{c.has_account && <button className="btn-secondary" onClick={resetPassword}>ตั้งรหัสผ่านใหม่</button>}<button className="btn-secondary" onClick={() => setSell(true)}>ขายแพ็กเกจ</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
+        actions={<>{c.has_account && <button className="btn-secondary" onClick={resetPassword}>ตั้งรหัสผ่านใหม่</button>}<Link className="btn-secondary" to={`/appointments?customer=${c.customer_id}`}>จองคิว</Link><Link className="btn-secondary" to={`/tables?customer=${c.customer_id}`}>เปิดโต๊ะ</Link><button className="btn-secondary" onClick={() => setSell(true)}>ขายแพ็กเกจ</button><button className="btn-primary" onClick={() => setEdit(true)}>แก้ไขข้อมูล</button></>} />
       <AllergyBanner allergies={c.allergy_alert} />
       {c.no_show?.count > 0 && <p role="note" className="rounded-xl bg-orange-50 p-3 text-sm text-orange-900">เคยไม่มาตามนัด {c.no_show.count} ครั้ง (ล่าสุด {date(c.no_show.last_at)})</p>}
       {c.notes && <div className="card text-sm"><b>บันทึกส่วนตัว:</b> {c.notes}</div>}
+      {c.appointments?.length > 0 && (
+        <section className="card" aria-labelledby="next-h">
+          <h2 id="next-h" className="mb-2 font-semibold">นัดที่รออยู่</h2>
+          <ul className="divide-y divide-stone-100 text-sm">
+            {c.appointments.map((a) => (
+              <li key={a.appointment_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span><b>{date(a.appointment_time)} {time(a.appointment_time)}</b> · {a.services?.length ? a.services.join(', ') : a.service_name || 'ไม่ได้ระบุบริการ'}{a.staff_name && ` · ช่าง ${a.staff_name}`}</span>
+                <Link className="btn-link underline" to={`/appointments?date=${new Date(a.appointment_time).toLocaleDateString('sv-SE')}`}>{a.status === 'IN_SERVICE' ? 'กำลังบริการ' : 'ดูในคิว'}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <MemberInfo c={c} />
       <HealthRecords records={c.health_records || []} />
 
@@ -40,7 +56,7 @@ export default function CustomerProfile() {
           <div className="space-y-3">
             {c.history.map((h) => (
               <div key={h.history_id} className="rounded-lg border border-stone-200 p-3 text-sm">
-                <div className="flex justify-between"><b>{h.preset_name || 'บริการ'}</b><span className="text-stone-500">{dateTime(h.created_at)} · {h.staff_name}</span></div>
+                <div className="flex justify-between"><b>{h.service_name || h.preset_name || 'บริการ'}</b><span className="text-stone-500">{dateTime(h.created_at)} · {h.staff_name}</span></div>
                 <div className="mt-1 text-stone-600">{h.formula_notes}</div>
                 {h.hair_condition && <div className="mt-1"><b>สภาพผม / โน้ต:</b> {h.hair_condition}</div>}
                 {h.chemicals.length > 0 && <div className="mt-1 text-sm text-stone-700">เคมีที่ใช้: {h.chemicals.map((x) => `${x.product_name} ${qty(x.quantity_used, x.unit)}`).join(', ')}</div>}
@@ -54,6 +70,7 @@ export default function CustomerProfile() {
             ))}
           </div>
         </section>
+        <div className="space-y-4">
         <section className="card h-fit">
           <h2 className="mb-3 font-semibold">แพ็กเกจ (Voucher)</h2>
           {c.vouchers.length === 0 && <Empty>ไม่มี</Empty>}
@@ -68,19 +85,22 @@ export default function CustomerProfile() {
             </div>
           ))}
         </section>
+        {c.bills && (
+          <section className="card h-fit">
+            <h2 className="mb-3 font-semibold">บิลล่าสุด</h2>
+            {c.bills.length === 0 && <Empty>ยังไม่มีบิล</Empty>}
+            <ul className="divide-y divide-stone-100 text-sm">
+              {c.bills.map((b) => <li key={b.order_id} className="flex justify-between gap-2 py-1.5"><span><Link className="text-brand-600" to={`/receipt/${b.order_id}`}>{receiptNo(b.order_id)}</Link> <span className="text-stone-600">{date(b.order_date)}</span>{b.status === 'VOIDED' && <span className="badge ml-1 bg-red-100 text-red-700">ถอยแล้ว</span>}</span><span className={b.status === 'VOIDED' ? 'text-stone-500 line-through' : ''}>{baht(b.net_amount)}</span></li>)}
+            </ul>
+          </section>
+        )}
+        </div>
       </div>
       <EditCustomer open={edit} c={c} onClose={() => setEdit(false)} onSaved={reload} />
       <SellVoucher open={sell} customerId={c.customer_id} onClose={() => setSell(false)} onSaved={reload} />
     </div>
   );
 }
-
-// การยินยอมลงรูป/วิดีโอในสื่อของร้าน (กรอกตอนสมัครผ่านเว็บลูกค้า) — ช่างต้องดูก่อนโพสต์รูป Before/After
-const MEDIA_CONSENT = {
-  review: { text: 'ลงรูปเห็นหน้าได้ (ส่งให้ลูกค้าดูก่อน)', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-  anonymous: { text: 'ลงรูปได้แบบไม่เห็นหน้า', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
-  none: { text: 'ไม่อนุญาตให้ลงรูป', cls: 'bg-red-50 text-red-700 border-red-200' },
-};
 
 /** ข้อมูลที่ลูกค้ากรอกเองจากเว็บลูกค้า — แสดงเฉพาะช่องที่มีค่า */
 function MemberInfo({ c }) {
@@ -90,11 +110,11 @@ function MemberInfo({ c }) {
     ['อาชีพ', c.occupation], ['ที่ทำงาน/สถานศึกษา', c.workplace], ['ที่อยู่', address],
     ['รู้จักร้านจาก', c.discovery_source], ['ผู้แนะนำ', c.referrer_name],
   ].filter(([, v]) => v);
-  const consent = MEDIA_CONSENT[c.media_consent];
+  const consent = mediaConsent(c.media_consent);
   return (
     <div className="card space-y-2 text-sm">
-      <span className={`inline-block rounded-full border px-3 py-1 text-xs font-medium ${consent ? consent.cls : 'border-stone-200 bg-stone-50 text-stone-600'}`}>
-        📷 {consent ? consent.text : 'ยังไม่ได้ระบุเรื่องลงรูป'}
+      <span className={`inline-block rounded-full border px-3 py-1 text-xs font-medium ${consent.cls}`}>
+        📷 {consent.text}
       </span>
       {rows.length > 0 && (
         <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
@@ -134,7 +154,7 @@ function EditCustomer({ open, c, onClose, onSaved }) {
   );
 }
 
-const EMPTY_SALE = { voucher_id: '', payment_method: 'CASH' };
+const EMPTY_SALE = { voucher_id: '', payment_method: 'CASH', received: '' };
 
 /** QR พร้อมเพย์ตามราคาแพ็กเกจ — key ตามแพ็กเกจ เพื่อไม่ให้ QR ของราคาเก่าค้างอยู่ */
 function PackageQr({ voucher }) {
@@ -155,11 +175,12 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
   const [err, setErr] = useState(null);
   const toast = useToast();
   const v = vouchers.data?.find((x) => String(x.voucher_id) === f.voucher_id);
+  const cash = v && f.payment_method === 'CASH' ? cashStatus(Number(v.price), f.received) : {};
   const [busy, run] = useBusy();
   const save = async () => {
     setErr(null);
     try {
-      const card = await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { ...f, voucher_id: Number(f.voucher_id) } });
+      const card = await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { voucher_id: Number(f.voucher_id), payment_method: f.payment_method, ...(cash.received != null ? { cash_received: cash.received } : {}) } });
       toast('ขายแพ็กเกจแล้ว'); onSaved(); close(); nav(`/receipt/${card.sold_order_id}`);
     } catch (e) { setErr(e); }
   };
@@ -185,11 +206,17 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
             {['CASH', 'TRANSFER', 'PROMPTPAY'].map((m) => <option key={m} value={m}>{PAYMENT_LABEL[m]}</option>)}
           </select>
         </Field>
+        {v && Number(v.price) > 0 && f.payment_method === 'CASH' && (
+          <div className="grid grid-cols-2 items-end gap-2">
+            <Field label="รับเงินสดมา (ไม่ใส่ก็ได้)"><input className="input" type="number" inputMode="decimal" min="0" step="0.01" placeholder={String(Number(v.price))} value={f.received} onChange={(e) => setF({ ...f, received: e.target.value })} /></Field>
+            <div className="rounded-lg bg-stone-50 p-2 text-sm">เงินทอน <b className="text-lg">{cash.change != null ? baht(cash.change) : '—'}</b></div>
+          </div>
+        )}
         {v && Number(v.price) > 0 && f.payment_method === 'PROMPTPAY' && <PackageQr key={v.voucher_id} voucher={v} />}
         <ErrorText error={err} />
         <div>
-          <button type="submit" className="btn-primary w-full" disabled={busy || !v}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}{!busy && v && <span className="font-normal"> · {baht(v.price)} {PAYMENT_LABEL[f.payment_method]}</span>}</button>
-          <WhyDisabled reason={firstMissing([[v, 'เลือกแพ็กเกจ Voucher ก่อน']])} />
+          <button type="submit" className="btn-primary w-full" disabled={busy || !v || Boolean(cash.short)}>{busy ? 'กำลังบันทึก…' : 'ยืนยันการขาย'}{!busy && v && <span className="font-normal"> · {baht(v.price)} {PAYMENT_LABEL[f.payment_method]}</span>}</button>
+          <WhyDisabled reason={firstMissing([[v, 'เลือกแพ็กเกจ Voucher ก่อน'], [!cash.short, `รับเงินสดมาไม่พอ ขาดอีก ${baht(cash.short)}`]])} />
         </div>
       </form>
     </Modal>

@@ -5,5 +5,5 @@ export const date = (d) => (d ? new Date(d).toLocaleDateString('th-TH', { dateSt
 export const time = (d) => (d ? new Date(d).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '-');
 export const today = () => new Date().toLocaleDateString('sv-SE');
 export const minutes = (m) => (m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${m} นาที`);
-export const PAYMENT_LABEL = { CASH: 'เงินสด', TRANSFER: 'โอนเงิน', PROMPTPAY: 'PromptPay QR', VOUCHER: 'Voucher' };
+export const PAYMENT_LABEL = { CASH: 'เงินสด', TRANSFER: 'โอนเงิน', PROMPTPAY: 'PromptPay QR', VOUCHER: 'Voucher', SPLIT: 'แบ่งจ่าย' };
 export const ROLE_LABEL = { admin: 'ผู้ดูแลระบบ', manager: 'ผู้จัดการ', staff: 'พนักงาน' };

@@ -322,7 +322,8 @@ test.describe('front desk: customers @staff', () => {
     const unreadFor = async () => {
       const w = await (await staff.get('/api/alerts')).json();
       const b = await (await staff.get('/api/customers/birthdays')).json();
-      return w.length + b.filter((x) => x.birthday_today).length;
+      const n = await (await staff.get('/api/notifications')).json(); // bookings made by customers online count too (A1)
+      return w.length + n.length + b.filter((x) => x.birthday_today).length;
     };
     const label = (n) => (n ? `แจ้งเตือน ${n} รายการ` : 'แจ้งเตือน');
     const n0 = await unreadFor();

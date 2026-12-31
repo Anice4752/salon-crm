@@ -71,7 +71,8 @@ test.describe('manager: dashboard and reports @staff', () => {
     await expect(dayRow.locator('td').nth(1)).toHaveText(String(day.bills));
     await expect(dayRow.locator('td').nth(2)).toHaveText(baht(day.net));
     // by payment method
-    const { rows: methods } = await db.query(`SELECT payment_method, count(*)::int AS bills, SUM(net_amount)::float AS net FROM orders WHERE status='COMPLETED' AND order_date::date = ${TODAY_SQL} GROUP BY 1`);
+    const { rows: methods } = await db.query(`SELECT COALESCE(p.payment_method, o.payment_method) AS payment_method, count(*)::int AS bills, SUM(COALESCE(p.amount, o.net_amount))::float AS net
+         FROM orders o LEFT JOIN order_payments p USING (order_id) WHERE o.status='COMPLETED' AND o.order_date::date = ${TODAY_SQL} GROUP BY 1`);
     const sec = (title) => page.locator('section.card', { has: page.getByRole('heading', { name: title }) });
     for (const m of methods) {
       await expect(sec('แยกตามช่องทางชำระ')).toContainText(`${PAY[m.payment_method] || m.payment_method} (${m.bills})${baht(m.net)}`);
@@ -111,8 +112,9 @@ test.describe('manager: dashboard and reports @staff', () => {
 
     await page.getByRole('button', { name: 'พนักงาน', exact: true }).click();
     const { rows: byStaff } = await db.query(
-      `SELECT COALESCE(s.staff_name,'-') AS who, p.product_name, p.unit, SUM(-l.quantity)::float AS used, count(*) FILTER (WHERE l.transaction_type='USAGE')::int AS times
+      `SELECT COALESCE(w.staff_name,s.staff_name,'-') AS who, p.product_name, p.unit, SUM(-l.quantity)::float AS used, count(*) FILTER (WHERE l.transaction_type='USAGE')::int AS times
          FROM inventory_logs l JOIN products p USING (product_id) LEFT JOIN staff s ON s.staff_id = l.created_by
+         LEFT JOIN service_history h ON h.history_id = l.history_id LEFT JOIN staff w ON w.staff_id = h.staff_id -- the stylist who did the work (A2)
         WHERE l.transaction_type IN ('USAGE','RETURN') AND l.created_at::date = ${TODAY_SQL} GROUP BY 1,2,3`);
     await expect(page.locator('tbody tr')).toHaveCount(byStaff.length);
     expect((await read()).sort()).toEqual(byStaff.map((r) => [r.who, r.product_name, qtyText(r.used, r.unit), String(r.times)]).sort());

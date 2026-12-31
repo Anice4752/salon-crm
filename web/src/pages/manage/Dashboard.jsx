@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useApi } from '../../lib/hooks.js';
 import { baht, qty } from '../../lib/format.js';
 import { birthdaySoonLabel } from '../../lib/birthday.js';
+import ExpiringPackages from '../../components/ExpiringPackages.jsx';
 import { BirthdayTag, Empty, PageHeader, Spinner } from '../../components/ui.jsx';
 
 export default function Dashboard() {
@@ -33,6 +34,7 @@ export default function Dashboard() {
           )}
         </section>
         <BirthdayCard api={birthdays} />
+        <ExpiringPackages />
         <section className="card">
           <h2 className="mb-3 font-semibold">สินค้าที่ใช้มากที่สุด 7 วัน</h2>
           {data.top_usage_7d.length === 0 ? <Empty>ยังไม่มีการเบิก</Empty> : (

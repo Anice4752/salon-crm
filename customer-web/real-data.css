@@ -112,3 +112,20 @@
 .page-store .showcase-note + .outline-button { margin-top:1rem; }
 .gift-choice-page .gift-option-description { display:block; margin:.2rem 0 .6rem 1.6rem; color:#6b5b50; font-size:.85rem; }
 .gift-choice-page #gift-line-message { width:100%; margin:.4rem 0 1rem; }
+
+/* แจ้งเตือนจากร้านในหน้าบัญชี, แพ็กเกจใกล้หมดอายุ, สินค้าหมด, โปรโมชันหน้าแรก (31 ธ.ค. 2026) */
+.page-account .account-notices { margin:0 0 1.5rem; padding:1.25rem; border:1px solid #b49d8f; border-left:4px solid #8a5f45; border-radius:8px; background:#fffaf4; }
+.page-account .account-notices[hidden] { display:none; }
+.page-account .account-notices h2 { margin:0 0 .6rem; font-size:1.1rem; }
+.page-account .account-notices ul { list-style:none; margin:0 0 .8rem; padding:0; display:grid; gap:.9rem; }
+.page-account .account-notices li { display:grid; gap:.2rem; line-height:1.6; overflow-wrap:anywhere; }
+.page-account .account-notices button { min-height:44px; }
+.page-account .account-voucher-soon { display:inline-block; margin:.2rem 0; padding:.2rem .7rem; border-radius:999px; background:#fbe9d2; color:#7a4300; font-size:.85rem; font-weight:600; }
+.product-out { display:inline-block; width:fit-content; padding:.15rem .6rem; border-radius:999px; background:#f3dfdc; color:#8a2b1f; font-size:.8rem; font-weight:600; }
+.home-promotions { max-width:1180px; margin:0 auto; padding:3rem 1.25rem 0; }
+.home-promotions[hidden] { display:none; }
+.home-promotions h2 { margin:.3rem 0 1rem; }
+.home-promotions ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem; }
+.home-promotion { display:grid; gap:.3rem; padding:1.1rem 1.25rem; border:1px solid #d8c8bc; border-radius:12px; background:#faf6f2; color:#49362d; line-height:1.6; overflow-wrap:anywhere; }
+.home-promotion-off { font-size:1.35rem; font-weight:700; }
+.home-promotions-note { margin:.8rem 0 0; color:#5d4e45; font-size:.9rem; }

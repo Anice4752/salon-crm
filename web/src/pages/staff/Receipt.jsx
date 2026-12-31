@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router';
 import { useApi } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL } from '../../lib/format.js';
 import { Spinner } from '../../components/ui.jsx';
+import { paymentText } from '../../lib/payment.js';
 import { voidLine } from '../../lib/bills.js';
 
 export default function Receipt() {
@@ -53,7 +54,10 @@ export default function Receipt() {
         {r.promotions.map((p) => <div key={p.order_promo_id} className="flex justify-between"><span>{p.promo_name}</span><span>-{baht(p.discount_amount)}</span></div>)}
         {r.voucher_amount > 0 && <div className="flex justify-between"><span>{r.voucher_name}{r.voucher_treatments > 0 ? ' (ใช้ 1 ครั้ง)' : ''}</span><span>-{baht(r.voucher_amount)}</span></div>}
         <div className="flex justify-between text-base font-bold"><span>สุทธิ</span><span>{baht(r.net_amount)}</span></div>
-        <div className="flex justify-between"><span>ชำระโดย</span><span>{PAYMENT_LABEL[r.payment_method] || r.payment_method}</span></div>
+        {r.payments?.length > 0
+          ? r.payments.map((p) => <div key={p.payment_method} className="flex justify-between"><span>ชำระโดย {PAYMENT_LABEL[p.payment_method]}</span><span>{baht(p.amount)}</span></div>)
+          : <div className="flex justify-between"><span>ชำระโดย</span><span>{paymentText(r)}</span></div>}
+        {r.cash_received != null && <><div className="flex justify-between"><span>รับเงินสด</span><span>{baht(r.cash_received)}</span></div><div className="flex justify-between"><span>เงินทอน</span><span>{baht(r.change)}</span></div></>}
         {r.customer_voucher_id && <div className="mt-1 text-xs">แพ็กเกจคงเหลือ: {r.voucher_legacy ? (r.option_selected === 'C' ? `${Number(r.remaining_treatments)} ครั้ง` : baht(r.remaining_credit)) : `${Number(r.remaining_treatments)}/${r.total_uses} ครั้ง`}</div>}
         <div className="my-2 border-t border-dashed" />
         <div className="text-center text-xs">รับเงินโดย {r.cashier_name} · ขอบคุณที่ใช้บริการ</div>
