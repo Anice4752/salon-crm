@@ -6,6 +6,7 @@ import { config } from '../config.js';
 import { z } from 'zod';
 import { ah } from '../lib/errors.js';
 import { parse, hhmm } from '../lib/validate.js';
+import { lastBookingDay } from '../lib/hours.js';
 import { bookingMinutes, busyOnDate } from '../lib/availability.js';
 import { tableOptions } from '../lib/tables.js';
 import { listStylists } from '../lib/stylists.js';
@@ -47,7 +48,7 @@ export async function buildCatalog(db) {
   const stylists = await listStylists(db);
   const popular = await popularServiceIds(db);
   return {
-    shop: { name: config.shopName, hours: config.shopHours },
+    shop: { name: config.shopName, hours: config.shopHours, max_booking_date: lastBookingDay() },
     service_categories: categories.rows,
     services: services.rows,
     popular_service_ids: popular,

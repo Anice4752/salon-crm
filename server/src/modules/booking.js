@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
-import { assertWithinHours, localTimestamp } from '../lib/hours.js';
+import { assertNotTooFar, assertWithinHours, localTimestamp } from '../lib/hours.js';
 import { LATE_SQL, SLOT_OVER_SQL, assertTableFree, closeMissedAppointments, lateAppointmentsToday, nextAppointmentsToday, sessionTableWarning, tableIsCompatible } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
 import { requireStaff } from '../middleware/auth.js';
@@ -357,6 +357,7 @@ router.post('/appointments', requireStaff(), ah(async (req, res) => {
   const start = localTimestamp(d.appointment_time);
   if (!start) throw badRequest('เวลานัดไม่ถูกต้อง');
   if (start.slice(0, 10) < todayInBangkok()) throw badRequest('วันที่เลือกผ่านไปแล้ว กรุณาเลือกวันนี้หรือวันถัดไป');
+  assertNotTooFar(start);
   const a = await withTransaction(async (db) => {
     await lockBookings(db);
     const serviceIds = [...new Set(d.service_ids ?? [d.service_id].filter((x) => x != null))];
@@ -421,6 +422,10 @@ router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
       const { rowCount: due } = await db.query('SELECT 1 FROM appointments WHERE appointment_id=$1 AND appointment_time <= LOCALTIMESTAMP', [old.appointment_id]);
       if (!due) throw badRequest('ยังไม่ถึงเวลานัด');
     }
+    // จอค้าง: ลูกค้ายกเลิกไปแล้ว ร้านกด "ยืนยัน" จากรายการเก่า ต้องไม่ทำให้นัดกลับมา
+    if (['PENDING', 'CONFIRMED'].includes(d.status) && ['CANCELLED', 'DONE'].includes(old.status)) {
+      throw conflict(old.status === 'CANCELLED' ? 'นัดนี้ถูกยกเลิกไปแล้ว จึงยืนยันไม่ได้ ถ้าลูกค้ายังต้องการมาให้เพิ่มนัดใหม่' : 'นัดนี้เสร็จไปแล้ว', 'APPOINTMENT_CLOSED');
+    }
     const moved = d.appointment_time ? localTimestamp(d.appointment_time) : null;
     if (!moved && !active(old.status) && ['PENDING', 'CONFIRMED'].includes(d.status)) {
       const { rowCount: over } = await db.query(`SELECT 1 FROM appointments a WHERE a.appointment_id=$1 AND ${SLOT_OVER_SQL}`, [old.appointment_id]);
@@ -430,6 +435,7 @@ router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
       if (!moved) throw badRequest('เวลานัดไม่ถูกต้อง');
       if (!waiting || (d.status && !active(d.status))) throw badRequest('เลื่อนได้เฉพาะนัดที่ยังไม่เริ่มบริการ');
       if (moved.replace('T', ' ') <= new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Bangkok' })) throw badRequest('เวลาใหม่ต้องเป็นเวลาหลังจากนี้');
+      assertNotTooFar(moved);
     }
     const start = moved ?? old.appointment_time;
     const status = d.status ?? (moved ? 'CONFIRMED' : old.status), staffId = d.staff_id !== undefined ? d.staff_id : old.staff_id;
@@ -449,8 +455,7 @@ router.patch('/appointments/:id', requireStaff(), ah(async (req, res) => {
     // ตรวจเฉพาะตอนเลื่อนเวลา ย้ายช่าง เปลี่ยนบริการ หรือเปิดนัดที่ยกเลิก/เสร็จแล้วกลับมา — ยืนยันนัดเดิมไม่ต้องตรวจ
     if (active(status) && (moved || reserviced || staffId !== old.staff_id || !active(old.status))) {
       // เปิดนัดที่ยกเลิกกลับมา = เหมือนจองใหม่: ตรวจเวลาเปิดร้านและนัดอื่นของลูกค้าคนเดียวกันด้วย
-      const reopening = ['CANCELLED', 'NO_SHOW'].includes(old.status);
-      if (old.status === 'CANCELLED' && !moved) assertWithinHours(oldStart, minutes);
+      const reopening = old.status === 'NO_SHOW';
       await assertBookable(db, { start, minutes, staffId, excludeId: old.appointment_id, customerId: reopening || moved || reserviced ? old.customer_id : null });
     }
     // ย้ายโต๊ะ หรือเปิดนัดที่มีโต๊ะกลับมา → โต๊ะต้องว่าง; หมวดไม่ตรง = เตือน

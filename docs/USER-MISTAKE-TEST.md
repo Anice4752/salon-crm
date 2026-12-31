@@ -5,6 +5,8 @@
 
 รัน (จาก `e2e/`, ฐานในเครื่องเท่านั้น): `LINE_CHANNEL_ACCESS_TOKEN= CLOUDINARY_URL= DATABASE_URL=postgres://…localhost… npx playwright test -c playwright.mistakes.config.mjs`
 
+**อัปเดต 31 ธ.ค. (ค่ำ):** แก้ U1–U11 แล้วบนแบรนช์ `fix/user-mistakes-2026-12-31` (ยังไม่ push) ดู `CHANGES-2026-12.md` ข้อ 37 · ยังไม่แก้ U12–U16 (เคสที่ยังตก 11 ข้อ: A09 A11–A16 A19 S09 S17 C12)
+
 ## บัคที่เจอ
 | # | ระดับ | เกิดเมื่อ | ผล | เคส | จุดในโค้ด |
 |---|---|---|---|---|---|

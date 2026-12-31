@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../lib/auth.jsx';
 import { defaultStylist } from '../../lib/stylist.js';
@@ -40,6 +40,8 @@ export default function Appointments() {
     if (y !== ym.year || m - 1 !== ym.month) setYm({ year: y, month: m - 1 });
   };
   const [, runTables] = useBusy();
+  const [saving, setSaving] = useState(null); // นัดที่กำลังบันทึกสถานะ: ปุ่มของแถวนั้นกดซ้ำไม่ได้
+  const savingRef = useRef(false);
   const [add, setAdd] = useState(false);
   const [edit, setEdit] = useState(null);
   const forId = params.get('customer'); // มาจากปุ่ม "จองคิว" ในหน้าลูกค้า
@@ -53,12 +55,16 @@ export default function Appointments() {
   const nav = useNavigate();
 
   const setStatus = async (a, status) => {
+    if (savingRef.current) return;
     if (status === 'CANCELLED' && !(await confirm({ title: 'ยกเลิกนัด?', message: `${time(a.appointment_time)} ${a.customer_name}`, okText: 'ยกเลิกนัด', cancelText: 'ไม่ยกเลิก', danger: true }))) return;
+    if (savingRef.current) return;
+    savingRef.current = true; setSaving(a.appointment_id);
     try {
       await api(`/appointments/${a.appointment_id}`, { method: 'PATCH', body: { status } });
       toast({ CANCELLED: 'ยกเลิกนัดแล้ว', DONE: 'บันทึกว่าลูกค้ามาแล้ว' }[status] || 'ยืนยันนัดแล้ว');
-      reload();
     } catch (e) { toast(e.message, 'error'); }
+    // โหลดคิวใหม่ทั้งตอนสำเร็จและไม่สำเร็จ (ไม่สำเร็จมักเพราะจอนี้เก่ากว่าของจริง) แล้วค่อยเปิดปุ่ม
+    try { await reload(); } finally { savingRef.current = false; setSaving(null); }
   };
   // ถามสถานะโต๊ะสดทุกครั้งที่กด: หน้านี้เปิดค้างไว้นาน และกดก่อนโหลดเสร็จต้องไม่กลายเป็น "ไม่มีโต๊ะ"
   const loadTables = () => runTables(() => api('/tables').catch((e) => { toast(e.message, 'error'); }));
@@ -103,31 +109,31 @@ export default function Appointments() {
         {!data && <Spinner error={monthData.error} onRetry={reload} />}
         {data?.length === 0 && <Empty>{mine ? 'ไม่มีคิวของคุณในวันนี้' : 'ไม่มีนัดในวันนี้'}</Empty>}
         {data?.length > 0 && (
-          <table className="table table-actions">
+          <table className="table table-actions table-cards" role="table">
             <thead><tr><th scope="col">เวลา</th><th scope="col">ลูกค้า</th><th scope="col">บริการ</th><th scope="col">ช่าง</th><th scope="col">โต๊ะ</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการ</span></th></tr></thead>
             <tbody>
               {data.map((a) => (
-                <tr key={a.appointment_id}>
-                  <td className="font-semibold">{time(a.appointment_time)}</td>
-                  <td>{a.customer_name} {a.has_allergy && <AllergyTag />}<div className="text-xs text-stone-600">{lateLevel(a.late_minutes) ? <CallLink phone={a.phone} /> : a.phone}</div>{a.no_show_count > 0 && <div className="text-xs text-orange-800">เคยไม่มาตามนัด {a.no_show_count} ครั้ง</div>}</td>
-                  <td>
+                <tr key={a.appointment_id} role="row" aria-busy={saving === a.appointment_id}>
+                  <td role="cell" className="font-semibold">{time(a.appointment_time)}</td>
+                  <td role="cell">{a.customer_name} {a.has_allergy && <AllergyTag />}<div className="text-xs text-stone-600">{lateLevel(a.late_minutes) ? <CallLink phone={a.phone} /> : a.phone}</div>{a.no_show_count > 0 && <div className="text-xs text-orange-800">เคยไม่มาตามนัด {a.no_show_count} ครั้ง</div>}</td>
+                  <td role="cell" data-label="บริการ">
                     {a.services?.length ? a.services.join(', ') : (a.service_name || '-')}
                     {a.note && <div className="text-xs text-stone-600">📝 {a.note}</div>}
                   </td>
-                  <td>{a.staff_name || '-'}{a.staff_active === false && ['PENDING', 'CONFIRMED'].includes(a.status) && <div><span className="badge bg-red-100 text-red-700">ช่างไม่อยู่แล้ว — เปลี่ยนช่าง</span></div>}</td>
-                  <td>{(a.table_active !== false && tableText(a)) || <span className="badge bg-stone-100 text-stone-700">ยังไม่จัดโต๊ะ</span>}</td>
-                  <td><span className={`badge ${STATUS[a.status][1]}`}>{STATUS[a.status][0]}</span> <LateBadge minutes={a.late_minutes} />{a.status === 'CANCELLED' && a.cancelled_by && <div className="text-xs text-stone-600">โดย {a.cancelled_by}</div>}</td>
-                  <td className="space-x-2 whitespace-nowrap text-right">
-                    {a.status === 'PENDING' && <button className="text-sm text-sky-700" onClick={() => setStatus(a, 'CONFIRMED')}>ยืนยัน</button>}
-                    {lateLevel(a.late_minutes) === 'overdue' && <button className="text-sm font-semibold text-red-700" onClick={() => setLate({ appointment: a, mode: 'choose' })}>ลูกค้าไม่มา?</button>}
-                    {lateLevel(a.late_minutes) === 'late' && <button className="text-sm text-stone-700" onClick={() => setLate({ appointment: a, mode: 'move' })}>เลื่อนเวลา</button>}
-                    {a.status === 'NO_SHOW' && a.slot_over && <button className="text-sm text-stone-700" onClick={() => setStatus(a, 'DONE')}>ลูกค้ามาจริง</button>}
-                    {a.status === 'NO_SHOW' && !a.slot_over && d === today() && <button className="text-sm text-stone-700" onClick={() => setStatus(a, 'CONFIRMED')}>กดผิด แก้กลับ</button>}
-                    {['PENDING', 'CONFIRMED', 'NO_SHOW'].includes(a.status) && d === today() && <button className="text-sm font-semibold text-brand-700" onClick={() => start(a)}>เริ่มบริการ</button>}
-                    {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="text-sm text-stone-700" onClick={() => setTable(a)}>โต๊ะ</button>}
-                    {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="text-sm text-stone-700" onClick={() => setEdit(a)}>แก้นัด</button>}
+                  <td role="cell" data-label="ช่าง">{a.staff_name || '-'}{a.staff_active === false && ['PENDING', 'CONFIRMED'].includes(a.status) && <div><span className="badge bg-red-100 text-red-700">ช่างไม่อยู่แล้ว — เปลี่ยนช่าง</span></div>}</td>
+                  <td role="cell" data-label="">{(a.table_active !== false && tableText(a)) || <span className="badge bg-stone-100 text-stone-700">ยังไม่จัดโต๊ะ</span>}</td>
+                  <td role="cell" data-label="สถานะ"><span className={`badge ${STATUS[a.status][1]}`}>{saving === a.appointment_id ? 'กำลังบันทึก…' : STATUS[a.status][0]}</span> <LateBadge minutes={a.late_minutes} />{a.status === 'CANCELLED' && a.cancelled_by && <div className="text-xs text-stone-600">โดย {a.cancelled_by}</div>}</td>
+                  <td role="cell" className="space-x-2 whitespace-nowrap text-right"><fieldset className="contents" disabled={saving === a.appointment_id}>
+                    {a.status === 'PENDING' && <button className="btn-row text-sky-700" onClick={() => setStatus(a, 'CONFIRMED')}>ยืนยัน</button>}
+                    {lateLevel(a.late_minutes) === 'overdue' && <button className="btn-row font-semibold text-red-700" onClick={() => setLate({ appointment: a, mode: 'choose' })}>ลูกค้าไม่มา?</button>}
+                    {lateLevel(a.late_minutes) === 'late' && <button className="btn-row text-stone-700" onClick={() => setLate({ appointment: a, mode: 'move' })}>เลื่อนเวลา</button>}
+                    {a.status === 'NO_SHOW' && a.slot_over && <button className="btn-row text-stone-700" onClick={() => setStatus(a, 'DONE')}>ลูกค้ามาจริง</button>}
+                    {a.status === 'NO_SHOW' && !a.slot_over && d === today() && <button className="btn-row text-stone-700" onClick={() => setStatus(a, 'CONFIRMED')}>กดผิด แก้กลับ</button>}
+                    {['PENDING', 'CONFIRMED', 'NO_SHOW'].includes(a.status) && d === today() && <button className="btn-row font-semibold text-brand-700" onClick={() => start(a)}>เริ่มบริการ</button>}
+                    {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="btn-row text-stone-700" onClick={() => setTable(a)}>โต๊ะ</button>}
+                    {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="btn-row text-stone-700" onClick={() => setEdit(a)}>แก้นัด</button>}
                     {['PENDING', 'CONFIRMED'].includes(a.status) && <button className="btn-link-danger" onClick={() => setStatus(a, 'CANCELLED')}>ยกเลิก</button>}
-                  </td>
+                  </fieldset></td>
                 </tr>
               ))}
             </tbody>

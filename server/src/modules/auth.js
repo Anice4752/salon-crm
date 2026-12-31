@@ -10,6 +10,7 @@ import { audit } from '../lib/audit.js';
 import { authenticate, signAccessToken } from '../middleware/auth.js';
 import { hasHealthAnswers, healthSchema } from '../lib/health-answers.js';
 import { addHealthRecord, assertHealthConsent } from '../lib/health-records.js';
+import { toPhone } from '../lib/phone.js';
 import { dobSchema, PROFILE_FIELDS, assertEmailFree, profileFieldsSchema } from '../lib/customer-fields.js';
 
 export const router = Router();
@@ -31,11 +32,11 @@ const customerClaims = (c) => ({ kind: 'customer', sub: c.customer_id, name: c.c
 
 // ---------- Staff login ----------
 router.post('/staff/login', ah(async (req, res) => {
-  const { username, password } = parse(z.object({ username: z.string().min(1), password: z.string().min(1) }), req.body);
+  const { username, password } = parse(z.object({ username: z.string().trim().min(1), password: z.string().min(1) }), req.body);
   const { rows } = await query(
     `SELECT sc.*, s.staff_name, s.is_active, r.role_name
        FROM staff_credentials sc JOIN staff s USING (staff_id) JOIN roles r USING (role_id)
-      WHERE sc.username = $1`, [username],
+      WHERE LOWER(sc.username) = LOWER($1) ORDER BY (sc.username = $1) DESC LIMIT 1`, [username], // แป้นมือถือชอบขึ้นต้นตัวใหญ่
   );
   const cred = rows[0];
   if (!cred) throw unauthorized('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
@@ -62,7 +63,7 @@ router.post('/staff/login', ah(async (req, res) => {
 // ---------- Customer self-registration (QR) FR-09 ----------
 const registerSchema = z.object({
   customer_name: z.string().trim().min(1).max(100),
-  phone: z.string().trim().regex(/^0\d{8,9}$/, 'เบอร์โทรไม่ถูกต้อง'),
+  phone: z.preprocess(toPhone, z.string().regex(/^0\d{8,9}$/, 'เบอร์โทรไม่ถูกต้อง')),
   password: z.string().min(6, 'รหัสผ่านอย่างน้อย 6 ตัวอักษร'),
   dob: dobSchema.optional().nullable(),
   address: z.string().max(500).optional().nullable(),
@@ -114,7 +115,7 @@ router.post('/customer/login', ah(async (req, res) => {
   const id = (d.identifier ?? d.phone).trim();
   const { rows: [c] } = id.includes('@')
     ? await query('SELECT * FROM customers WHERE LOWER(email) = LOWER($1)', [id])
-    : await query('SELECT * FROM customers WHERE phone=$1', [id]);
+    : await query('SELECT * FROM customers WHERE phone=$1', [toPhone(id)]);
   if (!c || !c.password_hash || !(await bcrypt.compare(d.password, c.password_hash))) {
     throw unauthorized('เบอร์โทร/อีเมลหรือรหัสผ่านไม่ถูกต้อง');
   }

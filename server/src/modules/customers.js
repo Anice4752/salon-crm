@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { query, withTransaction } from '../db/pool.js';
 import { ah, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse, hhmm, money } from '../lib/validate.js';
-import { assertWithinHours, localTimestamp } from '../lib/hours.js';
+import { assertNotTooFar, assertWithinHours, localTimestamp } from '../lib/hours.js';
+import { toPhone } from '../lib/phone.js';
 import { closeMissedAppointments, resolveTable, tableOptions } from '../lib/tables.js';
 import { audit } from '../lib/audit.js';
 import { requireCustomer, requireStaff } from '../middleware/auth.js';
@@ -79,10 +80,21 @@ export const sellVoucherBody = (body) => parse(z.object({
   voucher_id: z.coerce.number().int(),
   payment_method: z.enum(['CASH', 'TRANSFER', 'PROMPTPAY']),
   cash_received: money().optional().nullable(), // เงินสดที่รับมา (ให้ใบเสร็จแสดงเงินทอน)
+  request_id: z.uuid().optional().nullable(), // เลขกันขายซ้ำ: หน้าจอใช้เลขเดิมเมื่อกดใหม่หลังเน็ตหลุด
 }), body);
 
 /** ขายแพ็กเกจ: คัดลอกบริการ/จำนวนครั้ง, หมดอายุ = วันนี้ + อายุ (เดือน), บันทึกยอดขายเป็นบิลแยก */
-export async function sellPackage(db, { customerId, voucherId, paymentMethod, cashReceived = null, staffId, ip }) {
+export async function sellPackage(db, { customerId, voucherId, paymentMethod, cashReceived = null, requestId = null, staffId, ip }) {
+  if (requestId) {
+    // คำขอซ้ำที่มาพร้อมกันรอตรงนี้จนตัวแรกบันทึกเสร็จ
+    await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [requestId]);
+    const { rows: [done] } = await db.query('SELECT cv.*, o.payment_method AS paid_by FROM customer_vouchers cv JOIN orders o ON o.order_id = cv.sold_order_id WHERE o.request_id=$1', [requestId]);
+    if (done) {
+      const { paid_by: paidBy, ...card } = done;
+      if (card.customer_id === customerId && card.voucher_id === voucherId && paidBy === paymentMethod) return card;
+      throw conflict('การขายที่กดก่อนหน้านี้บันทึกไปแล้ว กรุณาปิดกล่องแล้วดูแพ็กเกจของลูกค้าก่อนขายใหม่', 'SALE_USED');
+    }
+  }
   const { rows: [v] } = await db.query('SELECT * FROM vouchers WHERE voucher_id=$1', [voucherId]);
   if (!v) throw notFound('ไม่พบ Voucher');
   if (!v.is_active) throw badRequest('Voucher นี้หยุดขายแล้ว');
@@ -92,8 +104,8 @@ export async function sellPackage(db, { customerId, voucherId, paymentMethod, ca
   const cash = paymentMethod === 'CASH' ? cashReceived : null;
   if (cash != null && cash < Number(v.price)) throw badRequest(`รับเงินสดมาไม่พอ ต้องรับอย่างน้อย ${Number(v.price)} บาท`);
   const { rows: [sale] } = await db.query(
-    `INSERT INTO orders (customer_id, total_amount, net_amount, payment_method, status, paid_confirmed_by, cash_received)
-     VALUES ($1,$2,$2,$3,'COMPLETED',$4,$5) RETURNING order_id`, [c.customer_id, v.price, paymentMethod, staffId, cash]);
+    `INSERT INTO orders (customer_id, total_amount, net_amount, payment_method, status, paid_confirmed_by, cash_received, request_id)
+     VALUES ($1,$2,$2,$3,'COMPLETED',$4,$5,$6) RETURNING order_id`, [c.customer_id, v.price, paymentMethod, staffId, cash, requestId]);
   // sold_order_id: ถอยบิลขายแล้วยกเลิกบัตรใบนี้ได้ (BUG-06)
   const { rows: [row] } = await db.query(
     `INSERT INTO customer_vouchers (customer_id, voucher_id, option_selected, remaining_credit, remaining_treatments, total_uses, service_id, expired_at, sold_order_id)
@@ -109,18 +121,19 @@ export async function sellPackage(db, { customerId, voucherId, paymentMethod, ca
 router.get('/', requireStaff(), ah(async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (q.length < 2) return res.json([]);
-  const digits = q.replace(/\D/g, '');
+  const phoneLike = toPhone(q); // "+66 81…" และเลขไทยค้นเจอเหมือนพิมพ์ 081…
+  const digits = phoneLike.replace(/\D/g, '');
   const { rows } = await query(
     `SELECT ${PUBLIC_COLS}, ${ALERT_COLS} FROM customers
       WHERE ($1 <> '' AND phone LIKE $1 || '%') OR ($3 AND phone LIKE '%' || $1) OR customer_name ILIKE '%' || $2 || '%' OR email ILIKE $2 || '%'
       ORDER BY (phone = $1) DESC, customer_name LIMIT 20`,
-    [digits, q, digits.length >= 3 && /^[\d\s-]+$/.test(q)]); // เลขท้ายเบอร์ ("ลงท้าย 1234") เฉพาะเมื่อพิมพ์ตัวเลขล้วน
+    [digits, q, digits.length >= 3 && /^\d+$/.test(phoneLike)]); // เลขท้ายเบอร์ ("ลงท้าย 1234") เฉพาะเมื่อพิมพ์ตัวเลขล้วน
   res.json(rows.map(withAlertFlag));
 }));
 
 const customerSchema = z.object({
   customer_name: z.string().trim().min(1).max(100),
-  phone: z.string().trim().regex(/^0\d{8,9}$/, 'เบอร์โทรไม่ถูกต้อง'),
+  phone: z.preprocess(toPhone, z.string().regex(/^0\d{8,9}$/, 'เบอร์โทรไม่ถูกต้อง')),
   dob: z.preprocess((v) => (v === '' ? null : v), dobSchema.optional().nullable()),
   address: z.string().max(500).optional().nullable(),
   allergies: z.string().max(1000).optional().nullable(),
@@ -172,11 +185,33 @@ router.post('/:id/reset-password', requireStaff(), ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
+const EDIT_LABEL = { customer_name: 'ชื่อ', phone: 'เบอร์โทร', dob: 'วันเกิด', address: 'ที่อยู่', allergies: 'ประวัติแพ้สารเคมี', notes: 'บันทึกส่วนตัว' };
+const blank = (v) => (v == null || String(v).trim() === '' ? null : String(v).trim());
+/**
+ * base = ค่าที่จอเห็นตอนเปิดกล่องแก้ไข: ช่องที่คนนี้ไม่ได้แก้ใช้ค่าล่าสุดในระบบ (อีกเครื่องอาจเพิ่งเพิ่มข้อมูลแพ้)
+ * แก้ช่องเดียวกันทั้งสองเครื่อง → 409 พร้อมค่าล่าสุด ให้คนเลือกเอง · ไม่ส่ง base = เขียนทุกช่องตามเดิม
+ */
+function mergeCustomerEdit(d, base, current) {
+  if (!base) return d;
+  const merged = { ...d }; const clash = {};
+  for (const k of Object.keys(EDIT_LABEL)) {
+    if (!(k in base)) continue;
+    if (blank(d[k]) === blank(base[k])) merged[k] = current[k];
+    else if (blank(current[k]) !== blank(base[k]) && blank(current[k]) !== blank(d[k])) clash[k] = current[k];
+  }
+  const keys = Object.keys(clash);
+  if (keys.length) {
+    throw conflict(`อีกเครื่องเพิ่งแก้${keys.map((k) => `${EDIT_LABEL[k]}เป็น “${clash[k] ?? 'ว่าง'}”`).join(' และ')} — ยังไม่ได้บันทึก ถ้าจะใช้ข้อความของคุณแทน ให้กดบันทึกอีกครั้ง`, 'CUSTOMER_CHANGED', { current: clash });
+  }
+  return merged;
+}
+
 router.put('/:id', requireStaff(), ah(async (req, res) => {
-  const d = parse(customerSchema, req.body);
+  const { base, ...input } = parse(customerSchema.extend({ base: z.record(z.string(), z.string().max(5000).nullable()).optional().nullable() }), req.body);
   const c = await withTransaction(async (db) => {
     const { rows: [old] } = await db.query(`SELECT ${PUBLIC_COLS} FROM customers WHERE customer_id=$1 FOR UPDATE`, [req.params.id]);
     if (!old) throw notFound();
+    const d = mergeCustomerEdit(input, base, old);
     const { rows: [row] } = await db.query(
       `UPDATE customers SET customer_name=$1, phone=$2, dob=$3, address=$4, allergies=$5, notes=$6 WHERE customer_id=$7 RETURNING ${PUBLIC_COLS}`,
       [d.customer_name, d.phone, d.dob || null, d.address ?? null, normalizeAllergies(d.allergies), d.notes ?? null, old.customer_id]);
@@ -219,7 +254,7 @@ router.get('/:id/vouchers', requireStaff(), ah(async (req, res) => res.json(awai
 router.post('/:id/vouchers', requireStaff(), ah(async (req, res) => {
   const d = sellVoucherBody(req.body);
   const cv = await withTransaction(async (db) => {
-    const row = await sellPackage(db, { customerId: Number(req.params.id), voucherId: d.voucher_id, paymentMethod: d.payment_method, cashReceived: d.cash_received, staffId: req.user.sub, ip: req.ip });
+    const row = await sellPackage(db, { customerId: Number(req.params.id), voucherId: d.voucher_id, paymentMethod: d.payment_method, cashReceived: d.cash_received, requestId: d.request_id, staffId: req.user.sub, ip: req.ip });
     return row;
   });
   res.status(201).json(cv);
@@ -316,6 +351,7 @@ meRouter.patch('/appointments/:id', ah(async (req, res) => {
   }), req.body);
   const start = localTimestamp(d.appointment_time);
   if (new Date(start.replace(' ', 'T')) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
+  assertNotTooFar(start);
   const { row, notice } = await withTransaction(async (db) => {
     await lockBookings(db);
     const old = await myAppointment(db, Number(req.params.id), req.user.sub, true);
@@ -357,6 +393,7 @@ meRouter.post('/appointments', ah(async (req, res) => {
   const serviceIds = [...new Set(d.service_ids ?? [d.service_id])];
   const start = localTimestamp(d.appointment_time);
   if (new Date(start.replace(' ', 'T')) < new Date()) throw badRequest('เลือกเวลาในอนาคต');
+  assertNotTooFar(start);
   const { a, notice } = await withTransaction(async (db) => {
     const { rows: found } = await db.query('SELECT service_id FROM services WHERE service_id = ANY($1) AND is_active', [serviceIds]);
     if (found.length !== serviceIds.length) throw badRequest('ไม่พบบริการที่เลือก');

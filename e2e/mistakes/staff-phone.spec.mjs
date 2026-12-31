@@ -15,7 +15,7 @@ test('P02 หน้าคิวนัดบนมือถือ: ปุ่ม�
   const c = await newCustomer(api, { label: 'บังจอ' }); const slot = await freeSlot(db, { minutes: 60, skip: 4 }); const x = await customerCtx(playwright, _guardStore, c.session); const me = x.ctx ?? x;
   expect((await me.post('/api/me/appointments', { data: { service_ids: [4], appointment_time: `${slot.date}T${slot.time}:00`, table_mode: 'auto' } })).status()).toBe(201);
   await page.goto(`/appointments?date=${slot.date}`); const row = page.getByRole('row').filter({ hasText: c.name }); await expect(row).toBeVisible(); await row.scrollIntoViewIfNeeded();
-  const hid = await row.evaluate((tr) => { const b = tr.lastElementChild.getBoundingClientRect(); return [...tr.children].slice(0, -1).map((td, i) => { const r = td.getBoundingClientRect(); return { i, seen: Math.round(Math.max(0, Math.min(r.right, b.left, innerWidth) - Math.max(r.left, 0))), w: Math.round(r.width) }; }).filter((c) => c.seen < c.w * 0.6); });
+  const hid = await row.evaluate((tr) => { const b = tr.lastElementChild.getBoundingClientRect(); return [...tr.children].slice(0, -1).map((td, i) => { const r = td.getBoundingClientRect(); return { i, seen: Math.round(Math.max(0, Math.min(r.right, r.top < b.bottom && b.top < r.bottom ? b.left : Infinity, innerWidth) - Math.max(r.left, 0))), w: Math.round(r.width) }; }).filter((c) => c.seen < c.w * 0.6); });
   console.log('P02', JSON.stringify(hid)); expect(hid.map((h) => ['เวลา', 'ลูกค้า', 'บริการ', 'ช่าง', 'โต๊ะ', 'สถานะ'][h.i])).toEqual([]);
 });
 test('P03 ปุ่มที่ช่างใช้บ่อยสูงอย่างน้อย 32px (นิ้วกดไม่พลาด)', async ({ page }) => {

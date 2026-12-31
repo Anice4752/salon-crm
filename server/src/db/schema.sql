@@ -469,6 +469,7 @@ CREATE TABLE notification_reads (
 ALTER TABLE services   ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;   -- FALSE = เลิกทำ/เลิกขาย/หยุดโปรฯ (ประวัติเดิมยังอยู่)
 ALTER TABLE products   ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE promotions ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE orders ADD COLUMN request_id UUID UNIQUE;                               -- เลขกันขายซ้ำที่หน้าจอสร้าง (ขายแพ็กเกจ)
 ALTER TABLE orders ADD COLUMN cash_received NUMERIC(10,2);                   -- เงินสดที่รับมา (ทอน = รับมา − ส่วนที่จ่ายเงินสด)
 -- บิลที่จ่ายสองวิธี (orders.payment_method = 'SPLIT') แต่ละวิธีเท่าไร
 CREATE TABLE order_payments (

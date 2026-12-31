@@ -17,6 +17,7 @@
   const services = new Map(); // service_id => service
   let selectedOrder = [];
   let hours = [];
+  let maxDate = ''; // วันไกลสุดที่ร้านรับจอง (จาก server) กันเลือกปี พ.ศ./ปีผิด
   let stylistIds = [];
   let busy = { date: '', list: [] }; // ช่วงที่ช่างไม่ว่างของวันที่เลือก (GET /api/public/availability)
   let ready = false;
@@ -47,7 +48,9 @@
     const keep = timeInput.value || restoreTime;
     const now = thailandNow();
     date.min = now.date;
-    const day = date.value && date.value >= now.date ? date.value : '';
+    date.max = maxDate;
+    const tooFar = Boolean(maxDate && date.value > maxDate) || date.value.length > 10;
+    const day = date.value && date.value >= now.date && !tooFar ? date.value : '';
     const minutes = selectedMinutes();
     const slots = R.slotsFor(day, hours, minutes);
     const staff = stylist.value ? Number(stylist.value) : null;
@@ -61,7 +64,7 @@
     });
     timeInput.value = [...timeInput.options].some((o) => o.value === keep && !o.disabled) ? keep : '';
     if (ready) restoreTime = '';
-    date.setCustomValidity(date.value && date.value < now.date ? 'กรุณาเลือกวันที่ไม่ย้อนหลังตามเวลาประเทศไทย' : '');
+    date.setCustomValidity(tooFar ? 'วันที่ไกลเกินไป กรุณาตรวจปีอีกครั้ง (ใช้ปี ค.ศ.)' : date.value && date.value < now.date ? 'กรุณาเลือกวันที่ไม่ย้อนหลังตามเวลาประเทศไทย' : '');
   }
   async function loadBusy() {
     const day = date.value;
@@ -210,6 +213,7 @@
     try {
       const cat = await C.load();
       hours = cat.shop?.hours || [];
+      maxDate = cat.shop?.max_booking_date || '';
       services.clear();
       cat.services.forEach((s) => services.set(s.service_id, s));
       catalogCategories = cat.service_categories;

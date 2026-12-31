@@ -15,7 +15,7 @@ const WASH = 8;
 const at = (s) => `${s.date}T${s.time}:00`;
 const serverDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../server');
 
-test('reopening a cancelled appointment checks the customer\'s other bookings and the shop hours (booking.js:280) @BUG-15', async ({ api, db, playwright, _guardStore }) => {
+test('a cancelled appointment cannot be confirmed again, so it never clashes or lands outside shop hours @BUG-15', async ({ api, db, playwright, _guardStore }) => {
   const staff = await api('staff');
   const c = await newCustomer(api, { label: 'API เปิดนัดซ้ำ' });
   const me = await customerCtx(playwright, _guardStore, c.session);
@@ -34,7 +34,7 @@ test('reopening a cancelled appointment checks the customer\'s other bookings an
     const reopen = await staff.patch(`/api/appointments/${first.appointment_id}`, { data: { status: 'CONFIRMED' } });
     const reopenText = await reopen.text();
     expect.soft(reopen.status(), `reopening gives the customer two bookings at ${at(slot)}: ${reopenText}`).toBe(409);
-    if (reopen.status() === 409) expect.soft(JSON.parse(reopenText).error.code).toBe('DUPLICATE_APPOINTMENT');
+    if (reopen.status() === 409) expect.soft(JSON.parse(reopenText).error.code).toBe('APPOINTMENT_CLOSED');
     const { rows: [{ n }] } = await db.query(
       `SELECT count(*)::int AS n FROM appointments WHERE customer_id=$1 AND status IN ('PENDING','CONFIRMED') AND appointment_time=$2::timestamp`,
       [c.customerId, `${slot.date} ${slot.time}:00`]);
@@ -47,7 +47,7 @@ test('reopening a cancelled appointment checks the customer\'s other bookings an
       [c.customerId, WASH, `${sunday} 10:00:00`]);
     cleanup.push(old.appointment_id);
     const closed = await staff.patch(`/api/appointments/${old.appointment_id}`, { data: { status: 'CONFIRMED' } });
-    expect.soft(closed.status(), `reopened a booking on Sunday 10:00 (shop opens 13:00): ${await closed.text()}`).toBe(400);
+    expect.soft(closed.status(), `reopened a booking on Sunday 10:00 (shop opens 13:00): ${await closed.text()}`).toBe(409);
   } finally {
     for (const id of cleanup) await staff.patch(`/api/appointments/${id}`, { data: { status: 'CANCELLED' } });
   }

@@ -109,11 +109,15 @@ export function settlePayment(net, { paymentMethod, payments, cashReceived }) {
 }
 
 /** P6 + P7: ยืนยันชำระเงิน → หักแพ็กเกจ 1 ครั้ง → ปิด Session → นัดเป็น DONE (คืน order_id) */
-export async function checkoutSession(db, { sessionId, customerVoucherId, promoId, paymentMethod, payments, cashReceived, staffId, ip }) {
+export async function checkoutSession(db, { sessionId, customerVoucherId, promoId, paymentMethod, payments, cashReceived, expectedNet = null, staffId, ip }) {
   const { session, order } = await loadSessionOrder(db, sessionId, true);
   if (session.status !== 'OPEN') throw badRequest('Session นี้ปิดไปแล้ว');
   const bill = await computeBill(db, order, { customerVoucherId, promoId }, true);
   if (bill.lines.length === 0) throw badRequest('ยังไม่มีรายการในบิล');
+  // อีกเครื่องเพิ่งแก้บิล: เงินที่เก็บต้องเท่ากับยอดที่พนักงานเห็นบนจอ
+  if (expectedNet != null && round2(expectedNet) !== bill.net) {
+    throw conflict(`รายการในบิลเพิ่งเปลี่ยนจากอีกเครื่อง ยอดใหม่คือ ${bill.net.toLocaleString('en-US')} บาท (จอเดิม ${round2(expectedNet).toLocaleString('en-US')} บาท) ยังไม่ได้บันทึกเงิน กรุณาตรวจยอดแล้วกดรับเงินอีกครั้ง`, 'BILL_CHANGED');
+  }
   const { method, parts, cashReceived: cash } = settlePayment(bill.net, { paymentMethod, payments, cashReceived });
 
   if (bill.voucher) {
@@ -145,10 +149,11 @@ router.post('/sessions/:id/checkout', requireStaff(), ah(async (req, res) => {
     payment_method: z.enum(['CASH', 'TRANSFER', 'PROMPTPAY', 'VOUCHER']).optional(),
     payments: z.array(z.object({ method: z.enum(['CASH', 'TRANSFER', 'PROMPTPAY']), amount: money().positive('จำนวนเงินต้องมากกว่า 0') })).max(3).optional(),
     cash_received: money().optional().nullable(),
+    expected_net: money().optional().nullable(), // ยอดที่จอแสดงตอนกดรับเงิน
   }), req.body);
   const orderId = await withTransaction((db) => checkoutSession(db, {
     sessionId: Number(req.params.id), customerVoucherId: d.customer_voucher_id, promoId: d.promo_id,
-    paymentMethod: d.payment_method, payments: d.payments, cashReceived: d.cash_received, staffId: req.user.sub, ip: req.ip,
+    paymentMethod: d.payment_method, payments: d.payments, cashReceived: d.cash_received, expectedNet: d.expected_net, staffId: req.user.sub, ip: req.ip,
   }));
   res.json(await receipt(orderId));
 }));

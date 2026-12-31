@@ -35,11 +35,17 @@ const staffSchema = z.object({
   password: z.string().min(8).optional(),
 });
 const roleId = { admin: 1, manager: 2, staff: 3 };
+/** "Nan" กับ "nan" คือคนเดียวกันตอนล็อกอิน จึงต้องไม่ซ้ำกันแบบไม่สนตัวพิมพ์ */
+async function assertUsernameFree(db, username, exceptStaffId = null) {
+  const { rowCount } = await db.query('SELECT 1 FROM staff_credentials WHERE LOWER(username)=LOWER($1) AND ($2::int IS NULL OR staff_id<>$2)', [username, exceptStaffId]);
+  if (rowCount) throw conflict('ชื่อผู้ใช้นี้มีคนใช้แล้ว');
+}
 
 router.post('/staff', requireStaff('admin'), ah(async (req, res) => {
   const d = parse(staffSchema.required({ password: true }), req.body);
   try {
     const s = await withTransaction(async (db) => {
+      await assertUsernameFree(db, d.username);
       const { rows: [row] } = await db.query(
         'INSERT INTO staff (staff_name, phone, role_id, is_active, line_user_id) VALUES ($1,$2,$3,$4,$5) RETURNING *',
         [d.staff_name, d.phone, roleId[d.role], d.is_active, d.line_user_id]);
@@ -70,6 +76,13 @@ router.put('/staff/:id', requireStaff('admin'), ah(async (req, res) => {
   const s = await withTransaction(async (db) => {
     const { rows: [old] } = await db.query('SELECT * FROM staff WHERE staff_id=$1 FOR UPDATE', [req.params.id]);
     if (!old) throw notFound();
+    await assertUsernameFree(db, d.username, old.staff_id);
+    // กันเจ้าของล็อกตัวเองออกจากระบบ (แก้คืนในเว็บไม่ได้)
+    if (old.role_id === roleId.admin && old.is_active && (!d.is_active || d.role !== 'admin')) {
+      if (old.staff_id === req.user.sub) throw conflict('ปิดบัญชีหรือลดสิทธิ์ของตัวเองไม่ได้ ให้ผู้ดูแลระบบคนอื่นทำให้', 'SELF_LOCKOUT');
+      const { rows: admins } = await db.query('SELECT staff_id FROM staff WHERE role_id=$1 AND is_active ORDER BY staff_id FOR UPDATE', [roleId.admin]);
+      if (admins.every((a) => a.staff_id === old.staff_id)) throw conflict('ต้องมีผู้ดูแลระบบที่เปิดใช้งานอย่างน้อย 1 คน', 'LAST_ADMIN');
+    }
     const { rows: [row] } = await db.query(
       'UPDATE staff SET staff_name=$1, phone=$2, role_id=$3, is_active=$4, line_user_id=$5 WHERE staff_id=$6 RETURNING *',
       [d.staff_name, d.phone, roleId[d.role], d.is_active, d.line_user_id, old.staff_id]);

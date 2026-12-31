@@ -51,7 +51,7 @@ await admin.end();
 
 const db = new pg.Client({ connectionString: env.DATABASE_URL });
 await db.connect();
-await db.query(fs.readFileSync(path.join(root, 'server/src/db/migrations/2026-12-31-fix-all.sql'), 'utf8')); // ฐานทดลองที่สร้างก่อนรอบนี้ยังไม่มีคอลัมน์ใหม่ (เพิ่มอย่างเดียว รันซ้ำได้)
+for (const f of ['2026-12-31-fix-all.sql', '2026-12-31-user-mistakes.sql']) await db.query(fs.readFileSync(path.join(root, 'server/src/db/migrations', f), 'utf8')); // ฐานทดลองที่สร้างก่อนรอบนี้ยังไม่มีคอลัมน์ใหม่ (เพิ่มอย่างเดียว รันซ้ำได้)
 const withCheck = (d) => d + checkDigit(d);
 const { rows: products } = await db.query('SELECT product_id, product_name FROM products ORDER BY product_id');
 if (!(await db.query(`SELECT 1 FROM purchase_orders WHERE po_number LIKE 'PO-TRIAL-%'`)).rowCount) {

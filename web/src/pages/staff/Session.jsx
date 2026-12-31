@@ -165,7 +165,7 @@ export default function SessionPage() {
       <MoveSession open={move} session={s} onClose={() => setMove(false)} onDone={reload} />
       <ProductSale open={productOpen} session={s} onClose={() => setProductOpen(false)} onDone={reload} />
       <ServiceAdd open={serviceOpen} session={s} bookedIds={bookedIds} keepIds={keepIds} onClose={() => setServiceOpen(false)} onDone={reload} />
-      <Checkout open={checkout} session={s} onClose={() => setCheckout(false)} />
+      <Checkout open={checkout} session={s} onClose={() => setCheckout(false)} onStale={reload} />
     </div>
   );
 }
@@ -503,7 +503,7 @@ function HistoryEditor({ h, onSaved, unsaved }) {
 }
 
 /** FR-16/17/18: สรุปยอด หัก Voucher/โปรโมชัน เลือกช่องทางชำระ และยืนยันรับเงิน */
-function Checkout({ open, session, onClose }) {
+function Checkout({ open, session, onClose, onStale }) {
   const vouchers = useApi(open ? `/customers/${session.customer_id}/vouchers` : null);
   const promos = useApi(open ? '/promotions?active=1' : null);
   const [voucherId, setVoucherId] = useState('');
@@ -519,6 +519,8 @@ function Checkout({ open, session, onClose }) {
   const [splitQr, setSplitQr] = useState(null); // { amount, promptpay } QR ของส่วนพร้อมเพย์ตอนแบ่งจ่าย
   const [quote, setQuote] = useState(null);
   const [err, setErr] = useState(null);
+  const [changed, setChanged] = useState(null); // บิลเพิ่งเปลี่ยนจากอีกเครื่อง: บอกค้างไว้จนกดรับเงินใหม่ (ยอดคำนวณใหม่แล้วข้อความต้องไม่หาย)
+  const [again, setAgain] = useState(0);
   const [busy, setBusy] = useState(false);
   const nav = useNavigate();
 
@@ -532,7 +534,7 @@ function Checkout({ open, session, onClose }) {
       .then((q) => { if (alive) setQuote(q); })
       .catch((e) => { if (alive) { setErr(e); setQuote(null); } });
     return () => { alive = false; };
-  }, [open, voucherId, promoId, session.session_id, session.total_amount]);
+  }, [open, voucherId, promoId, session.session_id, session.total_amount, again]);
 
   const parts = method === 'SPLIT' && quote ? splitPayments(quote.net, split) : null;
   const splitPp = parts?.payments?.find((p) => p.method === 'PROMPTPAY')?.amount ?? null;
@@ -558,11 +560,13 @@ function Checkout({ open, session, onClose }) {
   }, [vouchers.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pay = async () => {
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setChanged(null);
     try {
-      const r = await api(`/sessions/${session.session_id}/checkout`, { method: 'POST', body: { customer_voucher_id: voucherId ? Number(voucherId) : null, promo_id: promoId ? Number(promoId) : null, ...paymentBody(quote.net, { method, split, received }) } });
+      const r = await api(`/sessions/${session.session_id}/checkout`, { method: 'POST', body: { customer_voucher_id: voucherId ? Number(voucherId) : null, promo_id: promoId ? Number(promoId) : null, expected_net: quote.net, ...paymentBody(quote.net, { method, split, received }) } });
       nav(`/receipt/${r.order_id}`);
-    } catch (e) { setErr(e); } finally { setBusy(false); }
+    } catch (e) {
+      if (e.code === 'BILL_CHANGED') { setChanged(e); setReceived(''); setAgain((n) => n + 1); onStale?.(); } else setErr(e);
+    } finally { setBusy(false); }
   };
 
   return (
@@ -628,6 +632,7 @@ function Checkout({ open, session, onClose }) {
               )}
             </>
           )}
+          <ErrorText error={changed} />
           <ErrorText error={err} />
           <button className="btn-primary btn-lg w-full" disabled={!quote || busy || Boolean(payBlocked)} onClick={pay}>
             {busy ? 'กำลังบันทึก…' : !quote ? (err ? 'คำนวณยอดไม่สำเร็จ' : 'กำลังคำนวณยอด…') : quote.net === 0 ? 'ยืนยัน (ชำระด้วยแพ็กเกจ)' : `ยืนยันรับเงิน ${baht(quote.net)}`}

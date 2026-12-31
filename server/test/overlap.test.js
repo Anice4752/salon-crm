@@ -8,6 +8,7 @@ import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.NODE_ENV = 'test';
+process.env.BOOKING_MAX_DAYS = '2000'; // จองวันไกล ๆ เพื่อไม่ชนข้อมูลอื่น (ระบบจริง 365 วัน)
 
 const { default: request } = await import('supertest');
 const { createApp } = await import('../src/app.js');
@@ -201,7 +202,7 @@ test('staff cannot create an appointment that overlaps the same customer', async
   assert.equal(r.body.error.code, 'DUPLICATE_APPOINTMENT');
 });
 
-test('reopening a cancelled booking re-checks the customer\'s other bookings and the shop hours (BUG-15)', async () => {
+test('a cancelled booking cannot be brought back by a stale "confirm", so it cannot clash or land outside shop hours (BUG-15, U4)', async () => {
   const { short } = await services();
   const id = await customer();
   const post = (body) => request(app).post('/api/me/appointments').set(auth(id)).send(body);
@@ -213,12 +214,12 @@ test('reopening a cancelled booking re-checks the customer\'s other bookings and
   const staff = await staffAuth();
   const reopen = await request(app).patch(`/api/appointments/${first.body.appointment_id}`).set(staff).send({ status: 'CONFIRMED' });
   assert.equal(reopen.status, 409, JSON.stringify(reopen.body));
-  assert.equal(reopen.body.error.code, 'DUPLICATE_APPOINTMENT');
+  assert.equal(reopen.body.error.code, 'APPOINTMENT_CLOSED');
   // นอกเวลาเปิดร้าน: นัดที่ยกเลิกไว้ตอน 03:00
   const { rows: [night] } = await pool.query(
     `INSERT INTO appointments (customer_id, service_id, appointment_time, status) VALUES ($1,$2,$3::timestamp,'CANCELLED') RETURNING appointment_id`,
     [id, short.service_id, `${DAY} 03:00:00`]);
   const closed = await request(app).patch(`/api/appointments/${night.appointment_id}`).set(staff).send({ status: 'CONFIRMED' });
-  assert.equal(closed.status, 400, JSON.stringify(closed.body));
-  assert.equal(closed.body.error.code, 'OUTSIDE_HOURS');
+  assert.equal(closed.status, 409, JSON.stringify(closed.body));
+  assert.equal(closed.body.error.code, 'APPOINTMENT_CLOSED');
 });

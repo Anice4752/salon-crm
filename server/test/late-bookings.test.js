@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 if (!process.env.TEST_DATABASE_URL) throw new Error('ต้องตั้ง TEST_DATABASE_URL (ฐานข้อมูลทดสอบ) — ห้ามใช้ DATABASE_URL จริง');
 process.env.NODE_ENV = 'test';
+process.env.BOOKING_MAX_DAYS = '2000'; // จองวันไกล ๆ เพื่อไม่ชนข้อมูลอื่น (ระบบจริง 365 วัน)
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 
 const { default: request } = await import('supertest');

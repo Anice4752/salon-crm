@@ -121,6 +121,11 @@
     if (!rows.length) { consent.checked = false; clearError(consent); }
     addGroup('ข้อมูลสุขภาพ', rows.length ? rows : [['ข้อมูลสุขภาพ', 'ไม่ได้ระบุ']], 1);
   }
+  // เบอร์ที่วางมาแบบมีขีด/เว้นวรรค/+66/เลขไทย => จัดให้เป็นตัวเลข 10 หลักก่อนตรวจ
+  const phoneBox = form.elements.phone;
+  phoneBox.addEventListener('change', () => {
+    phoneBox.value = phoneBox.value.replace(/[๐-๙]/g, (d) => String(d.charCodeAt(0) - 0x0e50)).replace(/[^\d+]/g, '').replace(/^(?:\+66|66(?=\d{8,9}$))0?/, '0');
+  });
   function payload() {
     const occupation = val('occupation') === 'อื่น ๆ' ? (val('occupationOther') || 'อื่น ๆ') : val('occupation');
     const opt = (v) => v || null;

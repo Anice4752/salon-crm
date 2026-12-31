@@ -31,13 +31,15 @@ test('S01 กด "ยืนยัน" นัดรัว ๆ ตอนเน็�
   await expect(row(page, b.c.name).getByText('ยืนยันแล้ว')).toBeVisible(); await page.waitForTimeout(1500);
   expect.soft(w, 'จำนวนครั้งที่ส่ง').toHaveLength(1); expect.soft(changed, 'หน้าจอบอกว่ากำลังทำใน 0.4 วิ').toBe(true);
 });
-test('S02 หน้าคิวเปิดค้าง ลูกค้ายกเลิกไปแล้ว ร้านกดยืนยัน: นัดต้องไม่กลับมา', async ({ page, api, db, playwright, _guardStore }) => {
+test('S02 หน้าคิวเปิดค้าง ลูกค้ายกเลิกไปแล้ว ร้านกดยืนยัน: นัดต้องไม่กลับมา', async ({ page, guard, api, db, playwright, _guardStore }) => {
+  guard.allow(/status of 409/); // ระบบปฏิเสธ = ถูกต้อง
   const b = await booked({ api, db, playwright, store: _guardStore, label: 'จอค้าง', skip: 1 });
   await page.goto(`/appointments?date=${b.slot.date}`); const btn = row(page, b.c.name).getByRole('button', { name: 'ยืนยัน', exact: true }); await expect(btn).toBeVisible();
   expect((await b.me.post(`/api/me/appointments/${b.id}/cancel`)).status()).toBe(200);
   await btn.click(); await page.waitForTimeout(1500);
   const now = (await one(db, 'SELECT status FROM appointments WHERE appointment_id=$1', [b.id])).status;
   await db.query(`UPDATE appointments SET status='CANCELLED' WHERE appointment_id=$1`, [b.id]); expect(now).toBe('CANCELLED');
+  await expect(page.getByText('นัดนี้ถูกยกเลิกไปแล้ว')).toBeVisible(); await expect(row(page, b.c.name).getByText('ยกเลิก', { exact: true })).toBeVisible(); await expect(btn).toHaveCount(0);
 });
 test('S03 สองเครื่องแก้ลูกค้าคนเดียวกัน: ข้อมูลแพ้ที่อีกเครื่องเพิ่งเพิ่มต้องไม่หาย', async ({ page, api, db }) => {
   const c = await newCustomer(api, { label: 'แก้ชนกัน' });
@@ -46,6 +48,13 @@ test('S03 สองเครื่องแก้ลูกค้าคนเด�
   const res = await (await api('manager')).put(`/api/customers/${c.customerId}`, { data: { customer_name: c.name, phone: c.phone, allergies: 'แพ้แอมโมเนีย' } }); expect(res.status()).toBe(200);
   await box.getByLabel('บันทึกส่วนตัว').fill('ชอบน้ำอุ่น'); await box.getByRole('button', { name: 'บันทึก' }).click(); await page.waitForTimeout(1200);
   expect((await one(db, 'SELECT allergies FROM customers WHERE customer_id=$1', [c.customerId])).allergies).toBe('แพ้แอมโมเนีย');
+});
+test('S03b สองเครื่องแก้ช่องแพ้สารพร้อมกัน: ไม่ทับเงียบ ๆ บอกค่าล่าสุด แล้วให้คนตัดสินใจ', async ({ page, guard, api, db }) => {
+  guard.allow(/status of 409/); const c = await newCustomer(api, { label: 'แพ้ชนกัน' }); const now = async () => (await one(db, 'SELECT allergies FROM customers WHERE customer_id=$1', [c.customerId])).allergies;
+  await page.goto(`/customers/${c.customerId}`); await page.getByRole('button', { name: /แก้ไขข้อมูล/ }).first().click(); const box = page.getByRole('dialog', { name: 'แก้ไขข้อมูลลูกค้า' }); await box.getByLabel('ประวัติแพ้สารเคมี').fill('แพ้ PPD');
+  expect((await (await api('manager')).put(`/api/customers/${c.customerId}`, { data: { customer_name: c.name, phone: c.phone, allergies: 'แพ้แอมโมเนีย' } })).status()).toBe(200);
+  await box.getByRole('button', { name: 'บันทึก', exact: true }).click(); await expect(box.getByRole('alert')).toContainText('แพ้แอมโมเนีย'); expect(await now()).toBe('แพ้แอมโมเนีย');
+  await box.getByLabel('ประวัติแพ้สารเคมี').fill('แพ้แอมโมเนีย และ PPD'); await box.getByRole('button', { name: 'บันทึก', exact: true }).click(); await expect(box).toHaveCount(0); expect(await now()).toBe('แพ้แอมโมเนีย และ PPD');
 });
 test('S04 ขายแพ็กเกจแล้วคำตอบหายกลางทาง กดซ้ำ: ต้องไม่ขายสองครั้ง', async ({ page, api, db, guard }) => {
   guard.allow(/Failed to load resource|ERR_/); const c = await newCustomer(api, { label: 'ขายซ้ำ' });
@@ -89,11 +98,12 @@ test('S09 เครื่องยิงบาร์โค้ดตอนแป�
   console.log('S09', p.barcode, '->', thai, '| จอบอก:', (await page.getByRole('alert').allInnerTexts()).join(' / '));
   await expect(page.getByRole('region', { name: 'ของที่นับแล้ว' })).toContainText(p.product_name);
 });
-test('S10 พิมพ์ปี พ.ศ. ตอนแก้นัด: ระบบต้องไม่รับ', async ({ page, api, db, playwright, _guardStore }) => {
+test('S10 พิมพ์ปี พ.ศ. ตอนแก้นัด: ระบบต้องไม่รับ', async ({ page, guard, api, db, playwright, _guardStore }) => {
+  guard.allow(/status of 400/); // ระบบปฏิเสธ = ถูกต้อง
   const b = await booked({ api, db, playwright, store: _guardStore, label: 'ปีพศ', skip: 2 });
   await page.goto(`/appointments?date=${b.slot.date}`); await row(page, b.c.name).getByRole('button', { name: 'แก้นัด' }).click(); const box = page.getByRole('dialog', { name: /^แก้นัด/ });
   const be = b.slot.date.replace(/^\d{4}/, (y) => String(Number(y) + 543)); let day = be; for (let i = 0; i < 7 && new Date(day).getUTCDay() !== 3; i++) day = new Date(new Date(day).getTime() + 864e5).toISOString().slice(0, 10);
-  await box.locator('input[type=date]').fill(day); await box.locator('input[type=time]').fill('14:00'); await box.getByRole('button', { name: 'บันทึกการแก้ไข' }).click(); await page.waitForTimeout(1200);
+  await box.locator('input[type=date]').fill(day); await box.locator('input[type=time]').fill('14:00'); await box.getByRole('button', { name: 'บันทึกการแก้ไข' }).click(); await expect(box.getByRole('alert')).toContainText('ค.ศ.');
   const y = (await one(db, `SELECT to_char(appointment_time,'YYYY') y FROM appointments WHERE appointment_id=$1`, [b.id])).y; await db.query(`UPDATE appointments SET status='CANCELLED' WHERE appointment_id=$1`, [b.id]); expect(Number(y)).toBeLessThan(2100);
 });
 test('S11 กรอกเบอร์ลูกค้าใหม่แบบมีขีด บันทึกได้', async ({ page, db }) => {
@@ -113,12 +123,13 @@ test('S13 ชื่อ/โน้ตที่มีโค้ดหรือเค
   const b = await makeBill(await api('manager'), db, { customerId: c.customer_id, lines: [{ service: 4 }] });
   for (const u of [`/customers/${c.customer_id}`, '/orders', `/receipt/${b.orderId}`]) { await page.goto(u); await expect(page.getByText('onerror').first()).toBeVisible(); expect(await page.evaluate(() => window.__x)).toBeUndefined(); }
 });
-test('S14 ช่างกับผู้จัดการเปิดบิลเดียวกัน: ผู้จัดการลบรายการ ช่างกดเช็คบิลจากจอเก่า ยอดต้องเป็นยอดใหม่', async ({ page, api, db }) => {
+test('S14 ช่างกับผู้จัดการเปิดบิลเดียวกัน: ผู้จัดการลบรายการ ช่างกดเช็คบิลจากจอเก่า ยอดต้องเป็นยอดใหม่', async ({ page, guard, api, db }) => {
+  guard.allow(/status of 409/); // ระบบปฏิเสธ = ถูกต้อง
   const c = await newCustomer(api, { label: 'ยอดเก่า' }); const m = await api('manager'); const s = await openSessionApi(m, db, c.customerId); open.push(s.sessionId);
   for (const id of [4, 8]) await m.post(`/api/sessions/${s.sessionId}/services`, { data: { service_id: id } });
   await page.goto(`/sessions/${s.sessionId}`); await page.getByRole('button', { name: /^เช็คบิล/ }).click(); const pay = page.getByRole('button', { name: /ยืนยันรับเงิน/ }); await expect(pay).toBeEnabled(); const shown = Number((await pay.innerText()).match(/฿([\d,.]+)/)?.[1].replace(/,/g, '') ?? NaN);
   const l = await one(db, 'SELECT order_detail_id FROM order_details WHERE order_id=$1 ORDER BY 1 DESC LIMIT 1', [s.orderId]); await m.delete(`/api/sessions/${s.sessionId}/lines/${l.order_detail_id}`, { data: { reason: 'ลูกค้าเปลี่ยนใจ' } });
-  await pay.click(); await page.waitForTimeout(1500); const o = await one(db, 'SELECT status, net_amount::float n FROM orders WHERE order_id=$1', [s.orderId]); console.log('S14 จอ', shown, 'บันทึก', o);
+  await pay.click(); await page.waitForTimeout(1500); const o = await one(db, 'SELECT status, net_amount::float n FROM orders WHERE order_id=$1', [s.orderId]); console.log('S14 จอ', shown, 'บันทึก', o); expect(o.status, 'ยังไม่รับเงินจนกว่าจะเห็นยอดใหม่').toBe('IN_SERVICE'); await expect(page.getByRole('alert')).toContainText('ยอดใหม่คือ'); await expect(pay).toBeEnabled(); const now = Number((await pay.innerText()).match(/฿([\d,.]+)/)[1].replace(/,/g, '')); expect(now).toBeLessThan(shown); await pay.click(); await expect(page).toHaveURL(/receipt/); expect(await one(db, 'SELECT status, net_amount::float n FROM orders WHERE order_id=$1', [s.orderId])).toEqual({ status: 'COMPLETED', n: now });
   expect(o.status !== 'COMPLETED' || o.n === shown, `จอบอก ฿${shown} แต่บันทึก ฿${o.n}`).toBe(true);
 });
 test('S15 เปลี่ยนราคาบริการระหว่างลูกค้านั่งอยู่: บิลที่เปิดไว้ใช้ราคาเดิม', async ({ api, db }) => {

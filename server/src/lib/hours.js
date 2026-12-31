@@ -54,6 +54,16 @@ export function shopHoursText() {
   }).join(' ');
 }
 
+/** วันไกลสุดที่จองได้ (YYYY-MM-DD ตามเวลาไทย) */
+export function lastBookingDay(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: config.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now.getTime() + config.bookingMaxDays * 864e5));
+}
+/** กันปีผิด: พิมพ์ พ.ศ. ในช่อง ค.ศ. แล้วได้นัดอีก 543 ปี */
+export function assertNotTooFar(start) {
+  const p = localParts(start);
+  if (p && p.date > lastBookingDay()) throw new HttpError(400, `วันที่ไกลเกินไป จองล่วงหน้าได้ไม่เกิน ${config.bookingMaxDays} วัน — ตรวจปีอีกครั้ง (ใช้ปี ค.ศ. เช่น ${new Date().getFullYear()})`, 'TOO_FAR');
+}
+
 /** นัดเริ่ม start ใช้เวลา minutes นาที ต้องอยู่ในเวลาทำการของวันนั้น — ไม่ใช่ → 400 OUTSIDE_HOURS */
 export function assertWithinHours(start, minutes) {
   const p = localParts(start);

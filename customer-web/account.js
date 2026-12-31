@@ -305,13 +305,14 @@
 
     const initial = a.table_mode === 'manual' && a.table_number ? { tableMode: 'manual', tableNumber: a.table_number } : { tableMode: 'auto' };
     const picker = window.MY88TablePicker({ root: seats, initial, load: (q) => A.api(`/me/appointments/${n}/tables?` + q) });
+    let maxDate = '';
     let hours = [], stylistIds = [], busy = { date: '', list: [] };
     let want = hhmm(a.appointment_time); // เริ่มจากเวลานัดเดิม จนกว่าลูกค้าจะเลือกเวลาเอง
     const now = thailandNow(); date.min = now.date;
     const oldDate = ymd(a.appointment_time), oldTime = hhmm(a.appointment_time);
     function renderTimes() {
       const keep = time.value || want;
-      const day = date.value && date.value >= now.date ? date.value : '';
+      const day = date.value && date.value >= now.date && !(maxDate && date.value > maxDate) ? date.value : '';
       const slots = R.slotsFor(day, hours, minutes);
       // ไม่นับนัดนี้เองตอนดูว่าช่างว่างไหม
       const list = busy.date === day ? busy.list.slice() : [];
@@ -350,7 +351,7 @@
       } catch (e) { error.textContent = e.message || 'เลื่อนนัดไม่สำเร็จ กรุณาลองอีกครั้ง'; save.disabled = false; }
     });
     renderTimes();
-    catalog().then((cat) => { hours = cat.shop?.hours || []; stylistIds = cat.stylists.map((s) => s.staff_id); return loadDay(); })
+    catalog().then((cat) => { hours = cat.shop?.hours || []; maxDate = cat.shop?.max_booking_date || ''; date.max = maxDate; stylistIds = cat.stylists.map((s) => s.staff_id); return loadDay(); })
       .catch((e) => { error.textContent = 'โหลดเวลาเปิดร้านไม่ได้ (' + e.message + ')'; });
     requestAnimationFrame(() => date.focus());
     return form;

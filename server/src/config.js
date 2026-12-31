@@ -56,6 +56,8 @@ export const config = {
   shopName: process.env.SHOP_NAME || 'MY88 SALON',
   // เวลารับจองแยกตามวัน 0=อาทิตย์ … 6=เสาร์ (ผู้ใช้กำหนด 8 ธ.ค. 2026: จันทร์–เสาร์ 10:00–20:00, อาทิตย์ 13:00–20:00)
   shopHours: parseShopHours(process.env.SHOP_HOURS || DEFAULT_SHOP_HOURS),
+  // จองล่วงหน้าได้ไกลสุดกี่วัน (กันพิมพ์ปี พ.ศ. หรือปีผิด)
+  bookingMaxDays: Number(process.env.BOOKING_MAX_DAYS) || 365,
   publicWebUrl: process.env.PUBLIC_WEB_URL || 'http://localhost:5173',
   line: {
     token: process.env.LINE_CHANNEL_ACCESS_TOKEN || '',

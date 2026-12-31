@@ -34,8 +34,10 @@
   .btn-lg { @apply px-6 py-3 text-base; }
   .input { @apply w-full rounded-xl border border-field bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone-500 focus:border-brand-600 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600; }
   /* ปุ่มตัวหนังสือในตาราง/การ์ด: สูงอย่างน้อย 24px (เดิม 20px กดยากบนจอสัมผัส) */
-  .btn-link { @apply inline-flex min-h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-sm font-medium text-brand-600 hover:bg-brand-50 hover:underline disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-link-danger { @apply inline-flex min-h-7 items-center justify-center rounded-md px-1.5 text-sm font-medium text-red-700 hover:bg-red-50 hover:underline; }
+  .btn-link { @apply inline-flex min-h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-sm font-medium text-brand-600 hover:bg-brand-50 hover:underline disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-link-danger { @apply inline-flex min-h-8 items-center justify-center rounded-md px-1.5 text-sm font-medium text-red-700 hover:bg-red-50 hover:underline; }
+  /* ปุ่ม/ลิงก์ตัวหนังสือในแถวตาราง (สีใส่เพิ่มเอง) */
+  .btn-row { @apply inline-flex min-h-8 items-center justify-center rounded-md px-1.5 text-sm hover:bg-brand-50 hover:underline disabled:cursor-not-allowed disabled:opacity-50; }
   .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
   .card { @apply rounded-2xl border border-line bg-white p-5; }
   .table { @apply w-full text-left text-sm; }
@@ -46,6 +48,20 @@
   @media (max-width: 1023px) {
     .table-actions th:last-child, .table-actions td:last-child { @apply sticky right-0 bg-white; box-shadow: -10px 0 10px -10px rgb(0 0 0 / 0.25); }
     .table-actions th:last-child { @apply bg-brand-50; }
+  }
+  /* หัวตารางต้องเป็นกรอบอ้างอิงของข้อความ sr-only ข้างใน ไม่งั้นข้อความซ่อนไปโผล่นอกตารางแล้วทั้งหน้าเลื่อนออกข้าง */
+  .table th { @apply relative; }
+  /* มือถือ: หนึ่งแถว = หนึ่งการ์ด เห็นทุกช่องโดยไม่ต้องเลื่อน และปุ่มอยู่ใต้ข้อมูล (ไม่บังโต๊ะ/ช่าง/สถานะ) */
+  @media (max-width: 639px) {
+    .table-cards, .table-cards tbody { @apply block; }
+    .table-cards thead { @apply hidden; }
+    .table-cards tr { @apply flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line p-3; }
+    .table-cards td { @apply max-w-full border-0 p-0 text-left!; }
+    .table-cards td[data-label]:not([data-label=""])::before { content: attr(data-label) " "; @apply text-xs text-stone-600; }
+    .table-cards td[data-label] { @apply w-full; }
+    .table-cards-two td[data-label] { width: calc(50% - 0.375rem); }
+    .table-cards td:last-child { @apply static flex w-full flex-wrap items-center gap-1 whitespace-normal pt-1; box-shadow: none; }
+    .table-cards td:last-child :is(button, a) { @apply m-0 min-h-10 rounded-lg border border-line px-3 text-sm; }
   }
   .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
   /* แถวที่เพิ่งสแกนติด กะพริบสั้น ๆ */

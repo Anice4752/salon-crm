@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { firstMissing } from '../../lib/missing.js';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, assetUrl } from '../../lib/api.js';
 import { useApi, useBusy, useDraft } from '../../lib/hooks.js';
 import { baht, date, dateTime, PAYMENT_LABEL, qty, time } from '../../lib/format.js';
 import { healthAnswerRows, healthSourceText } from '../../lib/tables-health.js';
+import { newReceiptId } from '../../lib/receive.js';
 import { cashStatus } from '../../lib/payment.js';
 import { receiptNo } from '../../lib/bills.js';
 import { mediaConsent } from '../../lib/consent.js';
@@ -131,12 +132,17 @@ function EditCustomer({ open, c, onClose, onSaved }) {
   const [f, setF, dirty] = useDraft();
   const [err, setErr] = useState(null);
   // เปิดกล่อง = เริ่มจากข้อมูลปัจจุบันของลูกค้า · ปิดโดยไม่บันทึก = ทิ้งที่พิมพ์ไว้ (ไม่ค้างไปถึงตอนเปิดครั้งหน้า)
-  useEffect(() => { setF(open ? customerForm(c) : null); setErr(null); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useRef(null); // ค่าที่เห็นตอนเปิดกล่อง: ส่งไปด้วย เพื่อไม่ให้ช่องที่ไม่ได้แก้ไปทับข้อมูลที่อีกเครื่องเพิ่งเพิ่ม
+  useEffect(() => { base.current = customerForm(c); setF(open ? customerForm(c) : null); setErr(null); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const v = f || customerForm(c);
   const set = (k) => (e) => setF({ ...v, [k]: e.target.value });
   const [busy, run] = useBusy();
   const save = async () => {
-    try { await api(`/customers/${c.customer_id}`, { method: 'PUT', body: v }); onSaved(); onClose(); } catch (e) { setErr(e); }
+    try { await api(`/customers/${c.customer_id}`, { method: 'PUT', body: { ...v, base: base.current } }); onSaved(); onClose(); } catch (e) {
+      // แก้ช่องเดียวกันทั้งสองเครื่อง: บอกค่าล่าสุดแล้ว กดบันทึกอีกครั้ง = ตั้งใจใช้ข้อความนี้แทน
+      if (e.code === 'CUSTOMER_CHANGED') base.current = { ...base.current, ...e.details.current };
+      setErr(e);
+    }
   };
   return (
     <Modal open={open} title="แก้ไขข้อมูลลูกค้า" onClose={onClose} dirty={dirty}>
@@ -177,12 +183,19 @@ function SellVoucher({ open, customerId, onClose, onSaved }) {
   const v = vouchers.data?.find((x) => String(x.voucher_id) === f.voucher_id);
   const cash = v && f.payment_method === 'CASH' ? cashStatus(Number(v.price), f.received) : {};
   const [busy, run] = useBusy();
+  // เลขของการขายครั้งนี้: เน็ตหลุดหลังกด (ไม่รู้ว่าบันทึกหรือยัง) แล้วกดใหม่ ใช้เลขเดิม เซิร์ฟเวอร์จึงไม่ขายซ้ำ
+  const saleId = useRef(null);
   const save = async () => {
     setErr(null);
+    saleId.current ??= newReceiptId();
     try {
-      const card = await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { voucher_id: Number(f.voucher_id), payment_method: f.payment_method, ...(cash.received != null ? { cash_received: cash.received } : {}) } });
+      const card = await api(`/customers/${customerId}/vouchers`, { method: 'POST', body: { voucher_id: Number(f.voucher_id), payment_method: f.payment_method, request_id: saleId.current, ...(cash.received != null ? { cash_received: cash.received } : {}) } });
+      saleId.current = null;
       toast('ขายแพ็กเกจแล้ว'); onSaved(); close(); nav(`/receipt/${card.sold_order_id}`);
-    } catch (e) { setErr(e); }
+    } catch (e) {
+      if (e.code === 'SALE_USED') { saleId.current = null; onSaved(); }
+      setErr(e.status === 0 ? { message: 'เน็ตหลุดระหว่างบันทึก ไม่แน่ใจว่าขายไปแล้วหรือยัง — กด “ยืนยันการขาย” อีกครั้งได้เลย ระบบจะไม่ขายซ้ำ' } : e);
+    }
   };
   const close = () => { setF(EMPTY_SALE); setErr(null); onClose(); };
   return (
