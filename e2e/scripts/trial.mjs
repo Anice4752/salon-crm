@@ -4,6 +4,7 @@
 //   TRIAL_DB=ชื่อฐาน npm run trial  ใช้ฐานในเครื่องตัวอื่นที่มีอยู่แล้ว (เช่น สำเนาข้อมูล Neon)
 // ใช้ฐานข้อมูล salon_trial ในเครื่องนี้เท่านั้น ไม่แตะ Neon และไม่ส่ง LINE · กด Ctrl+C เพื่อปิด
 import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
@@ -50,10 +51,12 @@ await admin.end();
 
 const db = new pg.Client({ connectionString: env.DATABASE_URL });
 await db.connect();
+await db.query(fs.readFileSync(path.join(root, 'server/src/db/migrations/2026-12-31-fix-all.sql'), 'utf8')); // ฐานทดลองที่สร้างก่อนรอบนี้ยังไม่มีคอลัมน์ใหม่ (เพิ่มอย่างเดียว รันซ้ำได้)
 const withCheck = (d) => d + checkDigit(d);
 const { rows: products } = await db.query('SELECT product_id, product_name FROM products ORDER BY product_id');
 if (!(await db.query(`SELECT 1 FROM purchase_orders WHERE po_number LIKE 'PO-TRIAL-%'`)).rowCount) {
   // ข้อมูลจำลองไม่มีเลขที่ถูกหลัก EAN: ใส่ให้ใหม่ และเว้น 4 ตัวท้ายไว้ลองผูกกับของจริง / ลอง QR ของร้าน
+  await db.query('UPDATE products SET barcode=NULL'); // สำเนาข้อมูลจริงอาจมีเลขซ้ำกับที่กำลังจะใส่
   for (const [i, p] of products.entries()) await db.query('UPDATE products SET barcode=$2 WHERE product_id=$1', [p.product_id, i < products.length - 4 ? withCheck(`8850000${String(p.product_id).padStart(5, '0')}`) : null]);
   const sup = (await db.query('SELECT supplier_id FROM suppliers ORDER BY 1')).rows;
   const make = async (no, supplier, lines) => {
