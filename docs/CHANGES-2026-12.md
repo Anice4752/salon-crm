@@ -734,7 +734,7 @@ Repo: https://github.com/Anice4752/salon-crm (แบรนช์ `main`)
 
 ## 37. แก้ปัญหา "คนใช้พลาด" U1–U11 (31 ธ.ค. 2026)
 
-แบรนช์ `fix/user-mistakes-2026-12-31` (ในเครื่อง ยังไม่ push) · ที่มาและเคสทดสอบ: `USER-MISTAKE-TEST.md`
+แบรนช์ `fix/user-mistakes-2026-12-31` (push แล้ว 31 ธ.ค. รัน migration บน Neon แล้ว) · ที่มาและเคสทดสอบ: `USER-MISTAKE-TEST.md`
 
 | # | แก้เป็น |
 |---|---|

@@ -61,6 +61,7 @@
 | 47 | 31 ธ.ค. 2026 | `release/fix-all-2026-12-31` | (commit ที่ tag ชี้) | `salon-crm-release-fix-all-<sha7>.zip` + `neon-data-before-push-fix-all.json` + `neon-schema-before-push-fix-all.json` | แก้ A1–A15 / เพิ่ม B1–B12 ขึ้นเว็บจริง (dump ก่อนรัน migration) — ดู `CHANGES-2026-12.md` ข้อ 36 |
 | 48 | 31 ธ.ค. 2026 | (โค้ด = `d21aab2`) | `d21aab2` | `neon-data-before-live-test-3roles.json` + `neon-schema-before-live-test-3roles.json` | ก่อนทดสอบ 3 บทบาทบนเว็บจริง (เพิ่มข้อมูลทดสอบเล็กน้อย ดู `LIVE-TEST-2026-12-31.md`) |
 | 49 | 31 ธ.ค. 2026 | `backup/before-user-mistakes-2026-12-31` | `01fa9fa` | `code-before-user-mistakes-2026-12-31.zip` | ก่อนแก้ U1–U11 (งานในเครื่อง Neon ไม่ถูกแก้) · **ก่อน push ต้อง dump Neon ใหม่ แล้วรัน `2026-12-31-user-mistakes.sql`** — ดู `CHANGES-2026-12.md` ข้อ 37 |
+| 50 | 31 ธ.ค. 2026 | `release/user-mistakes-2026-12-31` | (commit ที่ tag ชี้) | `salon-crm-release-user-mistakes-<sha7>.zip` + `neon-data-before-push-user-mistakes.json` + `neon-schema-before-push-user-mistakes.json` | แก้ U1–U11 ขึ้นเว็บจริง (dump ก่อนรัน migration) — ดู `CHANGES-2026-12.md` ข้อ 37 |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
