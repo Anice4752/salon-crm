@@ -58,6 +58,7 @@
 | 44 | 30 ธ.ค. 2026 | `release/table-booking-link` | (commit ที่ tag ชี้) | `salon-crm-release-table-booking-link-<sha7>.zip` + `neon-data-before-push-table-booking-link.json` + `neon-schema-before-push-table-booking-link.json` | การจองเชื่อมกับสถานะโต๊ะ + ปิดนัดที่ไม่มาเอง ขึ้นเว็บจริง (ไม่แก้โครงฐานข้อมูล) — ดู `CHANGES-2026-12.md` ข้อ 34–35 |
 | 45 | 31 ธ.ค. 2026 | (โค้ด = `d7fd046`) | `d7fd046` | `neon-data-before-full-web-test-2026-12-31.json` + `neon-schema-before-full-web-test-2026-12-31.json` | ก่อนทดสอบเว็บทั้งระบบบน Neon (ไม่แก้โค้ดแอปและไม่แก้โครงฐานข้อมูล) |
 | 46 | 31 ธ.ค. 2026 | `backup/before-fix-all-2026-12-31` | `9f91b12` | `before-fix-all-2026-12-31-9f91b12.zip` | ก่อนแก้ A1–A15 / B1–B12 (งานในเครื่อง Neon ไม่ถูกแก้ จึงใช้ dump ข้อ 45) · **ก่อน push ต้อง dump Neon ใหม่ แล้วรัน `2026-12-31-fix-all.sql`** — ดู `CHANGES-2026-12.md` ข้อ 36 |
+| 47 | 31 ธ.ค. 2026 | `release/fix-all-2026-12-31` | (commit ที่ tag ชี้) | `salon-crm-release-fix-all-<sha7>.zip` + `neon-data-before-push-fix-all.json` + `neon-schema-before-push-fix-all.json` | แก้ A1–A15 / เพิ่ม B1–B12 ขึ้นเว็บจริง (dump ก่อนรัน migration) — ดู `CHANGES-2026-12.md` ข้อ 36 |
 
 ไฟล์อื่นในโฟลเดอร์สำรอง:
 
@@ -153,6 +154,7 @@ git ย้อนได้แค่โค้ด ฐานข้อมูลบน
 | 22 ธ.ค. 2026 | เพิ่ม unique index บางส่วน `uq_open_session_per_customer` บน `service_sessions(customer_id)` เฉพาะ Session ที่ OPEN มีโต๊ะ (`server/src/db/migrations/2026-12-22-open-session-per-customer.sql`, BUG-09 ลูกค้าคนเดียวนั่งสองโต๊ะ) — เพิ่มข้อบังคับอย่างเดียว ตรวจแล้วว่าไม่มีแถวซ้ำใน Neon (SELECT อ่านอย่างเดียว) โค้ดเวอร์ชันเก่าบน Render ยังใช้ได้ | ย้อน: `DROP INDEX uq_open_session_per_customer;` ข้อมูลก่อนเปลี่ยนอยู่ในจุดสำรองแถวที่ 30 |
 | 22 ธ.ค. 2026 | ล้าง Neon ทั้งหมดและใส่ข้อมูลทดสอบชุดใหม่ (เจ้าของร้านสั่ง) — ลูกค้า 63 บิล 155 นัด 43 รูป 24 · รอบแรก `db:demo` หยุดกลางทางเพราะเน็ตช้า จึงคัดลอกจากฐานในเครื่องด้วย `e2e/scripts/copy-seed-to-neon.mjs` (ทรานแซกชันเดียว เทียบทุกตารางก่อน commit) | ข้อมูลก่อนล้างอยู่ใน `neon-data-before-ux-reseed-final.json` (มี PO-20261222-NYDF) · ข้อมูลชุดใหม่ `neon-data-after-ux-reseed.json` |
 | 24 ธ.ค. 2026 | เพิ่ม `purchase_order_details.quantity_received` และตาราง `stock_receipts` (`server/src/db/migrations/2026-12-24-receive-goods.sql`) — เพิ่มอย่างเดียว รันซ้ำได้ ใบที่รับแล้วถือว่ารับครบ โค้ดเวอร์ชันเก่ายังใช้ได้ | ถ้าย้อนโค้ด ต้องเปลี่ยนสถานะที่โค้ดเก่าไม่รู้จักก่อน ไม่งั้นหน้าใบสั่งซื้อเปิดไม่ได้: `UPDATE purchase_orders SET status='ORDERED' WHERE status='PARTIAL';` (ระวัง: กดรับของในโค้ดเก่าจะรับทั้งใบซ้ำ) ส่วนคอลัมน์และตารางปล่อยไว้ได้ |
+| 31 ธ.ค. 2026 | เพิ่มตาราง `notifications`, `notification_reads`, `order_payments` และคอลัมน์ `is_active` (services, products, promotions), `orders.cash_received`, `inventory_logs.unit_cost` (`server/src/db/migrations/2026-12-31-fix-all.sql`) — เพิ่มอย่างเดียว รันซ้ำได้ เว็บรุ่นเก่ายังใช้ได้ | ไม่ต้องย้อนฐานข้อมูล · ถ้าย้อนโค้ด: บริการ/สินค้า/โปรที่กดเลิกไว้จะกลับมาแสดง และบิลแบ่งจ่ายจะแสดงวิธีจ่ายแค่วิธีเดียว |
 
 ถ้าต้องการย้อนฐานข้อมูลทั้งก้อน ใช้ฟีเจอร์ Restore (point-in-time) ในหน้า Neon Console ได้ภายในช่วงเวลาที่แผนของคุณเก็บประวัติไว้
 
